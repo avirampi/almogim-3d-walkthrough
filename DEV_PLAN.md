@@ -99,6 +99,8 @@ Ordered by value to the apartment decision. Each phase ships on its own.
   - Ground-floor "G" types share the plan of their T counterpart and are variants of it.
   - Added `matGrass` for private gardens.
   - *Next:* 3-room types (T3B, T3C, P3B, G3B, G3H), G5.5A / G5.5F, T5I / T5C building variants, and then the compare panel.
+- **2026-12-03 — 3-room types and ground-floor variants added:** T3B (towers, + P3B), T3B-D (D13/D15, + G3B), T3C, G3H as T3H variants, G5.5F as a T5.5F variant, and G5.5A as a T5.5A variant. Each was checked in Top-Down against its sheet. **Every apartment type on the project page is now modelled.**
+  - *Next:* T5I / T5C building variants, shipped `blueprint.xf` calibrations, and the compare panel (areas, balcony direction, air directions, sun hours).
 
 ## 5. Suggested next step
 Do Phase 0 and Phase 1.1–1.3 together. The transform, the T-T5C flip and the blueprint underlay are one coherent change, and they make every later edit verifiable against the real plans.

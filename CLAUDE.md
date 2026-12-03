@@ -132,14 +132,17 @@ variants: [{ id: '5B-2-4', label: '5B · floors 2–4', file: '<sheet in bluepri
 | **T-P6D** | ≈ (marketing) | ≈70.8 m² West L-terrace + pool | Tower top | ⚠️ marketing sheet only | North bedroom row; en-suite bedroom by the entry |
 | **T-P6.5F** | ≈ (marketing) | ≈153 m² terrace N + W + pool | Tower top | ⚠️ marketing sheet; **its north arrow points page-left** → `northDeg 270` | 6.5 rooms; authored in the page frame |
 | **T-T5.5J** | 133.4 m² | 34.8 m² South (11.05 × 2.65) | 3C 2–3, C14 2–4, 11C 2 | ✅ 3C + 11C checked | 11C = `northDeg 270` (balcony W) |
-| **T-T5.5A** | 136.1 m² | 38.4 m² South (12.23 × 2.63) | D15 2–5, D13 2–4 | ✅ both checked | D13 = `mirrorX` |
+| **T-T5.5A** | 136.1 m² | 38.4 m² South (12.23 × 2.63) | D15 2–5, D13 2–4 | ✅ both checked | D13 = `mirrorX`; **G5.5A** (D13 lower ground) = `mirrorX` |
 | **T-T5A** | 125.9 m² | 30.1 m² **North** (9.63 × 2.60) | A1/A7 floors 2–16 | ✅ A1 2–4 | 6 tower variants, all `{}` |
 | **T-T5E** | 125.4–126.0 m² | 30.1 m² South | A1/A7 floors 2–16 | ✅ A1 2–4 | **Same plan as T5A flipped N↔S** (`mirrorX` + `northDeg 180`); defined as `{...APARTMENTS['T-T5A']}` |
 | **T-P5E** | ≈ (marketing) | ≈58.7 m² West terrace + pool | Tower top | ⚠️ marketing sheet only | Bedroom wing East |
 | **T-T4.5C** | 114.5 m² | 23.4 m² West (2.90 × 6.75) | A1/A7 floors 5–16 | ✅ A1 5–7 | Mamad = the 2.82 × 3.24 North room (100/100 window) |
 | **T-T4K** | 107.2 m² + garden | 24.2 m² West L | Ground floor 10B, 9B, 12B; **G4K** 9B lower ground | ✅ 10B + 12B | 9B `northDeg 90`, 12B `mirrorX`+`180`; G4K = same plan |
 | **T-T4C** | 102.5 m² + garden | 43.7 m² West | D13 ground floor; **G4C** D15 floor 1 | ✅ both | G4C = `mirrorX` |
-| **T-T3H** | 80.9 m² (81.9 in 4B/5B/6B) | 14.5 m² covered | Floors 2–5 in 2B, 4B, 5B, 6B, 8B, 9B, 10B, 12B | ✅ 16 sheets classified into `variants`; overlay alignment still to do | Authored from 2B: West entry, NW kitchen, SW living + balcony, East Mamad, South master + SE ensuite |
+| **T-T3H** | 80.9 m² (81.9 in 4B/5B/6B) | 14.5 m² covered | Floors 2–5 in 2B, 4B, 5B, 6B, 8B, 9B, 10B, 12B | ✅ 16 sheets classified into `variants`; overlay alignment still to do | Authored from 2B: West entry, NW kitchen, SW living + balcony, East Mamad, South master + SE ensuite. **G3H** (10B/8B/9B/12B ground, garden) = 4 more variants |
+| **T-T3B** | 80.9 m² | 16.0 m² East | Towers A1/A7 floors 2–16; **P3B** top | ✅ A1 + A7 | Living + kitchen S, Mamad centre, master N |
+| **T-T3B-D** | 80.7 m² | 19.4 m² South (5.90 × 2.63) | D15 1–5, D13 1–4; **G3B** ground | ✅ D15 + D13 | **Different plan from the tower T3B**, same name. D13 = `mirrorX` |
+| **T-T3C** | 84.9 m² | 23.8 m² West (2.90 × 6.75) | A1/A7 floors 2–4, A7 floor 1 | ✅ A1 + A7 F1 | Mamad NE (282 × 323), master NW, bath/laundry column E |
 
 ---
 
