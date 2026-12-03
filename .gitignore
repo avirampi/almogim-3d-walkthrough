@@ -1,3 +1,4 @@
 blueprints/*.pdf
 blueprints/*.png
 .DS_Store
+blueprints/site/*.pdf

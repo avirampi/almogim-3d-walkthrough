@@ -14,10 +14,15 @@ project/
 ├── .claude/launch.json # Preview server config (python http.server :8765)
 └── blueprints/         # Sales-plan PDFs used by the Blueprint Overlay (git-ignored)
     ├── T-T5C.pdf          # single-unit sheet, building D15 (plot 215)
-    ├── T-T3H.pdf          # single-unit sheet, building 10B (plot 214) — not modelled yet
+    ├── T-T3H.pdf          # single-unit sheet, building 10B (plot 214) — modelled from the 2B sheet in site/
     ├── bldg-211-B2.pdf    # floor plans, building B2 (contains T-T5G, pages 1/5/7)
-    └── bldg-211-C3.pdf    # floor plans, building C3 (contains T-T5I, pages 2/5/6)
+    ├── bldg-211-C3.pdf    # floor plans, building C3 (contains T-T5I, pages 2/5/6)
+    └── site/              # sheets downloaded from the developer's site (Hebrew names)
+        └── urls.txt       # every plan URL on the project page (201 PDFs)
 ~~~
+
+The site blocks scripted downloads behind bot protection. To fetch more sheets, the user runs a small downloader themselves
+(`python tools/fetch_plans.py [--all]`, which reads `blueprints/site/urls.txt`). Each unit sheet is drawn **north-up**.
 
 The original sales PDFs (Hebrew file names) live one folder up, in `..`.
 
@@ -56,7 +61,21 @@ transform: { mirrorX: true, axisW: 13.60, northDeg: 0 }
   pass x through `px()`** and Y-rotations / door swings through `ry()`; `addBed` swaps `'east'`/`'west'`.
   Room label/camera coordinates are mapped automatically by `computeView()`.
   Use it when a type was authored mirrored (T-T5C) or a building contains a mirrored copy of a type.
-- `northDeg` = true north, degrees clockwise from plan-up. Only affects the sun and the compass HUD.
+- `northDeg` = true north, degrees clockwise from plan-up. Drives the sun, the compass HUD and Top-Down
+  (which turns so true north is at the top of the screen). A building copy **rotated** by 90/180/270° needs no new
+  geometry: it is the same plan with a different `northDeg`.
+
+### Per-building variants (`variants` in an `APARTMENTS` entry)
+
+~~~js
+variants: [{ id: '5B-2-4', label: '5B · floors 2–4', file: '<sheet in blueprints/site>', transform: { northDeg: 180 } }]
+~~~
+
+- A variant overrides `transform` (merged over the type's) and `blueprint` (built from `file`). A selector appears next
+  to the tabs; the header shows the true direction the balcony faces (`balconyDir`, degrees clockwise from plan-up).
+- Unit keys are `TYPE@variantId`. They are used for the URL hash (`index.html#T-T3H@5B-2-4/topdown`) and as the overlay's IndexedDB key.
+- To classify a sheet, compare it with the reference sheet: same layout means `{}`. Mirror image means `mirrorX`. Kitchen
+  side facing W/S/E means `northDeg` 90/180/270 (after any mirror).
 
 ---
 
@@ -107,6 +126,7 @@ transform: { mirrorX: true, axisW: 13.60, northDeg: 0 }
 | **T-T5G** | 127.0 m² | 25.7 m² South L | Floor 1 (Apt 5) | ⚠ not yet verified (B2 p.1/5/7) | West bedroom spine, East kitchen/dining/living |
 | **T-T5I** | 126.4 m² | 31.0 m² South | Floor 1 (Apt 3), also floors 2–5 | ✅ matches building C3 | South living + kitchen, Mamad between Bed 2 & Bed 3 |
 | **T-T5C** | 128.3 m² | 43.7 m² **East** (9.38 m) | Floors 2–5 (Apts 5/8/11/14) | ✅ fixed via `mirrorX` | East sun balcony, SW kitchen, West Mamad, NW Bed 3 corner window |
+| **T-T3H** | 80.9 m² (81.9 in 4B/5B/6B) | 14.5 m² covered | Floors 2–5 in 2B, 4B, 5B, 6B, 8B, 9B, 10B, 12B | ✅ 16 sheets classified into `variants`; overlay alignment still to do | Authored from 2B: West entry, NW kitchen, SW living + balcony, East Mamad, South master + SE ensuite |
 
 ---
 
