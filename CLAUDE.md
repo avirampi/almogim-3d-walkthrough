@@ -123,7 +123,7 @@ variants: [{ id: '5B-2-4', label: '5B · floors 2–4', file: '<sheet in bluepri
 
 | Model | Interior | Balcony | Floor(s) | Orientation check | Key Layout Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **T-T5G** | 127.0 m² | 25.7 m² South L | Floor 1 (Apt 5) | ⚠ not yet verified (B2 p.1/5/7) | West bedroom spine, East kitchen/dining/living |
+| **T-T5G** | 127.0 m² | 25.7 m² L (faces W in 2B/10B, S in 4B/9B, E in 5B/8B, N in 6B) | Floors 1–5 in 2B, 4B, 5B, 6B, 8B, 9B, 10B, 12B | ✅ room sizes match the sheets; 16 sheets in `variants`. The model is authored **rotated 90°** (its plan-up is the sheets' East), so 2B = `northDeg 270` | Bedroom spine (1-2-3-Mamad) + L balcony by the master; kitchen/dining/living on the other side |
 | **T-T5I** | 126.4 m² | 31.0 m² South | Floor 1 (Apt 3), also floors 2–5 | ✅ matches building C3 | South living + kitchen, Mamad between Bed 2 & Bed 3 |
 | **T-T5C** | 128.3 m² | 43.7 m² **East** (9.38 m) | Floors 2–5 (Apts 5/8/11/14) | ✅ fixed via `mirrorX` | East sun balcony, SW kitchen, West Mamad, NW Bed 3 corner window |
 | **T-T3H** | 80.9 m² (81.9 in 4B/5B/6B) | 14.5 m² covered | Floors 2–5 in 2B, 4B, 5B, 6B, 8B, 9B, 10B, 12B | ✅ 16 sheets classified into `variants`; overlay alignment still to do | Authored from 2B: West entry, NW kitchen, SW living + balcony, East Mamad, South master + SE ensuite |

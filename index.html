@@ -720,13 +720,38 @@
     // =========================================================================
     const APARTMENTS = {
       // -----------------------------------------------------------------------
-      // APARTMENT 1: T-T5G (127 m² + 25.7 m² Balcony, Floor 1, Apt 5)
+      // APARTMENT 1: T-T5G (127 m² + 25.7 m² Balcony)
+      // The model is authored ROTATED 90° vs. the north-up unit sheets: model plan-up
+      // (kitchen/Mamad end) is the sheets' East side. On the 2B sheet the bedroom row
+      // faces North and the balcony West -> northDeg 270. (Model bedroom spine = plan-West.)
+      // Per sheet: northDeg = 270 − bedroomBearing, or 90 − bedroomBearing when mirrored.
       // -----------------------------------------------------------------------
       'T-T5G': {
         title: 'Apt T-T5G · 5 Rooms',
-        subtitle: '127 m² Interior + 25.7 m² Balcony · Floor 1 (Apt 5)',
-        transform: { mirrorX: false, northDeg: 0 },
+        subtitle: '127 m² Interior + 25.7 m² Balcony',
+        transform: { mirrorX: false, axisW: 8.87, northDeg: 270 },
+        balconyDir: 180,
         blueprint: { url: 'blueprints/bldg-211-B2.pdf', page: 1 },
+        variants: [
+          { id: '2B-2-4',  label: '2B · floors 2–4',  file: '637-ALL_M211_מכר-637-211-2B-T-T5G-2-4-50.pdf',  transform: {} },
+          { id: '2B-5',    label: '2B · floor 5',     file: '637-ALL_M211_מכר-637-211-2B-T-T5G-5-50.pdf',    transform: {} },
+          // Floor 1 sheet (BS-…-2B-F1-G) not downloaded yet: orientation assumed = floors 2–4.
+          { id: '2B-1',    label: '2B · floor 1 (apt 5, assumed)', blueprint: { url: 'blueprints/bldg-211-B2.pdf', page: 1 }, transform: {} },
+          { id: '4B-2-3',  label: '4B · floors 2–3',  file: '637-ALL_M211_מכר-637-211-4B-T-T5G-2-3-50.pdf',  transform: { northDeg: 0 } },
+          { id: '4B-4-5',  label: '4B · floors 4–5',  file: '637-ALL_M211_מכר-637-211-4B-T-T5G-4-5-50.pdf',  transform: { northDeg: 0 } },
+          { id: '5B-2-4',  label: '5B · floors 2–4',  file: '637-ALL_M211_מכר-637-211-5B-T-T5G-2-4-50.pdf',  transform: { northDeg: 90 } },
+          { id: '5B-5',    label: '5B · floor 5',     file: '637-ALL_M211_מכר-637-211-5B-T-T5G-5-50.pdf',    transform: { northDeg: 90 } },
+          { id: '6B-2-4',  label: '6B · floors 2–4',  file: '637-ALL_M211_מכר-637-211-6B-T-T5G-2-4-50.pdf',  transform: { mirrorX: true, northDeg: 180 } },
+          { id: '6B-5',    label: '6B · floor 5',     file: '637-ALL_M211_מכר-637-211-6B-T-T5G-5-50.pdf',    transform: { mirrorX: true, northDeg: 180 } },
+          { id: '8B-2-4',  label: '8B · floors 2–4',  file: '637-ALL_M214_מכר-637-214-8B-T-T5G-2-4-50.pdf',  transform: { mirrorX: true, northDeg: 90 } },
+          { id: '8B-5',    label: '8B · floor 5',     file: '637-ALL_M214_מכר-637-214-8B-T-T5G-5-1.pdf',     transform: { mirrorX: true, northDeg: 90 } },
+          { id: '9B-2-3',  label: '9B · floors 2–3',  file: '637-ALL_M214_מכר-637-214-9B-T-T5G-2-3-50.pdf',  transform: { northDeg: 0 } },
+          { id: '9B-4-5',  label: '9B · floors 4–5',  file: '637-ALL_M214_מכר-637-214-9B-T-T5G-4-5-50.pdf',  transform: { northDeg: 0 } },
+          { id: '10B-2-4', label: '10B · floors 2–4', file: '637-ALL_M214_מכר-637-214-10B-T-T5G-2-4-50.pdf', transform: {} },
+          { id: '10B-5',   label: '10B · floor 5',    file: '637-ALL_M214_מכר-637-214-10B-T-T5G-5-50.pdf',   transform: {} },
+          { id: '12B-2-3', label: '12B · floors 2–3', file: '637-ALL_M214_מכר-637-214-12B-T-T5G-2-3-50.pdf', transform: { mirrorX: true, northDeg: 270 } },
+          { id: '12B-4-5', label: '12B · floors 4–5', file: '637-ALL_M214_מכר-637-214-12B-T-T5G-4-5-50.pdf', transform: { mirrorX: true, northDeg: 270 } }
+        ],
         center: { x: 4.4, yp: 8.2 },
         dollhouseCam: [13.5, 13.5, 8.5],
         topdownY: 24.5,

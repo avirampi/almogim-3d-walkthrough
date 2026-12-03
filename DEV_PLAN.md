@@ -90,7 +90,8 @@ Ordered by value to the apartment decision. Each phase ships on its own.
   - *Still open from Phase 0:* vendoring three.js for offline use. Shipped default `blueprint.xf` calibrations (each apartment needs one Align pass).
   - *Next:* Phase 1.4 (verify T-T5G against B2 with the overlay) and Phase 1.5 (unit selector).
 - **2026-12-03 — Plans downloaded, T-T3H added, Phase 1.5 started:** indexed all 201 PDFs on the project page (`blueprints/site/urls.txt`). Downloaded 72 of them: every sheet for T3H, T5G, T5.5F, T5I and T5C, plus the site map, the neighbourhood map and the air-directions table. Added **T-T3H**, authored from 2B. Its 16 sheets became `variants` with a building selector. A rotated building is handled by `northDeg`, and a mirrored one by `mirrorX`. Top-Down now puts true north up. The header shows which way the balcony really faces. Added the URL hash `#TYPE@variant/mode`.
-  - *Next:* Align the T3H overlay once and ship `blueprint.xf`. Then T-T5G, which has 20 sheets: verify the model and add its variants. Then T-T5.5F (15 sheets), then T5I and T5C variants. After that, read the air-directions table into the compare panel.
+- **2026-12-03 — T-T5G verified (Phase 1.4):** all room sizes match the 2B sheet, but the model was rotated 90°. Its orientation was wrong: in 2B the balcony faces **West**, not South. Fixed it with `northDeg: 270`, and added 16 sheet variants plus floor 1 (orientation assumed). The balcony faces S only in 4B/9B, E in 5B/8B and N in 6B.
+  - *Next:* Align the T3H and T5G overlays once and ship `blueprint.xf`. Then T-T5.5F (15 sheets), then T5I and T5C variants. After that, read the air-directions table into the compare panel.
 
 ## 5. Suggested next step
 Do Phase 0 and Phase 1.1–1.3 together. The transform, the T-T5C flip and the blueprint underlay are one coherent change, and they make every later edit verifiable against the real plans.
