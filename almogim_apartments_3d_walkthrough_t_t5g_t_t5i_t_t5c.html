@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Almogim Apartments · 3D Architectural Walkthrough</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #111418;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
+
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+    .room-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      line-height: 1.25;
+      text-align: center;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+      transition: opacity 0.15s ease;
+    }
+    .room-label .dim {
+      display: block;
+      font-size: 10px;
+      color: #93c5fd;
+      font-weight: 500;
+    }
+    .measure-badge {
+      position: absolute;
+      transform: translate(-50%, -120%);
+      background: rgba(6, 182, 212, 0.95);
+      color: #082f49;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.45);
+      pointer-events: none;
+      white-space: nowrap;
+      border: 1.5px solid #cffafe;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255,255,255,0.15);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 2px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Floating Room Labels & Measurement Badges -->
+  <div id="labels-layer"></div>
+
+  <!-- Top-Left Apartment Switcher & Info Badge -->
+  <div class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-4.5rem)]">
+    <!-- Switcher Tabs -->
+    <div class="flex items-center gap-1 bg-slate-900/85 backdrop-blur-md border border-white/15 p-1 rounded-xl shadow-xl">
+      <button data-apt="T-T5G" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-500 text-slate-950 shadow">
+        T-T5G
+      </button>
+      <button data-apt="T-T5I" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
+        T-T5I
+      </button>
+      <button data-apt="T-T5C" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
+        T-T5C
+      </button>
+    </div>
+
+    <!-- Active Apartment Summary -->
+    <div class="flex items-center gap-2.5 bg-slate-900/80 backdrop-blur-md border border-white/15 text-white px-3.5 py-2 rounded-xl shadow-xl">
+      <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0"></div>
+      <div class="min-w-0">
+        <div id="apt-title" class="text-xs sm:text-sm font-semibold tracking-tight truncate">Apt T-T5G · 5 Rooms</div>
+        <div id="apt-subtitle" class="text-[11px] text-slate-300 truncate">127 m² Interior + 25.7 m² Balcony · Floor 1</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-Left Compass Rose HUD -->
+  <div class="fixed bottom-4 left-4 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
+    <div class="relative w-14 h-14 rounded-full bg-slate-900/75 backdrop-blur-md border border-white/15 shadow-xl flex items-center justify-center">
+      <div id="compass-dial" class="relative w-full h-full flex items-center justify-center transition-transform duration-75">
+        <span class="absolute top-1 text-[10px] font-bold text-rose-400">N</span>
+        <span class="absolute bottom-1 text-[9px] font-semibold text-slate-400">S</span>
+        <span class="absolute right-1.5 text-[9px] font-semibold text-slate-400">E</span>
+        <span class="absolute left-1.5 text-[9px] font-semibold text-slate-400">W</span>
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+          <polygon points="12,3 15,12 12,10 9,12" fill="#f43f5e" />
+          <polygon points="12,21 15,12 12,14 9,12" fill="#94a3b8" />
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mode Hint Banner -->
+  <div id="mode-hint" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 hidden bg-slate-900/85 backdrop-blur-md border border-white/15 text-slate-100 text-xs px-4 py-2 rounded-full shadow-xl pointer-events-none text-center max-w-[90vw]">
+  </div>
+
+  <!-- Sidebar Collapse Toggle Button -->
+  <button id="sidebar-toggle" title="Toggle Controls" class="fixed top-3 right-3 z-30 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-white/15 text-white p-2.5 rounded-xl shadow-xl transition">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  </button>
+
+  <!-- Collapsible Sidebar -->
+  <aside id="sidebar" class="fixed top-16 right-3 bottom-3 w-72 max-w-[calc(100vw-1.5rem)] z-20 bg-slate-900/85 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl text-slate-100 flex flex-col overflow-hidden transition-all duration-300">
+    <div class="p-3.5 overflow-y-auto custom-scroll space-y-4">
+
+      <!-- Camera Modes -->
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Camera Mode</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-cam="dollhouse" class="cam-btn px-2 py-2 rounded-xl text-xs font-medium bg-sky-500 text-white shadow transition">Dollhouse</button>
+          <button data-cam="topdown" class="cam-btn px-2 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/15 text-slate-200 transition">Top-Down</button>
+          <button data-cam="fps" class="cam-btn px-2 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/15 text-slate-200 transition">Walk</button>
+        </div>
+      </div>
+
+      <!-- Quick Room Teleport (Dynamic per apartment) -->
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Quick Room Teleport</div>
+        <div class="grid grid-cols-2 gap-1.5" id="room-buttons"></div>
+      </div>
+
+      <!-- Sun / Time of Day -->
+      <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sun &amp; Daylight</span>
+          <span id="time-display" class="text-xs font-semibold text-amber-400">11:30</span>
+        </div>
+        <input id="time-slider" type="range" min="6" max="20" step="0.25" value="11.5" class="w-full" />
+        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+          <span>06:00 (E)</span>
+          <span>13:00 (S)</span>
+          <span>20:00 (W)</span>
+        </div>
+      </div>
+
+      <!-- Layer Toggles -->
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Layers</div>
+        <div class="space-y-1.5">
+          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer transition">
+            <span class="text-xs">Furniture &amp; Fixtures</span>
+            <input id="toggle-furniture" type="checkbox" checked class="accent-sky-400 w-4 h-4 rounded" />
+          </label>
+          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer transition">
+            <span class="text-xs">Room Labels &amp; Dims</span>
+            <input id="toggle-labels" type="checkbox" checked class="accent-sky-400 w-4 h-4 rounded" />
+          </label>
+          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer transition">
+            <span class="text-xs">1m × 1m Floor Grid</span>
+            <input id="toggle-grid" type="checkbox" class="accent-sky-400 w-4 h-4 rounded" />
+          </label>
+          <label class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer transition">
+            <span class="text-xs">Ceiling / Roof Slab</span>
+            <input id="toggle-ceiling" type="checkbox" class="accent-sky-400 w-4 h-4 rounded" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Tape Measure Tool -->
+      <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tape Measure</span>
+          <span id="measure-readout" class="text-xs font-bold text-cyan-400">—</span>
+        </div>
+        <div class="flex gap-1.5">
+          <button id="btn-measure" class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 border border-white/10 transition">
+            Start Measure
+          </button>
+          <button id="btn-clear-measure" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 transition">
+            Clear
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. SCENE, RENDERER & CAMERA SETUP
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const labelsLayer = document.getElementById('labels-layer');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdbeafe);
+    scene.fog = new THREE.Fog(0xdbeafe, 32, 80);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.08, 140);
+    camera.position.set(13.5, 13.5, 8.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    controls.minDistance = 1.5;
+    controls.maxDistance = 42;
+
+    const H = 2.75; // Standard ceiling height (m)
+    const pz = (yp) => -yp; // Map plan +Y (North) to Three.js -Z
+
+    // =========================================================================
+    // 2. PROCEDURAL TEXTURES & MATERIALS
+    // =========================================================================
+    function createTileTexture(bgColor, lineColor, gridCount = 4) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 1600; i++) {
+        ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.025})`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 2;
+      const step = 512 / gridCount;
+      for (let i = 0; i <= gridCount; i++) {
+        ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(512, i * step); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createWoodTexture(base, grain, planks = 6) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, 512, 512);
+      const pw = 512 / planks;
+      for (let i = 0; i < planks; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.03)';
+        ctx.fillRect(i * pw, 0, pw, 512);
+        ctx.strokeStyle = grain;
+        ctx.lineWidth = 1;
+        for (let g = 0; g < 16; g++) {
+          const gx = i * pw + Math.random() * pw;
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.bezierCurveTo(gx + 3, 170, gx - 3, 340, gx, 512);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(i * pw, 0); ctx.lineTo(i * pw, 512); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const porcelainTex = createTileTexture('#e7e3dc', '#d2ccc2', 2);
+    porcelainTex.repeat.set(6, 10);
+    const bathTileTex = createTileTexture('#cbd5e1', '#94a3b8', 4);
+    bathTileTex.repeat.set(3, 3);
+    const oakTex = createWoodTexture('#d8be98', 'rgba(139, 98, 56, 0.14)', 6);
+    oakTex.repeat.set(3, 3);
+    const deckTex = createWoodTexture('#a67c52', 'rgba(65, 40, 20, 0.22)', 8);
+    deckTex.repeat.set(4, 2);
+
+    const matWall = new THREE.MeshStandardMaterial({ color: 0xf5f3ef, roughness: 0.88, metalness: 0.02 });
+    const matMamadWall = new THREE.MeshStandardMaterial({ color: 0xebe8e2, roughness: 0.9, metalness: 0.03 });
+    const matMamadCap = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8, metalness: 0.1 });
+    const matWallCap = new THREE.MeshStandardMaterial({ color: 0xd6d3cd, roughness: 0.85 });
+    const matAluminum = new THREE.MeshStandardMaterial({ color: 0x272b30, roughness: 0.35, metalness: 0.75 });
+    const matGlass = new THREE.MeshPhysicalMaterial({
+      color: 0xdbeafe, transparent: true, opacity: 0.32,
+      roughness: 0.08, metalness: 0.1, transmission: 0.25, side: THREE.DoubleSide
+    });
+    const matDoorWood = new THREE.MeshStandardMaterial({ color: 0xe8e2d5, roughness: 0.55 });
+    const matEntryDoor = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.35 });
+    const matBlastDoor = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.55 });
+    const matPorcelain = new THREE.MeshStandardMaterial({ map: porcelainTex, roughness: 0.38, metalness: 0.04 });
+    const matOak = new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.52, metalness: 0.02 });
+    const matBathTile = new THREE.MeshStandardMaterial({ map: bathTileTex, roughness: 0.45, metalness: 0.05 });
+    const matDeck = new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.68, metalness: 0.02 });
+    const matCeiling = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.92, side: THREE.DoubleSide });
+
+    const matWoodDark = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.65 });
+    const matWoodLight = new THREE.MeshStandardMaterial({ color: 0xd4b895, roughness: 0.55 });
+    const matFabricGrey = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.92 });
+    const matFabricBeige = new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.92 });
+    const matWhiteGloss = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, metalness: 0.05 });
+    const matCounter = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.1 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.8 });
+    const matDarkScreen = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.4 });
+    const matPlant = new THREE.MeshStandardMaterial({ color: 0x2e6f40, roughness: 0.85 });
+
+    // =========================================================================
+    // 3. LIGHTING & SCENE GROUPS
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x94a3b8, 0.72);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 55;
+    const sd = 17;
+    sunLight.shadow.camera.left = -sd;
+    sunLight.shadow.camera.right = sd;
+    sunLight.shadow.camera.top = sd;
+    sunLight.shadow.camera.bottom = -sd;
+    sunLight.shadow.bias = -0.0004;
+    scene.add(sunLight);
+    scene.add(sunLight.target);
+
+    const groundMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(110, 110),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.95 })
+    );
+    groundMesh.rotation.x = -Math.PI / 2;
+    groundMesh.position.set(6, -0.08, -8);
+    groundMesh.receiveShadow = true;
+    scene.add(groundMesh);
+
+    const archGroup = new THREE.Group();
+    const furnitureGroup = new THREE.Group();
+    const ceilingGroup = new THREE.Group();
+    const measureGroup = new THREE.Group();
+    scene.add(archGroup, furnitureGroup, ceilingGroup, measureGroup);
+
+    const gridHelper = new THREE.GridHelper(30, 30, 0x0284c7, 0x94a3b8);
+    gridHelper.position.set(6, 0.025, -8);
+    gridHelper.material.opacity = 0.45;
+    gridHelper.material.transparent = true;
+    gridHelper.visible = false;
+    scene.add(gridHelper);
+
+    // =========================================================================
+    // 4. SHARED ARCHITECTURAL & FURNITURE BUILDERS
+    // =========================================================================
+    function addFloorRect(x1, yp1, x2, yp2, material, y = 0.01) {
+      const w = Math.abs(x2 - x1);
+      const depth = Math.abs(yp2 - yp1);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, depth), material);
+      mesh.position.set((x1 + x2) / 2, y - 0.02, pz((yp1 + yp2) / 2));
+      mesh.receiveShadow = true;
+      archGroup.add(mesh);
+      return mesh;
+    }
+
+    function addCeilingRect(x1, yp1, x2, yp2) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x2 - x1), 0.12, Math.abs(yp2 - yp1)), matCeiling);
+      mesh.position.set((x1 + x2) / 2, H + 0.06, pz((yp1 + yp2) / 2));
+      ceilingGroup.add(mesh);
+    }
+
+    function addWall(x1, yp1, x2, yp2, thickness, options = {}) {
+      const { openings = [], isMamad = false, height = H } = options;
+      const dx = x2 - x1;
+      const dyp = yp2 - yp1;
+      const length = Math.hypot(dx, dyp);
+      if (length < 0.01) return;
+
+      const angle = Math.atan2(-dyp, dx);
+      const wallGroup = new THREE.Group();
+      wallGroup.position.set(x1, 0, pz(yp1));
+      wallGroup.rotation.y = -angle;
+
+      const wMat = isMamad ? matMamadWall : matWall;
+      const capMat = isMamad ? matMamadCap : matWallCap;
+      const sorted = [...openings].sort((a, b) => a.offset - b.offset);
+
+      const addSolidSegment = (start, end, yBottom, yTop) => {
+        const segLen = end - start;
+        const segH = yTop - yBottom;
+        if (segLen <= 0.005 || segH <= 0.005) return;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(segLen, segH, thickness), wMat);
+        mesh.position.set(start + segLen / 2, yBottom + segH / 2, 0);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        wallGroup.add(mesh);
+
+        if (Math.abs(yTop - height) < 0.01) {
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.025, thickness + 0.004), capMat);
+          cap.position.set(start + segLen / 2, height + 0.0125, 0);
+          wallGroup.add(cap);
+        }
+      };
+
+      let cursor = 0;
+      for (const op of sorted) {
+        const opStart = Math.max(0, op.offset);
+        const opEnd = Math.min(length, op.offset + op.width);
+        const sill = op.sill ?? 0;
+        const opH = op.height ?? 2.10;
+        const top = Math.min(height, sill + opH);
+
+        if (opStart > cursor) addSolidSegment(cursor, opStart, 0, height);
+        if (sill > 0.005) addSolidSegment(opStart, opEnd, 0, sill);
+        if (top < height - 0.005) addSolidSegment(opStart, opEnd, top, height);
+
+        const opW = opEnd - opStart;
+        const cx = opStart + opW / 2;
+        const cy = sill + (top - sill) / 2;
+        const fThick = 0.045;
+        const fDepth = thickness + 0.02;
+
+        if (op.type === 'window' || op.type === 'sliding_door' || op.type === 'blast_window') {
+          const topBar = new THREE.Mesh(new THREE.BoxGeometry(opW, fThick, fDepth), matAluminum);
+          topBar.position.set(cx, top - fThick / 2, 0);
+          const botBar = new THREE.Mesh(new THREE.BoxGeometry(opW, fThick, fDepth), matAluminum);
+          botBar.position.set(cx, sill + fThick / 2, 0);
+          const leftBar = new THREE.Mesh(new THREE.BoxGeometry(fThick, top - sill, fDepth), matAluminum);
+          leftBar.position.set(opStart + fThick / 2, cy, 0);
+          const rightBar = new THREE.Mesh(new THREE.BoxGeometry(fThick, top - sill, fDepth), matAluminum);
+          rightBar.position.set(opEnd - fThick / 2, cy, 0);
+          wallGroup.add(topBar, botBar, leftBar, rightBar);
+
+          if (op.type === 'sliding_door') {
+            const panels = opW > 2.4 ? 3 : 2;
+            for (let p = 1; p < panels; p++) {
+              const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.035, top - sill, fDepth * 0.8), matAluminum);
+              mullion.position.set(opStart + (opW * p) / panels, cy, 0);
+              wallGroup.add(mullion);
+            }
+          }
+          const glass = new THREE.Mesh(new THREE.PlaneGeometry(opW - fThick * 2, (top - sill) - fThick * 2), matGlass);
+          glass.position.set(cx, cy, 0);
+          wallGroup.add(glass);
+        } else if (op.type === 'door' || op.type === 'entry_door' || op.type === 'blast_door') {
+          const frameMat = op.type === 'door' ? matDoorWood : matAluminum;
+          const leafMat = op.type === 'entry_door' ? matEntryDoor : (op.type === 'blast_door' ? matBlastDoor : matDoorWood);
+          const jambL = new THREE.Mesh(new THREE.BoxGeometry(0.04, top, fDepth), frameMat);
+          jambL.position.set(opStart + 0.02, top / 2, 0);
+          const jambR = new THREE.Mesh(new THREE.BoxGeometry(0.04, top, fDepth), frameMat);
+          jambR.position.set(opEnd - 0.02, top / 2, 0);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(opW, 0.04, fDepth), frameMat);
+          head.position.set(cx, top - 0.02, 0);
+          wallGroup.add(jambL, jambR, head);
+
+          const doorPivot = new THREE.Group();
+          doorPivot.position.set(opStart + 0.04, 0, 0);
+          doorPivot.rotation.y = (op.swing ?? 1) * 0.62;
+          const leafW = opW - 0.08;
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, top - 0.04, 0.045), leafMat);
+          leaf.position.set(leafW / 2, (top - 0.04) / 2, 0);
+          leaf.castShadow = true;
+          doorPivot.add(leaf);
+          wallGroup.add(doorPivot);
+        }
+        cursor = Math.max(cursor, opEnd);
+      }
+      if (cursor < length) addSolidSegment(cursor, length, 0, height);
+      archGroup.add(wallGroup);
+    }
+
+    function addRailing(x1, yp1, x2, yp2, height = 1.05) {
+      const dx = x2 - x1, dyp = yp2 - yp1;
+      const len = Math.hypot(dx, dyp);
+      const angle = Math.atan2(-dyp, dx);
+      const g = new THREE.Group();
+      g.position.set(x1, 0, pz(yp1));
+      g.rotation.y = -angle;
+
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.045, 0.055), matAluminum);
+      rail.position.set(len / 2, height, 0);
+      rail.castShadow = true;
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(len, 0.06, 0.05), matAluminum);
+      shoe.position.set(len / 2, 0.03, 0);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(len - 0.04, height - 0.08), matGlass);
+      glass.position.set(len / 2, height / 2 + 0.01, 0);
+      g.add(rail, shoe, glass);
+
+      const posts = Math.max(2, Math.ceil(len / 1.8) + 1);
+      for (let i = 0; i < posts; i++) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, height, 0.04), matAluminum);
+        post.position.set((len * i) / (posts - 1), height / 2, 0);
+        g.add(post);
+      }
+      archGroup.add(g);
+    }
+
+    function addLouverWall(x1, yp1, x2, yp2) {
+      const dx = x2 - x1, dyp = yp2 - yp1;
+      const len = Math.hypot(dx, dyp);
+      const angle = Math.atan2(-dyp, dx);
+      const g = new THREE.Group();
+      g.position.set(x1, 0, pz(yp1));
+      g.rotation.y = -angle;
+      for (let y = 0.2; y < H; y += 0.16) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.08), matAluminum);
+        slat.position.set(len / 2, y, 0);
+        slat.rotation.x = 0.35;
+        g.add(slat);
+      }
+      archGroup.add(g);
+    }
+
+    function addBox(x, yp, yBottom, w, d, h, mat, parent = furnitureGroup) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, yBottom + h / 2, pz(yp));
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    function addBed(cx, cyp, w, len, headDir = 'west') {
+      const g = new THREE.Group();
+      g.position.set(cx, 0.02, pz(cyp));
+      if (headDir === 'east') g.rotation.y = Math.PI;
+      if (headDir === 'north') g.rotation.y = -Math.PI / 2;
+      if (headDir === 'south') g.rotation.y = Math.PI / 2;
+
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(len, 0.26, w), matWoodLight);
+      frame.position.set(0, 0.13, 0);
+      frame.castShadow = true; frame.receiveShadow = true;
+      const mattress = new THREE.Mesh(new THREE.BoxGeometry(len - 0.08, 0.22, w - 0.08), matWhiteGloss);
+      mattress.position.set(0.02, 0.36, 0);
+      mattress.castShadow = true;
+      const blanket = new THREE.Mesh(new THREE.BoxGeometry(len * 0.62, 0.24, w - 0.05), matFabricBeige);
+      blanket.position.set(len * 0.18, 0.37, 0);
+      const hb = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.05, w + 0.08), matFabricGrey);
+      hb.position.set(-len / 2 + 0.05, 0.525, 0);
+      hb.castShadow = true;
+      const pCount = w > 1.4 ? 2 : 1;
+      for (let i = 0; i < pCount; i++) {
+        const py = pCount === 2 ? (i === 0 ? -w * 0.24 : w * 0.24) : 0;
+        const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.55), matWhiteGloss);
+        pillow.position.set(-len / 2 + 0.32, 0.52, py);
+        g.add(pillow);
+      }
+      g.add(frame, mattress, blanket, hb);
+      furnitureGroup.add(g);
+    }
+
+    function addDesk(cx, cyp, w, d, rotY = 0) {
+      const g = new THREE.Group();
+      g.position.set(cx, 0.02, pz(cyp));
+      g.rotation.y = rotY;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), matWoodLight);
+      top.position.set(0, 0.74, 0);
+      top.castShadow = true;
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.72, d - 0.06), matAluminum);
+      legL.position.set(-w / 2 + 0.04, 0.36, 0);
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.72, d - 0.06), matAluminum);
+      legR.position.set(w / 2 - 0.04, 0.36, 0);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.44), matFabricGrey);
+      seat.position.set(0, 0.45, d * 0.65);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.42, 0.05), matFabricGrey);
+      back.position.set(0, 0.68, d * 0.65 + 0.20);
+      g.add(top, legL, legR, seat, back);
+      furnitureGroup.add(g);
+    }
+
+    function addToilet(x, yp, rotY = 0) {
+      const g = new THREE.Group();
+      g.position.set(x, 0.02, pz(yp));
+      g.rotation.y = rotY;
+      const tank = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.18), matWhiteGloss);
+      tank.position.set(0, 0.56, -0.22);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.40, 16), matWhiteGloss);
+      bowl.position.set(0, 0.20, 0.04);
+      g.add(tank, bowl);
+      furnitureGroup.add(g);
+    }
+
+    function addVanity(x, yp, w, d, rotY = 0) {
+      const g = new THREE.Group();
+      g.position.set(x, 0.02, pz(yp));
+      g.rotation.y = rotY;
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.52, d), matWoodLight);
+      cab.position.set(0, 0.56, 0);
+      cab.castShadow = true;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, 0.04, d + 0.02), matWhiteGloss);
+      top.position.set(0, 0.84, 0);
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, 0.80, 0.03), matSteel);
+      mirror.position.set(0, 1.48, -d / 2 + 0.02);
+      g.add(cab, top, mirror);
+      furnitureGroup.add(g);
+    }
+
+    function addPlanter(x, yp) {
+      addBox(x, yp, 0.02, 0.42, 0.42, 0.45, matAluminum);
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 1), matPlant);
+      bush.position.set(x, 0.68, pz(yp));
+      bush.castShadow = true;
+      furnitureGroup.add(bush);
+    }
+
+    // =========================================================================
+    // 5. APARTMENT DEFINITIONS (T-T5G, T-T5I, T-T5C)
+    // =========================================================================
+    const APARTMENTS = {
+      // -----------------------------------------------------------------------
+      // APARTMENT 1: T-T5G (127 m² + 25.7 m² Balcony, Floor 1, Apt 5)
+      // -----------------------------------------------------------------------
+      'T-T5G': {
+        title: 'Apt T-T5G · 5 Rooms',
+        subtitle: '127 m² Interior + 25.7 m² Balcony · Floor 1 (Apt 5)',
+        center: { x: 4.4, yp: 8.2 },
+        dollhouseCam: [13.5, 13.5, 8.5],
+        topdownY: 24.5,
+        fpsStart: [6.65, 1.60, -4.6],
+        rooms: [
+          { id: 'living',   name: 'Living & Dining (5)', dim: '4.00 × 6.99 m', x: 6.65, yp: 7.20, cam: [6.65, 1.6, -4.5], look: [6.65, 1.3, -9.0], quick: true },
+          { id: 'kitchen',  name: 'Kitchen',             dim: '3.30 × 3.55 m', x: 7.00, yp: 12.60, cam: [6.40, 1.6, -10.8], look: [7.6, 1.2, -13.6], quick: true },
+          { id: 'balcony',  name: 'Covered Balcony',     dim: '25.7 m² (L)',   x: 6.90, yp: 1.80, cam: [7.80, 1.6, -0.8], look: [5.5, 1.2, -3.5], quick: true },
+          { id: 'master',   name: 'Master Bed (1)',      dim: '3.05 × 3.68 m', x: 1.75, yp: 3.60, cam: [2.80, 1.6, -4.6], look: [1.0, 1.1, -2.8], quick: true },
+          { id: 'mbath',    name: 'Master Bath',         dim: '1.67 × 1.86 m', x: 4.20, yp: 2.75, cam: [4.2, 1.6, -2.7], look: [4.2, 1.0, -2.0], quick: false },
+          { id: 'bed2',     name: 'Bedroom 2',           dim: '3.45 × 2.80 m', x: 1.95, yp: 6.95, cam: [3.20, 1.6, -7.2], look: [1.0, 1.1, -6.5], quick: true },
+          { id: 'bed3',     name: 'Bedroom 3',           dim: '3.45 × 2.80 m', x: 1.95, yp: 9.85, cam: [3.20, 1.6, -9.4], look: [1.0, 1.1, -10.2], quick: true },
+          { id: 'mamad',    name: 'Mamad (4)',           dim: '3.16 × 2.92 m', x: 1.85, yp: 13.00, cam: [3.00, 1.6, -12.6], look: [1.0, 1.1, -13.4], quick: true },
+          { id: 'mainbath', name: 'Main Bath',           dim: '2.33 × 2.25 m', x: 4.35, yp: 15.40, cam: [3.80, 1.6, -14.6], look: [4.8, 1.1, -15.8], quick: true },
+          { id: 'service',  name: 'Service',             dim: '1.40 × 1.80 m', x: 2.40, yp: 15.60, cam: [2.4, 1.6, -15.0], look: [2.4, 1.0, -16.0], quick: false },
+          { id: 'guestwc',  name: 'Guest WC',            dim: '1.10 × 1.75 m', x: 5.20, yp: 11.75, cam: [4.85, 1.6, -11.3], look: [5.35, 1.1, -12.0], quick: false }
+        ],
+        build() {
+          // Floors
+          addFloorRect(0.00, 0.00, 8.77, 1.57, matDeck, 0.0);
+          addFloorRect(5.04, 1.57, 8.77, 3.60, matDeck, 0.0);
+          addFloorRect(4.55, 3.60, 8.77, 14.47, matPorcelain, 0.015);
+          addFloorRect(3.67, 3.65, 4.65, 14.30, matPorcelain, 0.015);
+          addFloorRect(0.11, 1.68, 3.32, 5.52, matOak, 0.015);
+          addFloorRect(3.32, 3.70, 4.60, 5.52, matOak, 0.016);
+          addFloorRect(3.72, 5.52, 4.60, 6.15, matOak, 0.016);
+          addFloorRect(0.11, 5.52, 3.72, 8.42, matOak, 0.015);
+          addFloorRect(0.11, 8.42, 3.72, 11.32, matOak, 0.015);
+          addFloorRect(0.14, 11.41, 3.58, 14.60, matOak, 0.015);
+          addFloorRect(3.32, 1.68, 5.09, 3.70, matBathTile, 0.015);
+          addFloorRect(4.60, 10.81, 5.80, 12.66, matBathTile, 0.018);
+          addFloorRect(3.15, 14.24, 5.64, 16.65, matBathTile, 0.015);
+          addFloorRect(1.65, 14.65, 3.15, 16.65, matBathTile, 0.015);
+          addFloorRect(0.11, 14.65, 1.65, 16.65, matBathTile, 0.005);
+
+          // Railings
+          addRailing(0.04, 0.04, 8.73, 0.04, 1.05);
+          addRailing(0.04, 0.04, 0.04, 1.57, 1.05);
+          addRailing(8.73, 0.04, 8.73, 3.60, 1.05);
+
+          // Exterior walls
+          addWall(0.11, 1.68, 0.11, 11.41, 0.22, {
+            openings: [
+              { offset: 1.25, width: 1.20, sill: 1.05, height: 1.15, type: 'window' },
+              { offset: 4.65, width: 1.20, sill: 1.05, height: 1.15, type: 'window' },
+              { offset: 7.55, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }
+            ]
+          });
+          addWall(0.11, 1.68, 5.15, 1.68, 0.22, {
+            openings: [
+              { offset: 0.65, width: 2.00, sill: 0.0, height: 2.21, type: 'sliding_door' },
+              { offset: 3.80, width: 0.60, sill: 1.05, height: 1.15, type: 'window' }
+            ]
+          });
+          addWall(5.10, 1.68, 5.10, 3.71, 0.22);
+          addWall(5.04, 3.71, 8.76, 3.71, 0.22, {
+            openings: [{ offset: 0.36, width: 3.00, sill: 0.0, height: 2.21, type: 'sliding_door' }]
+          });
+          addWall(8.76, 3.71, 8.76, 14.47, 0.22, {
+            openings: [{ offset: 5.50, width: 1.00, sill: 0.0, height: 2.10, type: 'entry_door', swing: -1 }]
+          });
+          addWall(5.64, 14.47, 8.76, 14.47, 0.22, {
+            openings: [{ offset: 0.95, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }]
+          });
+          addWall(5.64, 14.47, 5.64, 16.65, 0.22);
+          addWall(1.65, 16.65, 5.64, 16.65, 0.22, {
+            openings: [{ offset: 2.40, width: 0.60, sill: 1.05, height: 1.15, type: 'window' }]
+          });
+          addLouverWall(0.11, 14.60, 0.11, 16.65);
+          addLouverWall(0.11, 16.65, 1.65, 16.65);
+
+          // Mamad (0.28m)
+          addWall(0.14, 11.41, 0.14, 14.60, 0.28, {
+            isMamad: true,
+            openings: [{ offset: 1.10, width: 1.00, sill: 1.10, height: 1.00, type: 'blast_window' }]
+          });
+          addWall(0.14, 11.41, 3.58, 11.41, 0.28, { isMamad: true });
+          addWall(0.14, 14.60, 3.58, 14.60, 0.28, { isMamad: true });
+          addWall(3.58, 11.41, 3.58, 14.60, 0.28, {
+            isMamad: true,
+            openings: [{ offset: 1.15, width: 0.80, sill: 0.0, height: 2.05, type: 'blast_door', swing: 1 }]
+          });
+
+          // Interior partitions
+          addWall(3.32, 1.79, 3.32, 3.70, 0.10, {
+            openings: [{ offset: 0.95, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          addWall(3.32, 3.70, 5.04, 3.70, 0.10);
+          addWall(0.22, 5.52, 3.72, 5.52, 0.10);
+          addWall(0.22, 8.42, 3.72, 8.42, 0.10);
+          addWall(3.72, 5.52, 3.72, 11.32, 0.10, {
+            openings: [
+              { offset: 1.75, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: 1 },
+              { offset: 3.25, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: -1 }
+            ]
+          });
+          addWall(1.65, 14.74, 1.65, 16.54, 0.10, {
+            openings: [{ offset: 0.50, width: 0.75, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          addWall(3.15, 14.65, 3.15, 16.54, 0.10);
+          addWall(3.15, 14.24, 5.58, 14.24, 0.10, {
+            openings: [{ offset: 0.75, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          addWall(4.60, 3.70, 4.60, 9.55, 0.10);
+          addWall(3.72, 6.15, 4.60, 6.15, 0.10, {
+            openings: [{ offset: 0.06, width: 0.78, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+          addWall(5.30, 12.66, 5.30, 14.47, 0.10);
+          addWall(7.95, 10.75, 8.65, 10.75, 0.10);
+          addWall(4.60, 10.81, 5.80, 10.81, 0.10);
+          addWall(5.80, 10.81, 5.80, 12.66, 0.10);
+          addWall(4.60, 12.66, 5.80, 12.66, 0.10);
+          addWall(4.60, 10.81, 4.60, 12.66, 0.10, {
+            openings: [{ offset: 0.18, width: 0.72, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+
+          // Ceiling
+          addCeilingRect(0.0, 1.57, 5.15, 16.65);
+          addCeilingRect(5.04, 3.60, 8.85, 14.55);
+          addCeilingRect(0.0, 0.0, 8.85, 3.65);
+
+          // Furniture
+          addBox(6.75, 5.75, 0.018, 2.80, 2.20, 0.012, matFabricBeige);
+          addBox(5.30, 5.75, 0.02, 0.90, 2.50, 0.40, matFabricGrey);
+          addBox(4.95, 5.75, 0.40, 0.20, 2.50, 0.42, matFabricGrey);
+          addBox(6.05, 6.60, 0.02, 1.15, 0.85, 0.40, matFabricGrey);
+          addBox(6.65, 5.55, 0.02, 0.75, 1.10, 0.36, matWoodDark);
+          addBox(8.42, 5.75, 0.02, 0.42, 2.20, 0.45, matWoodLight);
+          addBox(8.60, 5.75, 0.95, 0.06, 1.45, 0.82, matDarkScreen);
+          addBox(6.35, 8.90, 0.73, 0.95, 1.80, 0.05, matWoodLight);
+          addBox(6.35, 8.20, 0.02, 0.65, 0.08, 0.71, matAluminum);
+          addBox(6.35, 9.60, 0.02, 0.65, 0.08, 0.71, matAluminum);
+          for (let i = -1; i <= 1; i++) {
+            addBox(5.68, 8.90 + i * 0.56, 0.02, 0.42, 0.42, 0.45, matFabricGrey);
+            addBox(7.02, 8.90 + i * 0.56, 0.02, 0.42, 0.42, 0.45, matFabricGrey);
+          }
+          addBox(7.15, 14.06, 0.02, 2.95, 0.60, 0.88, matWhiteGloss);
+          addBox(7.15, 14.06, 0.90, 2.95, 0.62, 0.04, matCounter);
+          addBox(7.15, 14.16, 1.50, 1.20, 0.36, 0.75, matWoodLight);
+          addBox(6.75, 14.06, 0.945, 0.65, 0.50, 0.015, matDarkScreen);
+          addBox(8.35, 12.60, 0.02, 0.60, 2.35, 0.88, matWhiteGloss);
+          addBox(8.35, 12.60, 0.90, 0.62, 2.35, 0.04, matCounter);
+          addBox(8.46, 12.60, 1.50, 0.36, 2.10, 0.75, matWoodLight);
+          addBox(8.35, 12.75, 0.93, 0.45, 0.60, 0.03, matSteel);
+          addBox(8.22, 11.18, 0.02, 0.78, 0.86, 1.95, matSteel);
+
+          addBed(1.25, 3.30, 1.60, 2.00, 'west');
+          addBox(0.45, 2.22, 0.02, 0.45, 0.45, 0.48, matWoodLight);
+          addBox(0.45, 4.38, 0.02, 0.45, 0.45, 0.48, matWoodLight);
+          addBox(1.75, 5.16, 0.02, 3.00, 0.60, 2.35, matWhiteGloss);
+
+          addBox(4.55, 2.28, 0.02, 0.90, 0.90, 0.05, matWhiteGloss);
+          const sg = new THREE.Mesh(new THREE.BoxGeometry(0.02, 2.05, 0.90), matGlass);
+          sg.position.set(4.10, 1.05, pz(2.28));
+          furnitureGroup.add(sg);
+          addToilet(3.65, 2.15, Math.PI);
+          addVanity(4.30, 3.40, 1.05, 0.45, 0);
+
+          addBed(1.25, 6.45, 1.20, 2.00, 'west');
+          addDesk(0.75, 7.65, 1.00, 0.55, Math.PI / 2);
+          addBox(2.45, 8.06, 0.02, 1.80, 0.60, 2.30, matWhiteGloss);
+
+          addBed(1.25, 10.35, 1.20, 2.00, 'west');
+          addDesk(0.75, 9.20, 1.00, 0.55, Math.PI / 2);
+          addBox(2.45, 8.78, 0.02, 1.80, 0.60, 2.30, matWhiteGloss);
+
+          addBed(1.30, 13.65, 1.20, 2.00, 'west');
+          addDesk(0.80, 12.35, 1.00, 0.55, Math.PI / 2);
+          addBox(2.35, 11.88, 0.02, 1.60, 0.58, 2.25, matWhiteGloss);
+
+          addBox(5.12, 15.40, 0.02, 0.75, 1.70, 0.52, matWhiteGloss);
+          addVanity(4.15, 16.25, 1.00, 0.48, 0);
+          addToilet(3.45, 16.15, 0);
+
+          addBox(2.05, 16.10, 0.02, 0.62, 0.62, 0.85, matWhiteGloss);
+          addBox(2.72, 16.10, 0.02, 0.62, 0.62, 0.85, matWhiteGloss);
+          addBox(0.85, 15.80, 0.05, 0.85, 0.40, 0.75, matSteel);
+
+          addToilet(5.05, 12.30, 0);
+          addBox(5.58, 12.42, 0.02, 0.32, 0.32, H, matWall, archGroup);
+          addVanity(5.56, 11.45, 0.50, 0.32, -Math.PI / 2);
+
+          addBox(7.25, 1.15, 0.02, 1.90, 0.80, 0.42, matFabricBeige);
+          addBox(7.25, 2.25, 0.02, 1.00, 0.60, 0.36, matWoodDark);
+          addBox(5.85, 1.85, 0.02, 0.75, 0.75, 0.42, matFabricBeige);
+          addPlanter(8.35, 0.55);
+          addPlanter(0.55, 0.65);
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // APARTMENT 2: T-T5I (126.4 m² + 31.0 m² Balcony, Floor 1, Apt 3)
+      // -----------------------------------------------------------------------
+      'T-T5I': {
+        title: 'Apt T-T5I · 5 Rooms',
+        subtitle: '126.4 m² Interior + 31.0 m² Balcony · Floor 1 (Apt 3)',
+        center: { x: 6.0, yp: 8.2 },
+        dollhouseCam: [17.0, 14.5, 9.0],
+        topdownY: 26.5,
+        fpsStart: [8.8, 1.60, -5.0],
+        rooms: [
+          { id: 'living',   name: 'Living Room (5)', dim: '4.60 × 4.00 m', x: 9.85, yp: 4.85, cam: [8.5, 1.6, -4.8], look: [11.5, 1.2, -4.8], quick: true },
+          { id: 'kitchen',  name: 'Kitchen',         dim: '2.00 × 3.85 m', x: 6.50, yp: 4.80, cam: [7.2, 1.6, -5.6], look: [6.0, 1.1, -3.5], quick: true },
+          { id: 'dining',   name: 'Dining Area',     dim: '3.00 × 2.65 m', x: 7.40, yp: 8.20, cam: [7.5, 1.6, -6.5], look: [7.4, 1.1, -8.5], quick: true },
+          { id: 'balcony',  name: 'Covered Balcony', dim: '31.0 m² (11.9m)', x: 8.80, yp: 1.35, cam: [10.5, 1.6, -1.3], look: [6.5, 1.2, -2.5], quick: true },
+          { id: 'master',   name: 'Master Bed (1)',  dim: '3.60 × 3.25 m', x: 3.55, yp: 3.45, cam: [4.2, 1.6, -4.6], look: [3.2, 1.1, -2.5], quick: true },
+          { id: 'mbath',    name: 'Master Bath',     dim: '1.45 × 3.25 m', x: 0.95, yp: 3.45, cam: [1.1, 1.6, -3.5], look: [0.9, 1.0, -2.5], quick: false },
+          { id: 'bed2',     name: 'Bedroom 2',       dim: '3.55 × 2.80 m', x: 2.00, yp: 6.60, cam: [3.2, 1.6, -6.6], look: [1.0, 1.1, -6.6], quick: true },
+          { id: 'mamad',    name: 'Mamad (4)',       dim: '3.30 × 2.83 m', x: 1.95, yp: 9.70, cam: [3.1, 1.6, -9.7], look: [1.0, 1.1, -9.7], quick: true },
+          { id: 'bed3',     name: 'Bedroom 3',       dim: '3.55 × 2.80 m', x: 2.00, yp: 12.80, cam: [3.2, 1.6, -12.8], look: [1.0, 1.1, -12.8], quick: true },
+          { id: 'mainbath', name: 'Main Bath',       dim: '2.35 × 2.35 m', x: 4.25, yp: 15.45, cam: [3.9, 1.6, -14.7], look: [4.7, 1.1, -15.9], quick: false },
+          { id: 'service',  name: 'Service',         dim: '1.35 × 1.85 m', x: 2.30, yp: 15.60, cam: [2.3, 1.6, -15.0], look: [2.3, 1.0, -16.0], quick: false },
+          { id: 'guestwc',  name: 'Guest WC',        dim: '1.00 × 1.60 m', x: 5.45, yp: 8.55, cam: [5.0, 1.6, -8.3], look: [5.5, 1.1, -8.8], quick: false }
+        ],
+        build() {
+          // Floors
+          addFloorRect(0.00, 0.00, 12.18, 1.62, matDeck, 0.0);
+          addFloorRect(5.47, 1.62, 12.18, 2.65, matDeck, 0.0);
+
+          // Living, Kitchen, Dining, Hallway (Porcelain)
+          addFloorRect(5.47, 2.76, 12.07, 6.95, matPorcelain, 0.015);
+          addFloorRect(5.47, 6.95, 9.25, 9.56, matPorcelain, 0.015);
+          addFloorRect(3.77, 5.19, 5.47, 14.28, matPorcelain, 0.015);
+
+          // Bedrooms (Light Oak)
+          addFloorRect(1.72, 1.73, 5.42, 5.14, matOak, 0.015); // Master Bed
+          addFloorRect(0.11, 5.14, 3.82, 8.04, matOak, 0.015); // Bed 2
+          addFloorRect(0.14, 8.18, 3.68, 11.24, matOak, 0.015);// Mamad
+          addFloorRect(0.11, 11.33, 3.82, 14.23, matOak, 0.015);// Bed 3
+
+          // Bathrooms & Service (Ceramic Tile)
+          addFloorRect(0.11, 1.73, 1.72, 5.14, matBathTile, 0.015); // Master Bath
+          addFloorRect(4.90, 7.75, 6.00, 9.45, matBathTile, 0.018); // Guest WC
+          addFloorRect(3.05, 14.28, 5.50, 16.63, matBathTile, 0.015);// Main Bath
+          addFloorRect(1.60, 14.70, 3.05, 16.63, matBathTile, 0.015);// Service
+          addFloorRect(0.11, 14.28, 1.60, 16.63, matBathTile, 0.005);// AC Niche
+
+          // Balcony Railings (11.9m South span)
+          addRailing(0.04, 0.04, 12.14, 0.04, 1.05);
+          addRailing(0.04, 0.04, 0.04, 1.62, 1.05);
+          addRailing(12.14, 0.04, 12.14, 2.65, 1.05);
+
+          // Exterior Walls (0.22m)
+          // West exterior wall (Master Bath -> Bed 2 -> Mamad -> Bed 3)
+          addWall(0.11, 1.73, 0.11, 8.18, 0.22, {
+            openings: [
+              { offset: 4.25, width: 1.20, sill: 1.05, height: 1.15, type: 'window' } // Bed 2
+            ]
+          });
+          addWall(0.11, 11.24, 0.11, 14.28, 0.22, {
+            openings: [
+              { offset: 0.90, width: 1.20, sill: 1.05, height: 1.15, type: 'window' } // Bed 3
+            ]
+          });
+
+          // South exterior wall of Master Bath + Master Bed
+          addWall(0.11, 1.73, 5.47, 1.73, 0.22, {
+            openings: [
+              { offset: 0.70, width: 0.60, sill: 1.05, height: 1.15, type: 'window' }, // Master Bath
+              { offset: 2.00, width: 0.60, sill: 1.05, height: 1.15, type: 'window' }, // Master Bed W
+              { offset: 4.10, width: 0.60, sill: 1.05, height: 1.15, type: 'window' }  // Master Bed E
+            ]
+          });
+          // Step North from Master Bed to Kitchen/Living
+          addWall(5.47, 1.73, 5.47, 2.76, 0.22);
+
+          // South exterior wall of Kitchen + Living Room
+          addWall(5.47, 2.76, 12.18, 2.76, 0.22, {
+            openings: [
+              { offset: 0.90, width: 1.20, sill: 1.05, height: 1.15, type: 'window' },      // Kitchen
+              { offset: 3.10, width: 3.00, sill: 0.0, height: 2.21, type: 'sliding_door' }  // Living Room
+            ]
+          });
+
+          // East exterior wall of Living Room
+          addWall(12.18, 2.76, 12.18, 6.98, 0.22);
+          // North exterior wall of Living Room stepping West to entry
+          addWall(9.25, 6.98, 12.18, 6.98, 0.22);
+          // East exterior wall of Entry Foyer (Main Entry Door 1.00 x 2.10)
+          addWall(9.25, 6.98, 9.25, 8.65, 0.22, {
+            openings: [{ offset: 0.35, width: 1.00, sill: 0.0, height: 2.10, type: 'entry_door', swing: -1 }]
+          });
+          addWall(8.55, 8.65, 9.25, 8.65, 0.22);
+          addWall(8.55, 8.65, 8.55, 9.56, 0.22);
+          // North exterior wall of Dining + Guest WC
+          addWall(5.56, 9.56, 8.55, 9.56, 0.22);
+          // East exterior wall of Hallway + Main Bath (stepping North)
+          addWall(5.56, 9.56, 5.56, 16.63, 0.22);
+          // North exterior wall of Service + Main Bath
+          addWall(1.60, 16.63, 5.56, 16.63, 0.22, {
+            openings: [{ offset: 2.00, width: 0.60, sill: 1.05, height: 1.15, type: 'window' }]
+          });
+          // Louvered AC Niche
+          addLouverWall(0.11, 14.28, 0.11, 16.63);
+          addLouverWall(0.11, 16.63, 1.60, 16.63);
+
+          // Mamad Reinforced Walls (0.28m)
+          addWall(0.14, 8.18, 0.14, 11.24, 0.28, {
+            isMamad: true,
+            openings: [{ offset: 1.05, width: 1.00, sill: 1.10, height: 1.00, type: 'blast_window' }]
+          });
+          addWall(0.14, 8.18, 3.68, 8.18, 0.28, { isMamad: true });
+          addWall(0.14, 11.24, 3.68, 11.24, 0.28, { isMamad: true });
+          addWall(3.68, 8.18, 3.68, 11.24, 0.28, {
+            isMamad: true,
+            openings: [{ offset: 1.55, width: 0.80, sill: 0.0, height: 2.05, type: 'blast_door', swing: 1 }]
+          });
+
+          // Interior Partitions (0.10m)
+          // Master Bath / Master Bed divider
+          addWall(1.72, 1.84, 1.72, 5.14, 0.10, {
+            openings: [{ offset: 1.50, width: 0.78, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          // Master Bed / Bed 2 divider
+          addWall(0.22, 5.14, 3.82, 5.14, 0.10);
+          // Master Bed / Kitchen divider
+          addWall(5.42, 2.76, 5.42, 6.72, 0.10);
+          // Master Suite entry door (between Bed 2 East wall and Master/Kitchen wall)
+          addWall(3.82, 5.75, 4.72, 5.75, 0.10, {
+            openings: [{ offset: 0.06, width: 0.78, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+          addWall(4.72, 5.75, 5.42, 5.75, 0.10);
+          // Kitchen Fridge top return wall
+          addWall(4.85, 6.72, 6.15, 6.72, 0.10);
+
+          // Bed 2 East wall
+          addWall(3.82, 5.14, 3.82, 8.08, 0.10, {
+            openings: [{ offset: 1.10, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          // Bed 3 East wall
+          addWall(3.82, 11.33, 3.82, 14.23, 0.10, {
+            openings: [{ offset: 1.15, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+
+          // Guest WC (1.00 x 1.60) anchored to North Dining wall
+          addWall(4.90, 7.75, 6.00, 7.75, 0.10); // South
+          addWall(6.00, 7.75, 6.00, 9.45, 0.10); // East (faces Dining)
+          addWall(4.90, 7.75, 4.90, 9.45, 0.10, {
+            openings: [{ offset: 0.18, width: 0.72, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+
+          // Main Bath & Service partitions
+          addWall(1.60, 14.28, 1.60, 16.52, 0.10, {
+            openings: [{ offset: 0.85, width: 0.75, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          addWall(1.60, 14.70, 3.05, 14.70, 0.10);
+          addWall(3.05, 14.28, 3.05, 16.52, 0.10);
+          addWall(3.05, 14.28, 5.45, 14.28, 0.10, {
+            openings: [{ offset: 0.75, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+
+          // Ceiling
+          addCeilingRect(0.0, 0.0, 12.20, 7.00);
+          addCeilingRect(0.0, 7.00, 9.25, 9.60);
+          addCeilingRect(0.0, 9.60, 5.60, 16.65);
+
+          // Furniture
+          // Living Room
+          addBox(9.80, 4.85, 0.018, 3.00, 2.40, 0.012, matFabricBeige);
+          addBox(8.55, 4.85, 0.02, 0.90, 2.50, 0.40, matFabricGrey);
+          addBox(8.20, 4.85, 0.40, 0.20, 2.50, 0.42, matFabricGrey);
+          addBox(9.65, 5.85, 0.02, 1.30, 0.85, 0.40, matFabricGrey);
+          addBox(9.80, 4.75, 0.02, 0.85, 1.10, 0.36, matWoodDark);
+          addBox(11.82, 4.85, 0.02, 0.42, 2.20, 0.45, matWoodLight);
+          addBox(12.00, 4.85, 0.95, 0.06, 1.50, 0.84, matDarkScreen);
+
+          // Kitchen (L-shape along West & South walls)
+          addBox(5.82, 4.65, 0.02, 0.60, 2.95, 0.88, matWhiteGloss);
+          addBox(5.82, 4.65, 0.90, 0.62, 2.95, 0.04, matCounter);
+          addBox(5.82, 4.50, 0.945, 0.50, 0.65, 0.015, matDarkScreen); // Cooktop
+          addBox(6.65, 3.18, 0.02, 1.75, 0.60, 0.88, matWhiteGloss);
+          addBox(6.65, 3.18, 0.90, 1.75, 0.62, 0.04, matCounter);
+          addBox(6.85, 3.18, 0.93, 0.60, 0.45, 0.03, matSteel); // Sink under South window
+          addBox(5.88, 6.28, 0.02, 0.76, 0.84, 1.95, matSteel); // Fridge
+
+          // Dining Area
+          addBox(7.25, 8.20, 0.73, 0.95, 1.75, 0.05, matWoodLight);
+          for (let i = -1; i <= 1; i++) {
+            addBox(6.60, 8.20 + i * 0.54, 0.02, 0.42, 0.42, 0.45, matFabricGrey);
+            addBox(7.90, 8.20 + i * 0.54, 0.02, 0.42, 0.42, 0.45, matFabricGrey);
+          }
+
+          // Hallway built-in linen closet along East hallway wall
+          addBox(5.15, 11.80, 0.02, 0.58, 3.80, 2.35, matWhiteGloss);
+
+          // Master Bedroom (head South between the two 60/115 windows)
+          addBed(3.35, 2.88, 1.60, 2.00, 'south');
+          addBox(2.25, 2.15, 0.02, 0.45, 0.45, 0.48, matWoodLight);
+          addBox(4.45, 2.15, 0.02, 0.45, 0.45, 0.48, matWoodLight);
+          addBox(5.05, 3.45, 0.02, 0.60, 3.10, 2.35, matWhiteGloss); // Wardrobe East wall
+          addBox(2.85, 4.92, 0.95, 1.25, 0.06, 0.72, matDarkScreen); // TV North wall
+
+          // Master Bath
+          addBox(0.92, 4.55, 0.02, 1.35, 0.90, 0.05, matWhiteGloss); // Shower N
+          addVanity(0.50, 3.45, 0.90, 0.45, Math.PI / 2);
+          addToilet(0.95, 2.18, Math.PI);
+
+          // Bed 2, Mamad, Bed 3
+          addBed(1.25, 7.15, 1.20, 2.00, 'west');
+          addDesk(0.75, 5.95, 1.00, 0.55, Math.PI / 2);
+          addBox(2.55, 5.50, 0.02, 1.80, 0.58, 2.30, matWhiteGloss);
+
+          addBed(1.30, 8.95, 1.20, 2.00, 'west');
+          addDesk(0.80, 10.30, 1.00, 0.55, Math.PI / 2);
+          addBox(2.45, 10.75, 0.02, 1.60, 0.58, 2.25, matWhiteGloss);
+
+          addBed(1.25, 13.40, 1.20, 2.00, 'west');
+          addDesk(0.75, 12.15, 1.00, 0.55, Math.PI / 2);
+          addBox(2.55, 11.70, 0.02, 1.80, 0.58, 2.30, matWhiteGloss);
+
+          // Main Bath, Service, Guest WC
+          addBox(5.05, 15.45, 0.02, 0.75, 1.70, 0.52, matWhiteGloss);
+          addVanity(4.10, 16.25, 0.95, 0.48, 0);
+          addToilet(3.38, 16.15, 0);
+          addBox(1.98, 16.15, 0.02, 0.60, 0.60, 0.85, matWhiteGloss);
+          addBox(2.65, 16.15, 0.02, 0.60, 0.60, 0.85, matWhiteGloss);
+          addBox(0.85, 15.60, 0.05, 0.85, 0.40, 0.75, matSteel);
+          addToilet(5.45, 9.10, 0);
+          addVanity(5.78, 8.20, 0.48, 0.30, -Math.PI / 2);
+
+          // Balcony Lounge
+          addBox(9.20, 0.90, 0.02, 2.20, 0.80, 0.42, matFabricBeige);
+          addBox(9.20, 1.85, 0.02, 1.10, 0.60, 0.36, matWoodDark);
+          addBox(7.20, 1.30, 0.02, 0.80, 0.80, 0.42, matFabricBeige);
+          addPlanter(11.65, 0.55);
+          addPlanter(0.55, 0.55);
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // APARTMENT 3: T-T5C (128.3 m² + 43.7 m² West Balcony, Floors 2-4)
+      // -----------------------------------------------------------------------
+      'T-T5C': {
+        title: 'Apt T-T5C · 5 Rooms',
+        subtitle: '128.3 m² Interior + 43.7 m² West Balcony · Floors 2–4',
+        center: { x: 6.8, yp: 6.8 },
+        dollhouseCam: [18.0, 15.0, 8.0],
+        topdownY: 26.5,
+        fpsStart: [6.6, 1.60, -4.5],
+        rooms: [
+          { id: 'living',   name: 'Living Room (5)', dim: '4.10 × 4.17 m', x: 6.55, yp: 5.05, cam: [6.6, 1.6, -3.5], look: [6.6, 1.2, -6.5], quick: true },
+          { id: 'dining',   name: 'Dining Area',     dim: '4.30 × 2.75 m', x: 7.35, yp: 1.60, cam: [8.8, 1.6, -1.6], look: [6.5, 1.1, -1.6], quick: true },
+          { id: 'kitchen',  name: 'Kitchen',         dim: '3.55 × 2.75 m', x: 11.55, yp: 1.60, cam: [10.0, 1.6, -1.8], look: [12.5, 1.1, -1.4], quick: true },
+          { id: 'balcony',  name: 'West Balcony',    dim: '43.7 m² (9.3m)', x: 2.00, yp: 7.50, cam: [1.5, 1.6, -4.0], look: [3.8, 1.2, -8.5], quick: true },
+          { id: 'master',   name: 'Master Bed (1)',  dim: '3.05 × 3.18 m', x: 5.55, yp: 10.60, cam: [6.6, 1.6, -9.6], look: [5.0, 1.1, -11.2], quick: true },
+          { id: 'mbath',    name: 'Master Bath',     dim: '1.90 × 1.70 m', x: 5.00, yp: 8.10, cam: [5.5, 1.6, -8.1], look: [4.5, 1.0, -8.1], quick: false },
+          { id: 'mamad',    name: 'Mamad (2)',       dim: '3.20 × 2.75 m', x: 11.65, yp: 4.60, cam: [10.4, 1.6, -4.6], look: [12.5, 1.1, -4.6], quick: true },
+          { id: 'bed4',     name: 'Bedroom 4',       dim: '2.80 × 3.35 m', x: 8.60, yp: 11.80, cam: [8.6, 1.6, -10.5], look: [8.6, 1.1, -12.8], quick: true },
+          { id: 'bed3',     name: 'Bedroom 3',       dim: '3.45 × 2.80 m', x: 11.85, yp: 12.10, cam: [10.5, 1.6, -11.4], look: [12.5, 1.1, -12.4], quick: true },
+          { id: 'mainbath', name: 'Main Bath',       dim: '1.80 × 2.30 m', x: 10.80, yp: 7.40, cam: [10.3, 1.6, -7.4], look: [11.2, 1.1, -7.4], quick: false },
+          { id: 'service',  name: 'Service',         dim: '1.50 × 2.25 m', x: 12.55, yp: 7.40, cam: [12.2, 1.6, -7.4], look: [12.8, 1.0, -7.4], quick: false },
+          { id: 'guestwc',  name: 'Guest WC',        dim: '1.15 × 1.72 m', x: 8.10, yp: 8.10, cam: [8.4, 1.6, -7.8], look: [8.0, 1.1, -8.5], quick: false }
+        ],
+        build() {
+          // Floors
+          // Massive West Balcony (9.32m x 4.38m / 3.83m)
+          addFloorRect(0.00, 2.97, 4.38, 7.14, matDeck, 0.0);
+          addFloorRect(0.00, 7.14, 3.83, 12.29, matDeck, 0.0);
+
+          // Dining, Kitchen, Living, Central Hallway (Porcelain)
+          addFloorRect(5.35, 0.11, 13.40, 2.97, matPorcelain, 0.015);
+          addFloorRect(4.49, 2.97, 9.80, 7.14, matPorcelain, 0.015);
+          addFloorRect(8.70, 7.14, 9.85, 10.15, matPorcelain, 0.015);
+
+          // Bedrooms (Light Oak)
+          addFloorRect(3.94, 9.04, 7.15, 12.29, matOak, 0.015); // Master Bed
+          addFloorRect(6.00, 7.24, 7.50, 9.60, matOak, 0.016);  // Master Dressing
+          addFloorRect(9.91, 3.11, 13.40, 6.14, matOak, 0.015); // Mamad (Bed 2)
+          addFloorRect(7.15, 10.15, 10.05, 13.55, matOak, 0.015);// Bed 4
+          addFloorRect(10.05, 10.65, 13.60, 13.55, matOak, 0.015);// Bed 3
+          addFloorRect(10.05, 9.45, 10.95, 10.65, matOak, 0.015);// Bed 3 entry
+
+          // Bathrooms & Service (Ceramic Tile)
+          addFloorRect(3.94, 7.24, 6.00, 9.04, matBathTile, 0.015); // Master Bath
+          addFloorRect(7.50, 7.24, 8.70, 9.04, matBathTile, 0.018); // Guest WC
+          addFloorRect(9.85, 6.24, 11.75, 8.60, matBathTile, 0.015);// Main Bath
+          addFloorRect(11.75, 6.24, 13.40, 8.60, matBathTile, 0.015);// Service
+          addFloorRect(11.00, 8.60, 13.45, 10.60, matBathTile, 0.005);// AC Niche
+
+          // Balcony Railings (West + South + North)
+          addRailing(0.04, 3.00, 0.04, 12.26, 1.05);
+          addRailing(0.04, 3.00, 4.38, 3.00, 1.05);
+          addRailing(0.04, 12.26, 3.83, 12.26, 1.05);
+
+          // Exterior Walls (0.22m)
+          // South exterior wall of Dining + Entry + Kitchen
+          addWall(5.35, 0.11, 13.40, 0.11, 0.22, {
+            openings: [{ offset: 3.10, width: 1.00, sill: 0.0, height: 2.10, type: 'entry_door', swing: 1 }]
+          });
+          // West exterior wall of Dining stepping West to Living
+          addWall(5.35, 0.11, 5.35, 2.97, 0.22);
+          addWall(4.49, 2.97, 5.35, 2.97, 0.22);
+
+          // West exterior wall of Living Room (3.00 x 2.21 sliding door)
+          addWall(4.49, 2.97, 4.49, 7.19, 0.22, {
+            openings: [{ offset: 0.65, width: 3.00, sill: 0.0, height: 2.21, type: 'sliding_door' }]
+          });
+          // Step West from Living Room to Master Suite
+          addWall(3.94, 7.19, 4.49, 7.19, 0.22);
+          // West exterior wall of Master Bath + Master Bed
+          addWall(3.94, 7.19, 3.94, 12.29, 0.22, {
+            openings: [
+              { offset: 0.55, width: 0.60, sill: 1.05, height: 1.15, type: 'window' },      // Master Bath
+              { offset: 2.45, width: 2.00, sill: 0.0, height: 2.21, type: 'sliding_door' }  // Master Bed
+            ]
+          });
+          // North exterior wall of Master Bed
+          addWall(3.94, 12.29, 7.15, 12.29, 0.22, {
+            openings: [{ offset: 0.95, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }]
+          });
+          // Step North from Master Bed to Bed 4
+          addWall(7.15, 12.29, 7.15, 13.55, 0.22);
+          // North exterior wall of Bed 4 + Bed 3
+          addWall(7.15, 13.55, 13.60, 13.55, 0.22, {
+            openings: [
+              { offset: 0.95, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }, // Bed 4
+              { offset: 4.10, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }  // Bed 3 N
+            ]
+          });
+          // East exterior wall of Bed 3 (corner window!)
+          addWall(13.60, 10.60, 13.60, 13.55, 0.22, {
+            openings: [{ offset: 1.15, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }]
+          });
+          // Louvered AC Niche East wall
+          addLouverWall(13.50, 8.60, 13.50, 10.60);
+          // East exterior wall of Service + Kitchen
+          addWall(13.40, 6.14, 13.40, 8.60, 0.22);
+          addWall(13.40, 0.11, 13.40, 3.11, 0.22, {
+            openings: [{ offset: 1.05, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }] // Kitchen
+          });
+
+          // Mamad / Bedroom 2 Reinforced Walls (0.28m)
+          addWall(13.39, 3.11, 13.39, 6.14, 0.28, {
+            isMamad: true,
+            openings: [{ offset: 1.00, width: 1.00, sill: 1.10, height: 1.00, type: 'blast_window' }]
+          });
+          addWall(9.91, 3.11, 13.39, 3.11, 0.28, { isMamad: true });
+          addWall(9.91, 6.14, 13.39, 6.14, 0.28, { isMamad: true });
+          addWall(9.91, 3.11, 9.91, 6.14, 0.28, {
+            isMamad: true,
+            openings: [{ offset: 1.05, width: 0.80, sill: 0.0, height: 2.05, type: 'blast_door', swing: -1 }]
+          });
+
+          // Interior Partitions (0.10m)
+          // Living Room / Hallway divider
+          addWall(8.65, 4.10, 8.65, 7.19, 0.10);
+          // Living Room North wall (backs Master Bath + Dressing + Guest WC)
+          addWall(4.49, 7.19, 8.70, 7.19, 0.10);
+          // Fridge return wall next to Entry Door
+          addWall(9.75, 0.22, 9.75, 1.15, 0.10);
+
+          // Master Bath partitions
+          addWall(4.05, 9.04, 6.00, 9.04, 0.10);
+          addWall(6.00, 7.24, 6.00, 9.04, 0.10, {
+            openings: [{ offset: 0.70, width: 0.76, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+          // Master Suite / Guest WC & Hallway divider
+          addWall(7.50, 7.24, 7.50, 10.15, 0.10, {
+            openings: [{ offset: 1.95, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+          // Guest WC (1.15 x 1.72)
+          addWall(7.50, 9.04, 8.70, 9.04, 0.10);
+          addWall(8.70, 7.24, 8.70, 9.04, 0.10, {
+            openings: [{ offset: 0.20, width: 0.72, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+
+          // Main Bath & Service partitions
+          addWall(9.85, 6.24, 9.85, 8.60, 0.10, {
+            openings: [{ offset: 1.25, width: 0.78, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+          addWall(9.85, 8.60, 13.35, 8.60, 0.10);
+          addWall(11.75, 6.24, 11.75, 8.60, 0.10, {
+            openings: [{ offset: 1.30, width: 0.75, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+          // AC Niche separation walls
+          addWall(10.95, 8.60, 10.95, 10.65, 0.10);
+          addWall(10.95, 10.65, 13.50, 10.65, 0.10);
+
+          // Bed 4 & Bed 3 partitions
+          addWall(7.15, 10.15, 10.05, 10.15, 0.10, {
+            openings: [{ offset: 0.80, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          addWall(10.05, 10.15, 10.05, 13.45, 0.10);
+          addWall(9.85, 9.35, 9.85, 10.15, 0.10, {
+            openings: [{ offset: 0.04, width: 0.74, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+
+          // Ceiling
+          addCeilingRect(0.0, 2.95, 13.60, 12.30);
+          addCeilingRect(5.35, 0.10, 13.45, 3.00);
+          addCeilingRect(7.15, 12.25, 13.60, 13.60);
+
+          // Furniture
+          // Living Room (facing North TV)
+          addBox(6.55, 5.05, 0.018, 2.80, 2.40, 0.012, matFabricBeige);
+          addBox(6.55, 3.85, 0.02, 2.30, 0.90, 0.40, matFabricGrey);
+          addBox(6.55, 3.50, 0.40, 2.30, 0.20, 0.42, matFabricGrey);
+          addBox(7.85, 4.95, 0.02, 0.90, 1.50, 0.40, matFabricGrey);
+          addBox(6.55, 5.10, 0.02, 1.05, 0.75, 0.36, matWoodDark);
+          addBox(6.55, 6.85, 0.02, 2.10, 0.42, 0.45, matWoodLight);
+          addBox(6.55, 7.02, 0.95, 1.45, 0.06, 0.82, matDarkScreen);
+
+          // Dining Area
+          addBox(6.90, 1.55, 0.73, 1.80, 0.95, 0.05, matWoodLight);
+          for (let i = -1; i <= 1; i++) {
+            addBox(6.90 + i * 0.56, 0.90, 0.02, 0.42, 0.42, 0.45, matFabricGrey);
+            addBox(6.90 + i * 0.56, 2.20, 0.02, 0.42, 0.42, 0.45, matFabricGrey);
+          }
+
+          // Kitchen (South + East L-counter, Fridge SW)
+          addBox(10.22, 0.62, 0.02, 0.80, 0.78, 1.95, matSteel); // Fridge
+          addBox(12.10, 0.52, 0.02, 2.35, 0.60, 0.88, matWhiteGloss);
+          addBox(12.10, 0.52, 0.90, 2.35, 0.62, 0.04, matCounter);
+          addBox(12.15, 0.52, 0.93, 0.60, 0.45, 0.03, matSteel); // Sink S
+          addBox(12.98, 1.68, 0.02, 0.60, 2.25, 0.88, matWhiteGloss);
+          addBox(12.98, 1.68, 0.90, 0.62, 2.25, 0.04, matCounter);
+          addBox(12.98, 1.75, 0.945, 0.50, 0.65, 0.015, matDarkScreen); // Cooktop E
+
+          // Master Bedroom (head North under window)
+          addBed(5.55, 11.15, 1.60, 2.00, 'north');
+          addBox(4.45, 11.88, 0.02, 0.45, 0.45, 0.48, matWoodLight);
+          addBox(6.65, 11.88, 0.02, 0.45, 0.45, 0.48, matWoodLight);
+          addBox(7.15, 8.30, 0.02, 0.58, 1.90, 2.35, matWhiteGloss); // Dressing wardrobe
+          addBox(5.05, 9.24, 0.95, 1.20, 0.06, 0.70, matDarkScreen); // TV S
+
+          // Master Bath
+          addBox(4.55, 8.50, 0.02, 0.95, 0.90, 0.05, matWhiteGloss);
+          addVanity(5.45, 8.75, 0.78, 0.42, 0);
+          addToilet(4.35, 7.65, Math.PI / 2);
+
+          // Guest WC
+          addToilet(8.05, 8.65, 0);
+          addVanity(7.72, 7.80, 0.48, 0.30, Math.PI / 2);
+
+          // Mamad (Bed 2)
+          addBed(12.20, 3.90, 1.20, 2.00, 'east');
+          addDesk(12.60, 5.25, 1.00, 0.55, -Math.PI / 2);
+          addBox(11.15, 5.72, 0.02, 1.75, 0.58, 2.25, matWhiteGloss);
+
+          // Main Bath, Service, AC Niche
+          addBox(10.80, 6.68, 0.02, 1.70, 0.75, 0.52, matWhiteGloss);
+          addVanity(10.45, 8.25, 0.85, 0.45, 0);
+          addToilet(11.35, 8.15, 0);
+          addBox(12.20, 6.65, 0.02, 0.60, 0.60, 0.85, matWhiteGloss);
+          addBox(12.88, 6.65, 0.02, 0.60, 0.60, 0.85, matWhiteGloss);
+          addBox(12.25, 9.65, 0.05, 0.90, 0.45, 0.75, matSteel);
+
+          // Bed 4 & Bed 3
+          addBed(9.05, 12.65, 1.20, 2.00, 'east');
+          addDesk(8.00, 12.90, 1.00, 0.55, 0);
+          addBox(7.52, 11.45, 0.02, 0.58, 1.90, 2.30, matWhiteGloss);
+
+          addBed(12.45, 12.75, 1.20, 2.00, 'east');
+          addDesk(10.65, 12.90, 1.00, 0.55, 0);
+          addBox(12.15, 11.05, 0.02, 2.10, 0.58, 2.30, matWhiteGloss);
+
+          // Huge West Balcony Outdoor Lounge + Dining
+          addBox(1.85, 5.20, 0.02, 0.85, 2.40, 0.42, matFabricBeige);
+          addBox(2.95, 5.20, 0.02, 0.70, 1.20, 0.36, matWoodDark);
+          addBox(1.85, 8.90, 0.73, 1.00, 1.80, 0.05, matWoodLight); // Outdoor dining
+          addPlanter(0.55, 3.60);
+          addPlanter(0.55, 11.75);
+        }
+      }
+    };
+
+    // =========================================================================
+    // 6. APARTMENT LOADER & SWITCHING ENGINE
+    // =========================================================================
+    let currentAptId = 'T-T5G';
+    let currentRooms = [];
+    let labelElements = [];
+    let showLabels = true;
+    let camMode = 'dollhouse';
+    let animGoal = null;
+
+    function clearGroup(group) {
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        group.remove(child);
+      }
+    }
+
+    function loadApartment(aptId) {
+      const apt = APARTMENTS[aptId];
+      if (!apt) return;
+      currentAptId = aptId;
+      currentRooms = apt.rooms;
+
+      // Update switcher tab styles
+      document.querySelectorAll('.apt-tab').forEach((btn) => {
+        const active = btn.dataset.apt === aptId;
+        btn.className = `apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          active ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:bg-white/10'
+        }`;
+      });
+
+      // Update header badge
+      document.getElementById('apt-title').textContent = apt.title;
+      document.getElementById('apt-subtitle').textContent = apt.subtitle;
+
+      // Clear previous 3D geometry & labels
+      clearGroup(archGroup);
+      clearGroup(furnitureGroup);
+      clearGroup(ceilingGroup);
+      clearMeasure();
+      labelElements.forEach((l) => l.el.remove());
+      labelElements = [];
+
+      // Build new apartment
+      apt.build();
+
+      // Re-apply layer toggle visibility
+      furnitureGroup.visible = document.getElementById('toggle-furniture').checked;
+      ceilingGroup.visible = document.getElementById('toggle-ceiling').checked;
+      gridHelper.position.set(Math.round(apt.center.x), 0.025, -Math.round(apt.center.yp));
+      sunLight.target.position.set(apt.center.x, 0, pz(apt.center.yp));
+      updateSun(parseFloat(document.getElementById('time-slider').value));
+
+      // Rebuild Room Labels
+      labelElements = apt.rooms.map((r) => {
+        const el = document.createElement('div');
+        el.className = 'room-label';
+        el.innerHTML = `${r.name}<span class="dim">${r.dim}</span>`;
+        el.style.display = showLabels ? 'block' : 'none';
+        labelsLayer.appendChild(el);
+        return { room: r, el, pos: new THREE.Vector3(r.x, 0.35, pz(r.yp)) };
+      });
+
+      // Rebuild Quick Teleport Buttons
+      const roomBtnsEl = document.getElementById('room-buttons');
+      roomBtnsEl.innerHTML = '';
+      apt.rooms.filter((r) => r.quick).forEach((r) => {
+        const btn = document.createElement('button');
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs bg-white/8 hover:bg-white/15 border border-white/10 text-left transition truncate';
+        btn.textContent = r.name.replace(/\s*\(\d+\)/, '');
+        btn.addEventListener('click', () => teleportToRoom(r));
+        roomBtnsEl.appendChild(btn);
+      });
+
+      // Reset camera cleanly to current mode
+      setCamMode(camMode === 'fps' ? 'dollhouse' : camMode);
+    }
+
+    document.querySelectorAll('.apt-tab').forEach((btn) => {
+      btn.addEventListener('click', () => loadApartment(btn.dataset.apt));
+    });
+
+    // =========================================================================
+    // 7. TIME-OF-DAY DYNAMIC SUNLIGHT (True Compass: E=+X, S=+Z, W=-X, N=-Z)
+    // =========================================================================
+    function updateSun(hour) {
+      const h = Math.floor(hour);
+      const m = Math.round((hour - h) * 60);
+      document.getElementById('time-display').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+
+      const apt = APARTMENTS[currentAptId];
+      const cx = apt ? apt.center.x : 5;
+      const cz = apt ? pz(apt.center.yp) : -8;
+
+      const t = (hour - 6) / 14;
+      const elevation = Math.sin(t * Math.PI) * 1.15 + 0.12;
+      const azimuth = (0.5 - t) * Math.PI;
+      const radius = 26;
+
+      sunLight.position.set(
+        cx + Math.sin(azimuth) * Math.cos(elevation) * radius,
+        Math.sin(elevation) * radius,
+        cz + Math.cos(azimuth) * Math.cos(elevation) * radius
+      );
+
+      const dayFactor = Math.sin(t * Math.PI);
+      const sunColor = new THREE.Color().setHSL(0.08 + dayFactor * 0.05, 0.85 - dayFactor * 0.65, 0.65 + dayFactor * 0.3);
+      sunLight.color.copy(sunColor);
+      sunLight.intensity = 0.55 + dayFactor * 1.05;
+      hemiLight.intensity = 0.35 + dayFactor * 0.45;
+
+      const skyColor = new THREE.Color().setHSL(0.58, 0.55, 0.25 + dayFactor * 0.62);
+      scene.background.copy(skyColor);
+      scene.fog.color.copy(skyColor);
+    }
+
+    document.getElementById('time-slider').addEventListener('input', (e) => {
+      updateSun(parseFloat(e.target.value));
+    });
+
+    // =========================================================================
+    // 8. CAMERA MODES, TELEPORT & FIRST-PERSON WALKTHROUGH
+    // =========================================================================
+    const keys = {};
+    let fpsYaw = 0, fpsPitch = 0;
+    let isDraggingFps = false, lastPointer = { x: 0, y: 0 };
+
+    const modeHint = document.getElementById('mode-hint');
+    function showHint(text) {
+      if (!text) { modeHint.classList.add('hidden'); return; }
+      modeHint.textContent = text;
+      modeHint.classList.remove('hidden');
+    }
+
+    function setCamMode(mode) {
+      camMode = mode;
+      const apt = APARTMENTS[currentAptId];
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        const active = btn.dataset.cam === mode;
+        btn.className = `cam-btn px-2 py-2 rounded-xl text-xs font-medium transition ${
+          active ? 'bg-sky-500 text-white shadow' : 'bg-white/10 hover:bg-white/15 text-slate-200'
+        }`;
+      });
+
+      if (mode === 'dollhouse') {
+        controls.enabled = true;
+        controls.maxPolarAngle = Math.PI / 2 - 0.02;
+        animGoal = {
+          pos: new THREE.Vector3(...apt.dollhouseCam),
+          target: new THREE.Vector3(apt.center.x, 0.5, pz(apt.center.yp))
+        };
+        showHint(null);
+      } else if (mode === 'topdown') {
+        controls.enabled = true;
+        animGoal = {
+          pos: new THREE.Vector3(apt.center.x, apt.topdownY, pz(apt.center.yp) + 0.01),
+          target: new THREE.Vector3(apt.center.x, 0.0, pz(apt.center.yp))
+        };
+        showHint('Top-Down Blueprint Comparison View · Drag to pan, scroll to zoom');
+      } else if (mode === 'fps') {
+        controls.enabled = false;
+        animGoal = null;
+        camera.position.set(...apt.fpsStart);
+        fpsYaw = 0;
+        fpsPitch = -0.05;
+        updateFpsRotation();
+        showHint('Walk Mode: WASD / Arrow Keys to move · Drag mouse or touch to look around');
+      }
+    }
+
+    function updateFpsRotation() {
+      camera.quaternion.setFromEuler(new THREE.Euler(fpsPitch, fpsYaw, 0, 'YXZ'));
+    }
+
+    function teleportToRoom(r) {
+      if (camMode === 'fps') {
+        camera.position.set(r.cam[0], 1.60, r.cam[2]);
+        const dx = r.look[0] - r.cam[0];
+        const dz = r.look[2] - r.cam[2];
+        fpsYaw = Math.atan2(-dx, -dz);
+        fpsPitch = -0.08;
+        updateFpsRotation();
+      } else {
+        if (camMode === 'topdown') setCamMode('dollhouse');
+        animGoal = {
+          pos: new THREE.Vector3(r.x + 3.8, 5.2, pz(r.yp) + 3.8),
+          target: new THREE.Vector3(r.x, 0.5, pz(r.yp))
+        };
+      }
+    }
+
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setCamMode(btn.dataset.cam));
+    });
+
+    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (measureMode) return;
+      if (camMode === 'fps') {
+        isDraggingFps = true;
+        lastPointer = { x: e.clientX, y: e.clientY };
+      }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (camMode === 'fps' && isDraggingFps) {
+        const dx = e.clientX - lastPointer.x;
+        const dy = e.clientY - lastPointer.y;
+        lastPointer = { x: e.clientX, y: e.clientY };
+        fpsYaw -= dx * 0.0045;
+        fpsPitch = Math.max(-1.1, Math.min(1.1, fpsPitch - dy * 0.0045));
+        updateFpsRotation();
+      }
+    });
+    window.addEventListener('pointerup', () => { isDraggingFps = false; });
+
+    // =========================================================================
+    // 9. LAYER TOGGLES & SIDEBAR COLLAPSE
+    // =========================================================================
+    document.getElementById('toggle-furniture').addEventListener('change', (e) => {
+      furnitureGroup.visible = e.target.checked;
+    });
+    document.getElementById('toggle-labels').addEventListener('change', (e) => {
+      showLabels = e.target.checked;
+      labelElements.forEach((l) => { l.el.style.display = showLabels ? 'block' : 'none'; });
+    });
+    document.getElementById('toggle-grid').addEventListener('change', (e) => {
+      gridHelper.visible = e.target.checked;
+    });
+    document.getElementById('toggle-ceiling').addEventListener('change', (e) => {
+      ceilingGroup.visible = e.target.checked;
+    });
+
+    const sidebar = document.getElementById('sidebar');
+    let sidebarOpen = window.innerWidth > 640;
+    const applySidebar = () => {
+      sidebar.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(120%)';
+      sidebar.style.opacity = sidebarOpen ? '1' : '0';
+      sidebar.style.pointerEvents = sidebarOpen ? 'auto' : 'none';
+    };
+    applySidebar();
+    document.getElementById('sidebar-toggle').addEventListener('click', () => {
+      sidebarOpen = !sidebarOpen;
+      applySidebar();
+    });
+
+    // =========================================================================
+    // 10. POINT-TO-POINT TAPE MEASURE TOOL
+    // =========================================================================
+    let measureMode = false;
+    let measurePoints = [];
+    let measureBadgeEl = null;
+    let measureMidpoint = null;
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.02);
+
+    const btnMeasure = document.getElementById('btn-measure');
+    const measureReadout = document.getElementById('measure-readout');
+
+    function clearMeasure() {
+      measurePoints = [];
+      measureMidpoint = null;
+      clearGroup(measureGroup);
+      if (measureBadgeEl) { measureBadgeEl.remove(); measureBadgeEl = null; }
+      measureReadout.textContent = '—';
+    }
+
+    btnMeasure.addEventListener('click', () => {
+      measureMode = !measureMode;
+      btnMeasure.textContent = measureMode ? 'Measuring (Click 2 pts)' : 'Start Measure';
+      btnMeasure.classList.toggle('bg-cyan-500', measureMode);
+      btnMeasure.classList.toggle('text-slate-950', measureMode);
+      if (measureMode) {
+        showHint('Tape Measure Active: Click any 2 points on the floor to measure distance');
+      } else {
+        showHint(camMode === 'fps' ? 'Walk Mode: WASD / Arrow Keys to move · Drag to look' : null);
+      }
+    });
+
+    document.getElementById('btn-clear-measure').addEventListener('click', clearMeasure);
+
+    renderer.domElement.addEventListener('click', (e) => {
+      if (!measureMode) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hit = new THREE.Vector3();
+      if (!raycaster.ray.intersectPlane(floorPlane, hit)) return;
+
+      if (measurePoints.length >= 2) clearMeasure();
+      measurePoints.push(hit.clone());
+
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.08, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0x06b6d4 })
+      );
+      dot.position.copy(hit).setY(0.06);
+      measureGroup.add(dot);
+
+      if (measurePoints.length === 2) {
+        const [p1, p2] = measurePoints;
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([
+          p1.clone().setY(0.06),
+          p2.clone().setY(0.06)
+        ]);
+        measureGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x22d3ee })));
+
+        const dist = p1.distanceTo(p2).toFixed(2);
+        measureReadout.textContent = `${dist} m`;
+        measureMidpoint = p1.clone().add(p2).multiplyScalar(0.5).setY(0.25);
+
+        measureBadgeEl = document.createElement('div');
+        measureBadgeEl.className = 'measure-badge';
+        measureBadgeEl.textContent = `${dist} m`;
+        labelsLayer.appendChild(measureBadgeEl);
+      }
+    });
+
+    // =========================================================================
+    // 11. ANIMATION LOOP, COMPASS HUD & LABEL PROJECTION
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const compassDial = document.getElementById('compass-dial');
+    const tmpVec = new THREE.Vector3();
+
+    function projectToScreen(vec3) {
+      tmpVec.copy(vec3).project(camera);
+      return {
+        x: (tmpVec.x * 0.5 + 0.5) * window.innerWidth,
+        y: (-tmpVec.y * 0.5 + 0.5) * window.innerHeight,
+        visible: tmpVec.z < 1
+      };
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (animGoal && camMode !== 'fps') {
+        camera.position.lerp(animGoal.pos, 0.09);
+        controls.target.lerp(animGoal.target, 0.09);
+        if (camera.position.distanceTo(animGoal.pos) < 0.05) animGoal = null;
+      }
+
+      if (camMode === 'fps') {
+        const speed = 3.2 * dt;
+        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+        forward.y = 0; forward.normalize();
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        right.y = 0; right.normalize();
+
+        if (keys['KeyW'] || keys['ArrowUp']) camera.position.addScaledVector(forward, speed);
+        if (keys['KeyS'] || keys['ArrowDown']) camera.position.addScaledVector(forward, -speed);
+        if (keys['KeyA'] || keys['ArrowLeft']) camera.position.addScaledVector(right, -speed);
+        if (keys['KeyD'] || keys['ArrowRight']) camera.position.addScaledVector(right, speed);
+        camera.position.y = 1.60;
+      } else {
+        controls.update();
+      }
+
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      compassDial.style.transform = `rotate(${-Math.atan2(dir.x, -dir.z)}rad)`;
+
+      if (showLabels) {
+        for (const item of labelElements) {
+          const p = projectToScreen(item.pos);
+          if (p.visible) {
+            item.el.style.left = `${p.x}px`;
+            item.el.style.top = `${p.y}px`;
+            item.el.style.opacity = '1';
+          } else {
+            item.el.style.opacity = '0';
+          }
+        }
+      }
+
+      if (measureBadgeEl && measureMidpoint) {
+        const p = projectToScreen(measureMidpoint);
+        measureBadgeEl.style.left = `${p.x}px`;
+        measureBadgeEl.style.top = `${p.y}px`;
+        measureBadgeEl.style.display = p.visible ? 'block' : 'none';
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Initialize default apartment and start render loop
+    loadApartment('T-T5G');
+    if (document.readyState === 'complete') {
+      animate();
+    } else {
+      window.addEventListener('load', animate);
+    }
+  </script>
+</body>
+</html>

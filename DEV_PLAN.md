@@ -1,0 +1,89 @@
+# Almogim 3D Walkthrough — Review & Dev Plan
+_Review date: 2026-12-03 · Reviewed: `almogim_apartments_3d_walkthrough_t_t5g_t_t5i_t_t5c.html` (1,753 lines), `ide_agent_handoff_guide.md`, and the sales-plan PDFs in the parent folder._
+
+---
+
+## 1. What the project is
+
+One self-contained Three.js page (CDN importmap and Tailwind CDN) that procedurally models three 5-room apartment types (T-T5G, T-T5I, T-T5C) in Shmurat Almogim, Haifa. It has dollhouse, top-down and WASD walk modes, a sun slider, layer toggles and a tape measure. The structure is clean and easy to follow: shared builder helpers, plus a declarative `APARTMENTS` registry with an imperative `build()` per apartment.
+
+Its real purpose is **helping choose an apartment**. So geometric and orientation accuracy matter more than visual polish.
+
+---
+
+## 2. Findings
+
+### 🔴 Critical — accuracy
+
+| # | Finding | Evidence |
+|---|---|---|
+| C1 | **T-T5C is modelled mirrored east↔west.** On the blueprint, the 9.38 m sun balcony (`מרפסת שמש מקורה`), the living room and the master suite are on the **East**. The kitchen, Mamad (2), laundry/AC niche and Bedroom 3's corner window are on the **West**. The model has all of this reversed, and calls it a "West Balcony". Room dimensions do match: Living 4.10×4.17, Dining 4.30×2.75, Kitchen 3.55×2.75, Mamad 3.20×2.75, Bed 3 3.45×2.80, Bed 4 2.80×3.35, Master 3.05×3.18. | `../Shmurat-Almogim-…-T-T5C-50.pdf`: the key plan shows צפון at top and מזרח on the right, with the north arrow pointing up. Model: `APARTMENTS['T-T5C']`, lines 1114–1345. |
+| C2 | Because of C1, the **sun simulation gives the wrong answer for T-T5C**. The real balcony gets morning sun, but the model shows afternoon sun. For a buyer, this is the most decision-relevant output. | `updateSun()` line 1433 |
+| C3 | The T-T5C subtitle says **Floors 2–4**. The plan's table lists floors **2, 3, 4, 5** (apts 5, 8, 11, 14). | line 1116 |
+| C4 | **True north is assumed to be exactly "plan up" for every apartment.** Each type appears in several buildings (T-T5G in 7: B2, B4, B5, B6, B8, B9, B10, B12; T-T5I in C3, C11, C14). A copy may be mirrored or rotated in a different building, so orientation depends on *which unit* you're buying. | `pdftotext` scan of the floor-plan PDFs |
+| C5 | **T-T5G has not been checked against its plan yet.** T-T5I *was* checked against building 3C (pp. 2, 5, 6): the west bedroom spine, SW master + bath, south living/balcony, east entry and Mamad between Bed 2 and Bed 3 all match. ✅ | — |
+
+### 🟠 Important — correctness and robustness
+
+| # | Finding | Where |
+|---|---|---|
+| I1 | **GPU memory leak on apartment switch.** `clearGroup()` removes meshes but never calls `geometry.dispose()` or `material.dispose()`. Each measure dot also creates a new material. | lines 1358, 1643 |
+| I2 | **Z-fighting floors.** Overlapping floor rects sit at the same `y`, for example T-T5G porcelain `4.55–8.77` vs `3.67–4.65` (both y=0.015), and bath tile vs porcelain at yp 3.60–3.70. The overlaps flicker when you move the camera. | lines 703–715, similar in the other apartments |
+| I3 | **Wall corners leave notches.** Walls are centred on their line and not extended by half their thickness, so exterior corners have a 0.11 × 0.11 m gap. | `addWall()` line 438 |
+| I4 | **Walk mode has no collision.** You can walk through walls and out of the building. | `animate()` line 1695 |
+| I5 | **Top-down is still a perspective, orbitable camera.** That is not a true plan view, so wall tops vs floor lines don't line up with the blueprint, which undercuts its stated purpose ("Blueprint Comparison View"). | `setCamMode('topdown')` |
+| I6 | **Fake sun model.** The sun follows a fixed E→S→W arc peaking at 73° at 13:00, with no date or season. Haifa (32.8°N) actually ranges from about 34° (winter) to about 80° (summer) at noon. Israel DST also shifts solar noon by an hour. | `updateSun()` |
+| I7 | **Every apartment sits at ground level** (y=0). Floors 1–5 differ in view and shading. Neighbouring buildings are not modelled. | — |
+| I8 | The tape measure fires on orbit-drag release as well as on clicks. Turning measure off in top-down hides the top-down hint instead of restoring it. | lines 1617–1667 |
+| I9 | `bg-white/8` is not a default Tailwind opacity step, so the teleport buttons get no background. The Tailwind **CDN** is dev-only and prints a console warning. | line 1416 |
+
+### 🟡 Housekeeping
+
+- The guide refers to `almogim_3d_walkthrough.html` and `GEMINI.md`. The real filenames differ, and there is no `CLAUDE.md`.
+- The project is not a git repo, so no geometry edit can be undone.
+- `blueprints/` doesn't exist yet, and the PDFs live in the parent folder with Hebrew names.
+- The app depends on 3 CDNs (jsdelivr, Tailwind and Google Fonts), so it won't run offline.
+
+---
+
+## 3. Dev plan
+
+Ordered by value to the apartment decision. Each phase ships on its own.
+
+### Phase 0 — Setup (½ h)
+1. `git init` and a first commit, so every later geometry change can be diffed and reverted.
+2. Rename to `index.html`, and rename the guide to `CLAUDE.md` (fixing the filenames inside it).
+3. Create `blueprints/` with a PNG per apartment type, cropped from the sales PDFs (T-T5G from B2 p.5, T-T5I from 3C p.5, T-T5C from the D15 sheet).
+4. Vendor `three.module.js` and `OrbitControls.js` into `vendor/`, so the app works offline.
+
+### Phase 1 — Make it correct (highest priority)
+1. **Add a per-apartment transform: `{ mirrorX, rotationDeg, northOffsetDeg }`.** Apply it once inside the builders (wrap `px`/`pz`), not by editing hundreds of coordinates. This fixes C1 and covers mirrored or rotated copies in other buildings (C4).
+2. **Fix T-T5C:** set `mirrorX: true`, rename "West Balcony" to "East Balcony", change the floors to 2–5, and re-check the room labels, teleport cameras and furniture after the flip.
+3. **Blueprint underlay in Top-Down:** use an orthographic camera with rotation locked. Show the plan PNG on a plane at y=0.005, with an opacity slider and 2-point scale calibration (click two known points and enter the real distance). This becomes the standing verification tool (fixes I5).
+4. **Verify T-T5G** against its plan using the underlay. Re-verify T-T5I and T-T5C after the flip.
+5. **Pick the actual unit:** add a "Building / Apartment no." selector that sets the transform and floor height for the specific unit being considered (C4, I7).
+
+### Phase 2 — Real sun and light (the buyer question)
+1. Replace the arc with a real solar-position formula (SunCalc-style; lat 32.79, lon 34.99; Asia/Jerusalem with DST). Add a **date picker**, plus presets for Dec 21, Mar 21 and Jun 21.
+2. Lift the apartment to floor elevation (≈ floor × 3.1 m) and add simple massing for the neighbouring buildings from the site plan (`מפת-מגרשים`), so shading is realistic.
+3. **Sun-hours readout:** report how many direct-sun hours fall on the balcony and living window for the selected date. A sampled raycast every 15 min is enough.
+
+### Phase 3 — Code health
+1. Dispose geometries and materials on switch, and share one measure material (I1).
+2. Snap wall ends by `thickness/2` at joints (I3). Give each floor material its own y-level, or remove the overlaps (I2).
+3. Walk-mode collision: build a 2D segment list from `addWall` calls and push the camera out of a 0.25 m radius (I4).
+4. Measure tool: only register a point if the pointer moved less than 4 px between down and up. Restore the hint for the current mode when measure is turned off (I8).
+5. Replace the Tailwind CDN with ~80 lines of handwritten CSS (I9).
+6. *(Optional, enables everything below)* Turn each `build()` into a **pure data spec** (`floors[]`, `walls[]`, `openings[]`, `furniture[]`). Add a validation pass that sums floor areas against the stated m² (127.0 / 126.4 / 128.3) and flags overlaps.
+
+### Phase 4 — Decision features
+1. **Compare panel:** areas, balcony orientation, room sizes and sun hours shown side-by-side for the shortlisted apartments.
+2. **Add T-T3H** (3 rooms, 80.9 m² + 14.5 m² balcony; plan in the parent folder) and any other shortlisted types.
+3. Hebrew labels / RTL toggle that matches the plan names (`ממ"ד`, `מרפסת שמש`, …).
+4. Draggable furniture with saved layouts. Export to GLB and screenshot.
+5. Mobile walk mode with an on-screen joystick.
+
+---
+
+## 4. Suggested next step
+Do Phase 0 and Phase 1.1–1.3 together. The transform, the T-T5C flip and the blueprint underlay are one coherent change, and they make every later edit verifiable against the real plans.
