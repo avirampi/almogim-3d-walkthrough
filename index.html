@@ -130,6 +130,9 @@
       <button data-apt="T-T5C" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
         T-T5C
       </button>
+      <button data-apt="T-T5.5F" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
+        T-T5.5F
+      </button>
       <button data-apt="T-T3H" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
         T-T3H
       </button>
@@ -1606,6 +1609,239 @@
           addPlanter(0.55, 0.50);
           addPlanter(3.75, 0.50);
         }
+      },
+
+      // -----------------------------------------------------------------------
+      // APARTMENT 5: T-T5.5F (5.5 rooms · 138.2 m² + 35.5 m² covered sun balcony)
+      // Authored from blueprints/site/…-211-2B-T-T5.5F-2-4-50.pdf (building 2B, north-up).
+      // Reference layout: 9.60 m balcony along the West; living/kitchen (+island) North;
+      // Bed 2 below it (own balcony door); master + ensuite SW (stick out under the balcony);
+      // Bed 3, Bed 4, Mamad along the South; guest WC + bath centre; laundry + ledge SE.
+      // x = 0 at the balcony's West edge, yp = 0 at the South exterior face.
+      // Building copies follow the same pattern as T-T3H -> `variants`.
+      // -----------------------------------------------------------------------
+      'T-T5.5F': {
+        title: 'Apt T-T5.5F · 5.5 Rooms',
+        subtitle: '138.2 m² Interior + 35.5 m² Balcony',
+        transform: { mirrorX: false, axisW: 15.37, northDeg: 0 },
+        balconyDir: 270, // balcony is plan-West (West in building 2B)
+        blueprint: { url: 'blueprints/site/637-ALL_M211_מכר-637-211-2B-T-T5.5F-2-4-50.pdf', page: 1 },
+        variants: [
+          { id: '2B-2-4',  label: '2B · floors 2–4',  file: '637-ALL_M211_מכר-637-211-2B-T-T5.5F-2-4-50.pdf',  transform: {} },
+          { id: '4B-2-3',  label: '4B · floors 2–3',  file: '637-ALL_M211_מכר-637-211-4B-T-T5.5F-2-3-50.pdf',  transform: { northDeg: 90 } },
+          { id: '5B-2-4',  label: '5B · floors 2–4',  file: '637-ALL_M211_מכר-637-211-5B-T-T5.5F-2-4-50.pdf',  transform: { northDeg: 180 } },
+          { id: '6B-2-4',  label: '6B · floors 2–4',  file: '637-ALL_M211_מכר-637-211-6B-T-T5.5F-2-4-50.pdf',  transform: { mirrorX: true, northDeg: 90 } },
+          { id: '8B-2-4',  label: '8B · floors 2–4',  file: '637-ALL_M214_מכר-637-214-8B-T-T5.5F-2-4-50.pdf',  transform: { mirrorX: true } },
+          { id: '9B-2-3',  label: '9B · floors 2–3',  file: '637-ALL_M214_מכר-637-214-9B-T-T5.5F-2-3-50.pdf',  transform: { northDeg: 90 } },
+          { id: '10B-2-4', label: '10B · floors 2–4', file: '637-ALL_M214_מכר-637-214-10B-T-T5.5F-2-4-50.pdf', transform: {} },
+          { id: '12B-2-3', label: '12B · floors 2–3', file: '637-ALL_M214_מכר-637-214-12B-T-T5.5F-2-3-50.pdf', transform: { mirrorX: true, northDeg: 180 } }
+        ],
+        center: { x: 7.7, yp: 7.6 },
+        dollhouseCam: [20.0, 17.0, 2.0],
+        topdownY: 24,
+        fpsStart: [5.6, 1.60, -9.0],
+        rooms: [
+          { id: 'living',   name: 'Living & Dining (6)', dim: '4.97–5.77 × 6.80 m', x: 5.60, yp: 11.00, cam: [5.6, 1.6, -8.9],   look: [5.6, 1.2, -12.5],  quick: true },
+          { id: 'kitchen',  name: 'Kitchen + Island',    dim: '3.50 m run',         x: 5.40, yp: 14.20, cam: [6.0, 1.6, -11.6],  look: [5.2, 1.1, -14.6],  quick: true },
+          { id: 'balcony',  name: 'Covered Sun Balcony', dim: '3.18 × 9.60 m',      x: 1.65, yp: 10.30, cam: [2.6, 1.6, -6.5],   look: [1.6, 1.0, -12.0],  quick: true },
+          { id: 'bed2',     name: 'Bedroom 2',           dim: '3.87 × 3.25 m',      x: 5.00, yp: 6.90,  cam: [6.8, 1.6, -5.4],   look: [4.2, 1.0, -7.4],   quick: true },
+          { id: 'master',   name: 'Master Bed (1)',      dim: '3.75 × 3.55 m',      x: 3.60, yp: 3.50,  cam: [5.4, 1.6, -4.4],   look: [2.6, 1.0, -3.0],   quick: true },
+          { id: 'mbath',    name: 'Master Bath',         dim: '3.35 × 1.45 m',      x: 3.60, yp: 1.00,  cam: [3.6, 1.6, -1.6],   look: [2.4, 1.0, -1.0],   quick: false },
+          { id: 'bed3',     name: 'Bedroom 3',           dim: '2.00 × 3.45 m',      x: 6.40, yp: 2.00,  cam: [6.4, 1.6, -3.3],   look: [6.6, 1.0, -0.8],   quick: true },
+          { id: 'bed4',     name: 'Bedroom 4',           dim: '2.80 × 3.45 m',      x: 8.95, yp: 2.00,  cam: [9.2, 1.6, -3.3],   look: [8.6, 1.0, -0.8],   quick: true },
+          { id: 'mamad',    name: 'Mamad / Bedroom (5)', dim: '2.75 × 3.20 m',      x: 12.00, yp: 2.00, cam: [11.7, 1.6, -3.2],  look: [12.4, 1.0, -0.8],  quick: true },
+          { id: 'guestwc',  name: 'Guest WC',            dim: '1.15 × 1.82 m',      x: 9.18, yp: 5.90,  cam: [9.18, 1.6, -5.3],  look: [9.18, 1.0, -6.6],  quick: false },
+          { id: 'mainbath', name: 'Main Bath',           dim: '2.70 × 1.82 m',      x: 11.20, yp: 5.90, cam: [11.1, 1.6, -5.2],  look: [11.0, 1.0, -6.6],  quick: true },
+          { id: 'service',  name: 'Laundry',             dim: '2.65 × 1.30 m',      x: 14.00, yp: 4.30, cam: [13.2, 1.6, -4.3],  look: [15.0, 1.0, -4.3],  quick: false },
+          { id: 'ledge',    name: 'Service Ledge',       dim: '≈1.65 × 3.30 m',     x: 14.50, yp: 1.90, cam: [14.5, 1.6, -3.0],  look: [14.5, 1.0, -1.0],  quick: false }
+        ],
+        build() {
+          // Floors (non-overlapping rects)
+          addFloorRect(0.06, 5.56, 3.29, 15.17, matDeck, 0.0);          // Sun balcony
+          addFloorRect(3.52, 10.16, 9.28, 15.11, matPorcelain, 0.015);  // Kitchen + dining
+          addFloorRect(3.52, 8.38, 8.50, 10.16, matPorcelain, 0.015);   // Living
+          addFloorRect(7.52, 5.00, 8.50, 8.38, matPorcelain, 0.015);    // Hall
+          addFloorRect(5.84, 3.77, 12.58, 4.90, matPorcelain, 0.015);   // Bedroom corridor
+          addFloorRect(3.57, 5.53, 7.42, 8.28, matOak, 0.015);          // Bed 2
+          addFloorRect(5.84, 5.00, 7.42, 5.53, matOak, 0.015);          // Bed 2 door nook
+          addFloorRect(1.95, 1.82, 5.32, 5.43, matOak, 0.015);          // Master
+          addFloorRect(5.32, 3.77, 5.74, 5.43, matOak, 0.015);          // Master door nook
+          addFloorRect(5.42, 0.22, 7.46, 3.67, matOak, 0.015);          // Bed 3
+          addFloorRect(7.56, 0.22, 10.34, 3.67, matOak, 0.015);         // Bed 4
+          addFloorRect(10.62, 0.41, 13.36, 3.56, matOak, 0.015);        // Mamad
+          addFloorRect(1.95, 0.22, 5.32, 1.72, matBathTile, 0.015);     // Ensuite
+          addFloorRect(8.60, 5.00, 9.76, 6.83, matBathTile, 0.015);     // Guest WC
+          addFloorRect(9.86, 5.00, 12.58, 6.83, matBathTile, 0.015);    // Main bath
+          addFloorRect(12.68, 3.84, 15.28, 4.95, matBathTile, 0.015);   // Laundry
+          addFloorRect(13.64, 0.15, 15.30, 3.55, matBathTile, 0.005);   // Service ledge (lowered)
+
+          // Balcony: railing West + open South end, party wall North
+          addRailing(0.06, 5.60, 0.06, 15.17, 1.05);
+          addRailing(0.06, 5.60, 1.73, 5.60, 1.05);
+          addWall(0.00, 15.28, 3.29, 15.28, 0.15);
+
+          // Exterior walls
+          addWall(3.40, 5.48, 3.40, 15.22, 0.22, {                       // West: living + Bed 2 -> balcony
+            openings: [
+              { offset: 0.92, width: 1.00, sill: 0.0, height: 2.21, type: 'sliding_door' }, // Bed 2
+              { offset: 3.20, width: 3.00, sill: 0.0, height: 2.21, type: 'sliding_door' }, // Living
+              { offset: 7.34, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }       // Kitchen sink
+            ]
+          });
+          addWall(3.29, 15.22, 9.50, 15.22, 0.22);                       // North
+          addWall(9.39, 10.05, 9.39, 15.22, 0.22, {                      // East: entry
+            openings: [{ offset: 3.33, width: 1.00, sill: 0.0, height: 2.10, type: 'entry_door', swing: -1 }]
+          });
+          addWall(8.49, 10.05, 9.50, 10.05, 0.22);                       // Step
+          addWall(8.61, 6.90, 8.61, 10.05, 0.22);                        // East of hall
+          addWall(8.50, 6.90, 12.67, 6.90, 0.15);                        // North of WC + bath
+          addWall(12.63, 4.95, 12.63, 6.96, 0.15);                       // East of bath
+          addWall(12.63, 5.02, 15.37, 5.02, 0.15);                       // North of laundry
+          addWall(15.33, 3.57, 15.33, 5.02, 0.15);                       // East of laundry
+          addLouverWall(15.33, 0.15, 15.33, 3.57);                       // Ledge screen East
+          addLouverWall(13.64, 0.15, 15.37, 0.15);                       // Ledge screen South
+          addWall(1.73, 5.48, 3.40, 5.48, 0.22);                         // Master North (under balcony)
+          addWall(1.84, 0.00, 1.84, 5.59, 0.22, {                        // West: master + ensuite
+            openings: [
+              { offset: 0.92, width: 0.60, sill: 1.05, height: 1.15, type: 'window' },      // Ensuite
+              { offset: 1.87, width: 0.60, sill: 1.05, height: 1.15, type: 'window' },      // Master
+              { offset: 4.15, width: 0.60, sill: 1.05, height: 1.15, type: 'window' }       // Master
+            ]
+          });
+          addWall(1.73, 0.11, 10.34, 0.11, 0.22, {                       // South: Bed 3, Bed 4
+            openings: [
+              { offset: 4.15, width: 1.20, sill: 1.05, height: 1.15, type: 'window' },
+              { offset: 6.65, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }
+            ]
+          });
+
+          // Mamad / Bedroom 5 (0.28)
+          addWall(10.34, 0.27, 13.64, 0.27, 0.28, {
+            isMamad: true,
+            openings: [{ offset: 1.09, width: 1.00, sill: 1.10, height: 1.00, type: 'blast_window' }]
+          });
+          addWall(10.34, 3.70, 13.64, 3.70, 0.28, {
+            isMamad: true,
+            openings: [{ offset: 0.98, width: 0.80, sill: 0.0, height: 2.05, type: 'blast_door', swing: -1 }]
+          });
+          addWall(10.48, 0.13, 10.48, 3.84, 0.28, { isMamad: true });
+          addWall(13.50, 0.13, 13.50, 3.84, 0.28, { isMamad: true });
+
+          // Interior partitions
+          addWall(3.52, 8.33, 7.47, 8.33, 0.10);                         // Living | Bed 2
+          addWall(7.47, 4.95, 7.47, 8.33, 0.10);                         // Bed 2 | hall
+          addWall(5.79, 4.95, 7.47, 4.95, 0.10, {                        // Bed 2 door
+            openings: [{ offset: 0.15, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          addWall(3.40, 5.48, 5.79, 5.48, 0.10);                         // Master | Bed 2
+          addWall(5.79, 3.72, 5.79, 5.48, 0.10, {                        // Master door
+            openings: [{ offset: 0.20, width: 0.75, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+          addWall(1.95, 1.77, 5.37, 1.77, 0.10, {                        // Master | ensuite
+            openings: [{ offset: 1.48, width: 0.75, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          addWall(5.37, 0.22, 5.37, 3.72, 0.10);                         // Ensuite+master | Bed 3
+          addWall(5.37, 3.72, 10.34, 3.72, 0.10, {                       // Corridor South: Bed 3, Bed 4 doors
+            openings: [
+              { offset: 1.18, width: 0.75, sill: 0.0, height: 2.10, type: 'door', swing: 1 },
+              { offset: 3.52, width: 0.75, sill: 0.0, height: 2.10, type: 'door', swing: 1 }
+            ]
+          });
+          addWall(7.51, 0.22, 7.51, 3.72, 0.10);                         // Bed 3 | Bed 4
+          addWall(8.54, 4.95, 12.63, 4.95, 0.10, {                       // Corridor North: main bath door
+            openings: [{ offset: 2.16, width: 0.75, sill: 0.0, height: 2.10, type: 'door', swing: -1 }]
+          });
+          addWall(8.54, 4.95, 8.54, 6.90, 0.10, {                        // Guest WC door (from hall)
+            openings: [{ offset: 0.20, width: 0.75, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          addWall(9.81, 4.95, 9.81, 6.90, 0.10);                         // Guest WC | bath
+          addWall(12.63, 3.72, 12.63, 4.95, 0.10, {                      // Laundry door (corridor end)
+            openings: [{ offset: 0.24, width: 0.72, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          addWall(13.64, 3.57, 15.33, 3.57, 0.10, {                      // Laundry | ledge
+            openings: [{ offset: 0.20, width: 0.80, sill: 0.0, height: 2.10, type: 'door', swing: 1 }]
+          });
+          addWall(7.05, 14.54, 7.23, 14.54, 0.57);                       // Column by the fridge
+
+          // Ceiling (balcony is covered)
+          addCeilingRect(1.73, 0.00, 15.37, 5.02);
+          addCeilingRect(3.29, 5.02, 12.67, 6.96);
+          addCeilingRect(3.29, 6.96, 8.61, 10.05);
+          addCeilingRect(3.29, 10.05, 9.50, 15.33);
+          addCeilingRect(0.00, 5.56, 3.29, 15.33);
+
+          // Furniture — Kitchen (North run, sink run on the West window, island, fridge, pantry)
+          addBox(5.24, 14.81, 0.02, 3.44, 0.60, 0.88, matWhiteGloss);
+          addBox(5.24, 14.81, 0.90, 3.46, 0.62, 0.04, matCounter);
+          addBox(4.98, 14.82, 0.945, 0.60, 0.50, 0.015, matDarkScreen); // Cooktop
+          addBox(3.82, 13.65, 0.02, 0.60, 1.78, 0.88, matWhiteGloss);
+          addBox(3.82, 13.65, 0.90, 0.62, 1.78, 0.04, matCounter);
+          addBox(3.82, 13.66, 0.93, 0.45, 0.60, 0.03, matSteel);       // Sink
+          addBox(6.55, 14.78, 0.02, 0.80, 0.66, 1.95, matSteel);       // Fridge
+          addBox(8.25, 14.82, 0.02, 2.05, 0.58, 2.30, matWhiteGloss);  // Pantry wall
+          addBox(5.98, 12.76, 0.02, 1.90, 0.78, 0.90, matWhiteGloss);  // Island
+          addBox(5.98, 12.76, 0.92, 1.94, 0.82, 0.04, matCounter);
+
+          // Dining (N–S table by the East wall)
+          addBox(8.50, 11.65, 0.73, 0.80, 1.85, 0.05, matWoodLight);
+          for (const cyp of [11.05, 11.65, 12.25]) {
+            addBox(7.90, cyp, 0.02, 0.42, 0.42, 0.45, matFabricGrey);
+            addBox(9.05, cyp, 0.02, 0.42, 0.42, 0.45, matFabricGrey);
+          }
+
+          // Living (sofa facing South to the TV wall, side sofa facing West)
+          addBox(5.40, 10.10, 0.018, 2.60, 2.50, 0.012, matFabricBeige);
+          addBox(5.27, 11.70, 0.02, 1.86, 0.80, 0.40, matFabricGrey);
+          addBox(5.27, 12.00, 0.40, 1.86, 0.20, 0.42, matFabricGrey);
+          addBox(6.64, 10.40, 0.02, 0.82, 1.35, 0.40, matFabricGrey);
+          addBox(5.32, 10.38, 0.02, 0.99, 0.78, 0.36, matWoodDark);
+          addBox(5.30, 8.60, 0.02, 2.47, 0.42, 0.45, matWoodLight);
+          addBox(5.30, 8.45, 0.95, 1.45, 0.06, 0.82, matDarkScreen);
+
+          // Bed 2 (single bed by the North wall, wardrobe East, desk South)
+          addBed(4.50, 7.83, 0.90, 1.90, 'west');
+          addBox(7.12, 7.10, 0.02, 0.58, 2.20, 2.25, matWhiteGloss);
+          addDesk(4.25, 5.85, 1.20, 0.60, Math.PI);
+
+          // Master (bed head West, wardrobe along the North wall)
+          addBed(2.95, 3.25, 1.60, 2.00, 'west');
+          addBox(2.25, 4.30, 0.02, 0.45, 0.40, 0.48, matWoodLight);
+          addBox(2.25, 2.20, 0.02, 0.45, 0.40, 0.48, matWoodLight);
+          addBox(3.85, 5.07, 0.02, 3.70, 0.58, 2.30, matWhiteGloss);
+          addBox(5.27, 3.00, 0.95, 0.06, 1.20, 0.70, matDarkScreen);   // TV
+
+          // Ensuite (WC West, vanity South, shower East)
+          addToilet(2.35, 1.00, Math.PI / 2);
+          addVanity(4.08, 0.50, 0.70, 0.45, Math.PI);
+          addBox(4.88, 0.99, 0.02, 0.85, 1.30, 0.05, matWhiteGloss);
+
+          // Bed 3, Bed 4, Mamad
+          addBed(7.02, 1.25, 0.90, 1.90, 'south');
+          addBed(8.02, 1.25, 0.90, 1.90, 'south');
+          addBox(10.05, 2.62, 0.02, 0.58, 2.10, 2.25, matWhiteGloss);
+          addDesk(9.95, 0.95, 0.90, 0.55, -Math.PI / 2);
+          addBed(12.92, 1.45, 0.90, 1.90, 'south');
+          addBox(10.91, 2.55, 0.02, 0.55, 2.00, 2.25, matWhiteGloss);
+          addDesk(11.75, 0.80, 0.90, 0.55, Math.PI);
+
+          // Guest WC, main bath, laundry, ledge
+          addToilet(9.15, 6.55, 0);
+          addVanity(9.55, 5.55, 0.45, 0.30, -Math.PI / 2);
+          addBox(10.25, 5.95, 0.02, 0.70, 1.70, 0.52, matWhiteGloss); // Tub
+          addVanity(11.05, 6.60, 0.75, 0.45, 0);
+          addToilet(12.05, 6.55, 0);
+          addBox(14.95, 4.55, 0.02, 0.60, 0.60, 0.85, matWhiteGloss);
+          addBox(14.35, 4.55, 0.02, 0.60, 0.60, 0.85, matWhiteGloss);
+          addBox(14.80, 2.20, 0.30, 0.50, 0.50, 1.00, matSteel);      // Water heater
+          addBox(14.30, 0.60, 0.05, 0.80, 0.40, 0.70, matSteel);      // AC condenser
+
+          // Balcony lounge + dining
+          addBox(1.65, 11.00, 0.02, 0.85, 2.40, 0.42, matFabricBeige);
+          addBox(2.45, 11.00, 0.02, 0.60, 1.10, 0.36, matWoodDark);
+          addBox(1.70, 8.00, 0.73, 1.00, 1.80, 0.05, matWoodLight);
+          addPlanter(0.50, 14.70);
+          addPlanter(0.50, 6.05);
+        }
       }
     };
 
@@ -1689,7 +1925,9 @@
       // Update header badge
       const facing = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
       // balconyDir: balcony direction in the model, degrees clockwise from plan-up -> true bearing.
-      const balBearing = (((apt.balconyDir ?? 180) - xf.northDeg) % 360 + 360) % 360;
+      const balDir = apt.balconyDir ?? 180;
+      const balPlan = xf.mirrorX ? 360 - balDir : balDir; // mirror swaps East <-> West
+      const balBearing = ((balPlan - xf.northDeg) % 360 + 360) % 360;
       const plan = variant
         ? ` · Bldg ${variant.label} · balcony faces ${facing[Math.round(balBearing / 45) % 8]}${xf.mirrorX ? ' (mirrored)' : ''}`
         : '';
