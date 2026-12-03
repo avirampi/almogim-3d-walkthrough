@@ -101,6 +101,18 @@ Ordered by value to the apartment decision. Each phase ships on its own.
   - *Next:* 3-room types (T3B, T3C, P3B, G3B, G3H), G5.5A / G5.5F, T5I / T5C building variants, and then the compare panel.
 - **2026-12-03 — 3-room types and ground-floor variants added:** T3B (towers, + P3B), T3B-D (D13/D15, + G3B), T3C, G3H as T3H variants, G5.5F as a T5.5F variant, and G5.5A as a T5.5A variant. Each was checked in Top-Down against its sheet. **Every apartment type on the project page is now modelled.**
   - *Next:* T5I / T5C building variants, shipped `blueprint.xf` calibrations, and the compare panel (areas, balcony direction, air directions, sun hours).
+- **2026-12-03 — Site & Units explorer (new landing page):** all **406 units** come from the ג-4 declaration: building, floor, apt no., type, areas, storage and target price. Air directions come from the developer's table. Each unit is linked to its 3D model and building variant (`tools/build_site_data.py`).
+  - The 3D site has 15 extruded buildings on the site-map texture. Floors that match the filters are coloured by rooms; the others fade out.
+  - The selected unit's floor turns amber, with an arrow on the side its balcony faces.
+  - Filters: rooms, building, floor range, air directions, kind (regular / garden / penthouse), target-price only.
+  - Sorts: rooms, building → floor, floor, area, balcony, price, price per m². Grouping: rooms / building / building + floor / floor / type.
+  - The Buildings tab shows room-mix bars. Each building has a floors × apartments stacking chart. "Open 3D apartment" opens the model (dollhouse, plan + sales sheet, or walk).
+  - The apartment view's 20 type tabs became one dropdown grouped by rooms.
+  - Cross-check of model balcony bearings against the air table found three issues:
+    - a parsing bug (cells without a separator);
+    - T5C was missing `balconyDir`;
+    - a conflict for B5 T5.5F. The 5B sheet shows the unit in the NE corner, while the table says N + W. The model follows the sheet, and the unit is flagged in the UI.
+  - *Open:* 43 units link only to their type (no sheet for that building: T5I in C11/C14, T5C in D13, the penthouses, T4K in B2/B4–B8). P5G, P5H, P6C and P6F have no model (no sheets published).
 
 ## 5. Suggested next step
 Do Phase 0 and Phase 1.1–1.3 together. The transform, the T-T5C flip and the blueprint underlay are one coherent change, and they make every later edit verifiable against the real plans.

@@ -89,6 +89,85 @@
       white-space: nowrap;
       border: 1.5px solid #cffafe;
     }
+    /* ---------- Site & Units explorer ---------- */
+    body.site-mode #apt-ui, body.site-mode #sidebar, body.site-mode #sidebar-toggle,
+    body.site-mode .room-label, body.site-mode .measure-badge { display: none !important; }
+    body:not(.site-mode) #explorer, body:not(.site-mode) #unit-panel,
+    body:not(.site-mode) .bld-label { display: none !important; }
+    body.site-mode #compass-hud { left: 410px; }
+    body.site-mode #mode-hint { left: calc(50% + 20px); }
+    .glass {
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      color: #e2e8f0;
+    }
+    .chip {
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1;
+      transition: background 0.12s;
+    }
+    .chip:hover { background: rgba(255,255,255,0.14); }
+    .chip.on { background: #e2e8f0; color: #0f172a; border-color: #fff; }
+    .sel {
+      background: #1e293b; border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0;
+      font-size: 12px; border-radius: 8px; padding: 4px 6px; outline: none;
+    }
+    .ex-tab { flex: 1; padding: 5px 0; border-radius: 7px; font-size: 12px; font-weight: 600; color: #94a3b8; }
+    .ex-tab.on { background: #e2e8f0; color: #0f172a; }
+    .unit-row {
+      display: grid; grid-template-columns: 5px 1fr auto; gap: 10px; align-items: center;
+      padding: 7px 9px; border-radius: 10px; cursor: pointer;
+    }
+    .unit-row:hover { background: rgba(255,255,255,0.06); }
+    .unit-row.on { background: rgba(251,191,36,0.13); box-shadow: inset 0 0 0 1px rgba(251,191,36,0.55); }
+    .unit-row .bar { align-self: stretch; border-radius: 3px; }
+    .grp-h {
+      position: sticky; top: 0; z-index: 1; background: rgba(15,23,42,0.97);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: #cbd5e1;
+      padding: 9px 9px 5px; display: flex; justify-content: space-between;
+    }
+    .grp-h span { color: #64748b; font-weight: 600; }
+    .dir {
+      display: inline-block; width: 15px; text-align: center; font-size: 9.5px; font-weight: 700;
+      border-radius: 4px; background: rgba(255,255,255,0.06); color: #475569; margin-left: 1px;
+    }
+    .dir.on { background: rgba(56,189,248,0.22); color: #7dd3fc; }
+    .bld-card { padding: 9px 10px; border-radius: 12px; cursor: pointer; border: 1px solid rgba(255,255,255,0.08); }
+    .bld-card:hover { background: rgba(255,255,255,0.05); }
+    .bld-card.on { border-color: rgba(251,191,36,0.7); background: rgba(251,191,36,0.08); }
+    .mix { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.06); }
+    .bld-label {
+      position: absolute; transform: translate(-50%, -100%); white-space: nowrap; cursor: pointer;
+      font-size: 12px; font-weight: 800; color: #0f172a; background: rgba(255,255,255,0.93);
+      padding: 2px 8px; border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,0.25); pointer-events: auto;
+    }
+    .bld-label small { font-weight: 600; color: #475569; margin-left: 4px; }
+    .bld-label.on { background: #fbbf24; }
+    .bld-label.none { opacity: 0.45; }
+    .stack-row { display: grid; grid-template-columns: 30px repeat(var(--n), minmax(0, 1fr)); gap: 3px; margin-bottom: 3px; }
+    .stack-fl { font-size: 10px; color: #94a3b8; text-align: right; padding-right: 3px; align-self: center; }
+    .stack-fl.on { color: #fbbf24; font-weight: 700; }
+    .stack-cell {
+      border-radius: 5px; font-size: 10px; font-weight: 700; color: #0f172a; padding: 3px 1px;
+      text-align: center; cursor: pointer; line-height: 1.15; transition: opacity 0.12s;
+    }
+    .stack-cell span { display: block; font-size: 8.5px; font-weight: 600; opacity: 0.75; }
+    .stack-cell.dim { background: rgba(255,255,255,0.05) !important; color: #64748b; box-shadow: inset 3px 0 0 var(--c); }
+    .stack-cell.on { outline: 2px solid #fff; outline-offset: 1px; }
+    .kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 12px; }
+    .kv dt { color: #94a3b8; }
+    .kv dd { margin: 0; font-weight: 600; text-align: right; }
+    .btn {
+      padding: 7px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); transition: background 0.12s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.17); }
+    .btn.primary { background: #fbbf24; color: #0f172a; border-color: #fbbf24; }
+    .btn.primary:hover { background: #fcd34d; }
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -118,69 +197,16 @@
   <div id="labels-layer"></div>
 
   <!-- Top-Left Apartment Switcher & Info Badge -->
-  <div class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-4.5rem)]">
+  <div id="apt-ui" class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-4.5rem)]">
     <!-- Switcher Tabs -->
-    <div class="flex items-center gap-1 bg-slate-900/85 backdrop-blur-md border border-white/15 p-1 rounded-xl shadow-xl">
-      <button data-apt="T-T5G" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-500 text-slate-950 shadow">
-        T-T5G
+    <div class="flex items-center gap-1 bg-slate-900/85 backdrop-blur-md border border-white/15 p-1 rounded-xl shadow-xl self-start">
+      <button id="btn-to-site" title="Back to the site: all buildings and apartments"
+        class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition">
+        ← Site &amp; units
       </button>
-      <button data-apt="T-T5A" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T5A
-      </button>
-      <button data-apt="T-T5E" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T5E
-      </button>
-      <button data-apt="T-P5E" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-P5E
-      </button>
-      <button data-apt="T-T4.5C" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T4.5C
-      </button>
-      <button data-apt="T-T4K" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T4K
-      </button>
-      <button data-apt="T-T4C" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T4C
-      </button>
-      <button data-apt="T-T3B" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T3B
-      </button>
-      <button data-apt="T-T3C" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T3C
-      </button>
-      <button data-apt="T-T3B-D" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T3B (D)
-      </button>
-      <button data-apt="T-T5I" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T5I
-      </button>
-      <button data-apt="T-T5C" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T5C
-      </button>
-      <button data-apt="T-P6A" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-P6A
-      </button>
-      <button data-apt="T-P6.5F" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-P6.5F
-      </button>
-      <button data-apt="T-P6D" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-P6D
-      </button>
-      <button data-apt="T-T6D" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T6D
-      </button>
-      <button data-apt="T-T5.5J" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T5.5J
-      </button>
-      <button data-apt="T-T5.5A" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T5.5A
-      </button>
-      <button data-apt="T-T5.5F" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T5.5F
-      </button>
-      <button data-apt="T-T3H" class="apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:bg-white/10">
-        T-T3H
-      </button>
+      <!-- Apartment type (grouped by rooms; filled from APARTMENTS) -->
+      <select id="type-select" title="Apartment type"
+        class="bg-slate-800 border border-white/15 text-slate-100 text-xs font-semibold rounded-lg px-2 py-1.5 outline-none"></select>
       <!-- Building / floor selector: shown only for types with `variants` -->
       <select id="unit-select" title="Building & floors (sets orientation + blueprint sheet)"
         class="hidden ml-1 bg-slate-800 border border-white/15 text-slate-200 text-xs rounded-lg px-2 py-1.5 outline-none"></select>
@@ -196,8 +222,67 @@
     </div>
   </div>
 
+  <!-- ===================== SITE & UNITS EXPLORER (site mode) ===================== -->
+  <div id="explorer" class="glass fixed top-3 left-3 bottom-3 z-20 w-[380px] max-w-[calc(100vw-1.5rem)] flex flex-col overflow-hidden">
+    <div class="p-3.5 pb-2.5 border-b border-white/10">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="text-sm font-bold tracking-tight">Shmurat Almogim · Haifa</div>
+          <div id="ex-summary" class="text-[11px] text-slate-400"></div>
+        </div>
+        <button id="ex-models" class="btn shrink-0 !py-1.5" title="Open the 3D apartment models">3D models ▸</button>
+      </div>
+      <div class="flex gap-1 mt-3 bg-white/5 p-1 rounded-lg">
+        <button data-ex-tab="units" class="ex-tab on">Apartments</button>
+        <button data-ex-tab="buildings" class="ex-tab">Buildings</button>
+      </div>
+    </div>
+    <div id="ex-filters" class="px-3.5 py-2.5 space-y-2 border-b border-white/10 text-xs">
+      <div class="flex items-center gap-2"><span class="w-14 shrink-0 text-slate-400">Rooms</span><div id="f-rooms" class="flex flex-wrap gap-1"></div></div>
+      <div class="flex items-center gap-2"><span class="w-14 shrink-0 text-slate-400">Building</span><select id="f-bldg" class="sel flex-1"></select></div>
+      <div class="flex items-center gap-2"><span class="w-14 shrink-0 text-slate-400">Floor</span>
+        <select id="f-fmin" class="sel flex-1"></select><span class="text-slate-500">to</span><select id="f-fmax" class="sel flex-1"></select></div>
+      <div class="flex items-center gap-2"><span class="w-14 shrink-0 text-slate-400" title="Show apartments open to ALL selected directions">Air</span><div id="f-air" class="flex gap-1"></div></div>
+      <div class="flex items-center gap-2"><span class="w-14 shrink-0 text-slate-400">Kind</span><div id="f-kind" class="flex flex-wrap gap-1"></div></div>
+      <label class="flex items-center gap-2 cursor-pointer"><span class="w-14 shrink-0"></span>
+        <input id="f-target" type="checkbox" class="accent-amber-400 w-3.5 h-3.5" /> Target price only <span class="text-slate-500">(מחיר מטרה)</span></label>
+      <div class="flex items-center gap-2 pt-1 border-t border-white/5"><span class="w-14 shrink-0 text-slate-400 pt-1">Sort</span>
+        <select id="f-sort" class="sel flex-1 mt-1">
+          <option value="rooms-desc">Rooms · most first</option>
+          <option value="rooms-asc">Rooms · fewest first</option>
+          <option value="bldg">Building → floor → apt</option>
+          <option value="floor-desc">Floor · highest first</option>
+          <option value="floor-asc">Floor · lowest first</option>
+          <option value="area-desc">Apartment area · largest</option>
+          <option value="bal-desc">Balcony / garden · largest</option>
+          <option value="price-asc">Price · lowest</option>
+          <option value="ppm-asc">Price per m² · lowest</option>
+        </select></div>
+      <div class="flex items-center gap-2"><span class="w-14 shrink-0 text-slate-400">Group</span>
+        <select id="f-group" class="sel flex-1">
+          <option value="rooms">By rooms</option>
+          <option value="b">By building</option>
+          <option value="bf">By building &amp; floor</option>
+          <option value="floor">By floor</option>
+          <option value="type">By apartment type</option>
+          <option value="none">No grouping</option>
+        </select></div>
+    </div>
+    <div class="flex items-center justify-between px-3.5 py-1.5 text-[11px] text-slate-400">
+      <span id="ex-count"></span>
+      <button id="f-reset" class="hover:text-white underline-offset-2 hover:underline">Reset filters</button>
+    </div>
+    <div id="ex-list" class="flex-1 overflow-y-auto custom-scroll px-1.5 pb-2"></div>
+  </div>
+
+  <!-- Selected unit / building details (site mode) -->
+  <div id="unit-panel" class="glass fixed top-3 right-3 z-20 w-[340px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-1.5rem)] overflow-y-auto custom-scroll p-3.5 space-y-3" style="display:none">
+    <div id="up-unit"></div>
+    <div id="up-building"></div>
+  </div>
+
   <!-- Bottom-Left Compass Rose HUD -->
-  <div class="fixed bottom-4 left-4 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
+  <div id="compass-hud" class="fixed bottom-4 left-4 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
     <div class="relative w-14 h-14 rounded-full bg-slate-900/75 backdrop-blur-md border border-white/15 shadow-xl flex items-center justify-center">
       <div id="compass-dial" class="relative w-full h-full flex items-center justify-center transition-transform duration-75">
         <span class="absolute top-1 text-[10px] font-bold text-rose-400">N</span>
@@ -1242,6 +1327,7 @@
         title: 'Apt T-T5C · 5 Rooms',
         subtitle: '128.3 m² Interior + 43.7 m² East Balcony · Floors 2–5',
         transform: { mirrorX: true, axisW: 13.60, northDeg: 0 },
+        balconyDir: 270, // authored mirrored: plan-West here = East after mirrorX
         blueprint: { url: 'blueprints/T-T5C.pdf', page: 1 },
         center: { x: 6.8, yp: 6.8 },
         dollhouseCam: [18.0, 15.0, 8.0],
@@ -4487,6 +4573,436 @@
       }
     }
 
+    /* @generated by tools/build_site_data.py — do not edit by hand */
+    const UNIT_FIELDS = ["b", "apt", "floor", "type", "rooms", "area", "bal", "store", "target", "price", "air", "m", "fit", "note"];
+    const UNITS_RAW = [
+      ["A1", 1, 1, "T-T5A", 5.0, 125.89, 29.5, 5.8, true, 1791623, "NE", "T-T5A@A1-2-4", "building", null],
+      ["A1", 2, 1, "T-T3C", 3.0, 84.97, 23.46, 8.64, true, 1180991, "NEW", "T-T3C@A1-2-4", "building", null],
+      ["A1", 3, 1, "T-T6D", 6.0, 156.88, 56.9, 6.52, true, 2313459, "ESW", "T-T6D@A1-2-4", "building", null],
+      ["A1", 4, 1, "T-T5E", 5.0, 126.03, 29.49, 6.83, true, 1799460, "ES", "T-T5E@A1-2-4", "building", null],
+      ["A1", 5, 2, "T-T5A", 5.0, 125.92, 29.5, 6.25, true, 1805583, "NE", "T-T5A@A1-2-4", "exact", null],
+      ["A1", 6, 2, "T-T3B", 3.0, 80.94, 16.03, 6.44, true, 1101936, "E", "T-T3B@A1-2-4", "exact", null],
+      ["A1", 7, 2, "T-T3C", 3.0, 84.81, 23.52, 6.16, true, 1173608, "NEW", "T-T3C@A1-2-4", "exact", null],
+      ["A1", 8, 2, "T-T6D", 6.0, 156.88, 56.91, 5.59, true, 2321550, "ESW", "T-T6D@A1-2-4", "exact", null],
+      ["A1", 9, 2, "T-T5E", 5.0, 126.03, 29.49, 5.59, true, 1802995, "ES", "T-T5E@A1-2-4", "exact", null],
+      ["A1", 10, 3, "T-T5A", 5.0, 125.92, 29.5, 5.59, true, 1812534, "NE", "T-T5A@A1-2-4", "exact", null],
+      ["A1", 11, 3, "T-T3B", 3.0, 80.94, 16.03, 5.59, true, 1103566, "E", "T-T3B@A1-2-4", "exact", null],
+      ["A1", 12, 3, "T-T3C", 3.0, 84.81, 23.52, 5.59, true, 1176953, "NEW", "T-T3C@A1-2-4", "exact", null],
+      ["A1", 13, 3, "T-T6D", 6.0, 156.88, 56.91, 5.59, true, 2335134, "ESW", "T-T6D@A1-2-4", "exact", null],
+      ["A1", 14, 3, "T-T5E", 5.0, 126.03, 29.49, 5.59, true, 1813891, "ES", "T-T5E@A1-2-4", "exact", null],
+      ["A1", 15, 4, "T-T5A", 5.0, 125.92, 29.5, 5.59, true, 1823423, "NE", "T-T5A@A1-2-4", "exact", null],
+      ["A1", 16, 4, "T-T3B", 3.0, 80.94, 16.03, 5.98, true, 1111136, "E", "T-T3B@A1-2-4", "exact", null],
+      ["A1", 17, 4, "T-T3C", 3.0, 84.81, 23.52, 5.63, true, 1183213, "NEW", "T-T3C@A1-2-4", "exact", null],
+      ["A1", 18, 4, "T-T6D", 6.0, 156.88, 56.91, 5.2, true, 2346365, "ESW", "T-T6D@A1-2-4", "exact", null],
+      ["A1", 19, 4, "T-T5E", 5.0, 126.03, 29.49, 5.17, true, 1822255, "ES", "T-T5E@A1-2-4", "exact", null],
+      ["A1", 20, 5, "T-T5A", 5.0, 125.89, 29.5, 5.04, true, 1830593, "NE", "T-T5A@A1-5-7", "exact", null],
+      ["A1", 21, 5, "T-T4.5C", 4.5, 114.94, 22.97, 5.04, true, 1637029, "NEW", "T-T4.5C@A1-5-7", "exact", null],
+      ["A1", 22, 5, "T-T3B", 3.0, 80.96, 16.18, 5.04, true, 1113064, "E", "T-T3B@A1-5-7", "exact", null],
+      ["A1", 23, 5, "T-T6D", 6.0, 156.9, 56.91, 4.62, true, 2356679, "ESW", "T-T6D@A1-5-7", "exact", null],
+      ["A1", 24, 5, "T-T5E", 5.0, 126.03, 29.49, 7.54, true, 1847502, "ES", "T-T5E@A1-5-7", "exact", null],
+      ["A1", 25, 6, "T-T5A", 5.0, 125.89, 29.5, 7.17, true, 1854438, "NE", "T-T5A@A1-5-7", "exact", null],
+      ["A1", 26, 6, "T-T4.5C", 4.5, 114.94, 22.97, 6.58, true, 1656293, "NEW", "T-T4.5C@A1-5-7", "exact", null],
+      ["A1", 27, 6, "T-T3B", 3.0, 80.96, 16.18, 6.01, true, 1123470, "E", "T-T3B@A1-5-7", "exact", null],
+      ["A1", 28, 6, "T-T6D", 6.0, 156.9, 56.91, 8.23, true, 2392223, "ESW", "T-T6D@A1-5-7", "exact", null],
+      ["A1", 29, 6, "T-T5E", 5.0, 126.03, 29.49, 5.82, true, 1847981, "ES", "T-T5E@A1-5-7", "exact", null],
+      ["A1", 30, 7, "T-T5A", 5.0, 125.89, 29.5, 5.64, true, 1856007, "NE", "T-T5A@A1-5-7", "exact", null],
+      ["A1", 31, 7, "T-T4.5C", 4.5, 114.94, 22.97, 7.81, true, 1673754, "NEW", "T-T4.5C@A1-5-7", "exact", null],
+      ["A1", 32, 7, "T-T3B", 3.0, 80.96, 16.18, 5.38, true, 1126087, "E", "T-T3B@A1-5-7", "exact", null],
+      ["A1", 33, 7, "T-T6D", 6.0, 156.9, 56.91, 5.33, true, 2388135, "ESW", "T-T6D@A1-5-7", "exact", null],
+      ["A1", 34, 7, "T-T5E", 5.0, 126.03, 29.49, 6.82, true, 1865007, "ES", "T-T5E@A1-5-7", "exact", null],
+      ["A1", 35, 8, "T-T5A", 5.0, 125.89, 29.5, 5.97, true, 1868927, "NE", "T-T5A@A1-8-16", "exact", null],
+      ["A1", 36, 8, "T-T4.5C", 4.5, 114.89, 22.97, 5.91, true, 1671262, "NEW", "T-T4.5C@A1-8-16", "exact", null],
+      ["A1", 37, 8, "T-T3B", 3.0, 80.91, 15.99, 6.46, true, 1135774, "E", "T-T3B@A1-8-16", "exact", null],
+      ["A1", 38, 8, "T-T6D", 6.0, 157.0, 57.6, 7.09, false, null, "ESW", "T-T6D@A1-5-7", "building", null],
+      ["A1", 39, 8, "T-T5E", 5.0, 126.03, 29.49, 6.21, true, 1872188, "ES", "T-T5E@A1-8-16", "exact", null],
+      ["A1", 40, 9, "T-T5A", 5.0, 125.89, 29.5, 5.28, true, 1875559, "NE", "T-T5A@A1-8-16", "exact", null],
+      ["A1", 41, 9, "T-T4.5C", 4.5, 114.89, 22.97, 8.15, true, 1695020, "NEW", "T-T4.5C@A1-8-16", "exact", null],
+      ["A1", 42, 9, "T-T3B", 3.0, 80.91, 15.99, 5.88, true, 1138612, "E", "T-T3B@A1-8-16", "exact", null],
+      ["A1", 43, 9, "T-T6D", 6.0, 157.0, 57.6, 6.56, false, null, "ESW", "T-T6D@A1-5-7", "building", null],
+      ["A1", 44, 9, "T-T5E", 5.0, 126.03, 29.49, 6.3, true, 1883660, "ES", "T-T5E@A1-8-16", "exact", null],
+      ["A1", 45, 10, "T-T5A", 5.0, 125.89, 29.5, 6.3, true, 1892776, "NE", "T-T5A@A1-8-16", "exact", null],
+      ["A1", 46, 10, "T-T4.5C", 4.5, 114.89, 22.97, 5.88, true, 1690887, "NEW", "T-T4.5C@A1-8-16", "exact", null],
+      ["A1", 47, 10, "T-T3B", 3.0, 80.91, 15.99, 6.83, true, 1149029, "E", "T-T3B@A1-8-16", "exact", null],
+      ["A1", 48, 10, "T-T6D", 6.0, 157.0, 57.6, 6.01, false, null, "ESW", "T-T6D@A1-5-7", "building", null],
+      ["A1", 49, 10, "T-T5E", 5.0, 126.03, 29.49, 5.88, true, 1891968, "ES", "T-T5E@A1-8-16", "exact", null],
+      ["A1", 50, 11, "T-T5A", 5.0, 125.89, 29.5, 6.07, true, 1902249, "NE", "T-T5A@A1-8-16", "exact", null],
+      ["A1", 51, 11, "T-T4.5C", 4.5, 114.89, 22.97, 6.07, true, 1701979, "NEW", "T-T4.5C@A1-8-16", "exact", null],
+      ["A1", 52, 11, "T-T3B", 3.0, 80.91, 15.99, 6.07, true, 1150948, "E", "T-T3B@A1-8-16", "exact", null],
+      ["A1", 53, 11, "T-T6D", 6.0, 157.0, 57.6, 6.07, false, null, "ESW", "T-T6D@A1-5-7", "building", null],
+      ["A1", 54, 11, "T-T5E", 5.0, 126.03, 29.49, 5.88, true, 1902873, "ES", "T-T5E@A1-8-16", "exact", null],
+      ["A1", 55, 12, "T-T5A", 5.0, 125.89, 29.5, 7.66, true, 1923131, "NE", "T-T5A@A1-8-16", "exact", null],
+      ["A1", 56, 12, "T-T4.5C", 4.5, 114.89, 22.97, 5.69, true, 1709504, "NEW", "T-T4.5C@A1-8-16", "exact", null],
+      ["A1", 57, 12, "T-T3B", 3.0, 80.91, 15.99, 6.86, true, 1160613, "E", "T-T3B@A1-8-16", "exact", null],
+      ["A1", 58, 12, "T-T6D", 6.0, 157.0, 57.6, 7.24, false, null, "ESW", "T-T6D@A1-5-7", "building", null],
+      ["A1", 59, 12, "T-T5E", 5.0, 126.03, 29.49, 5.88, true, 1913778, "ES", "T-T5E@A1-8-16", "exact", null],
+      ["A1", 60, 13, "T-T5A", 5.0, 125.89, 29.5, 5.97, true, 1923422, "NE", "T-T5A@A1-8-16", "exact", null],
+      ["A1", 61, 13, "T-T4.5C", 4.5, 114.89, 22.97, 5.58, true, 1718710, "NEW", "T-T4.5C@A1-8-16", "exact", null],
+      ["A1", 62, 13, "T-T3B", 3.0, 80.91, 15.99, 5.58, true, 1159871, "E", "T-T3B@A1-8-16", "exact", null],
+      ["A1", 63, 13, "T-T6D", 6.0, 156.9, 57.6, 6.98, false, null, "ESW", "T-T6D@A1-5-7", "building", null],
+      ["A1", 64, 13, "T-T5E", 5.0, 126.03, 29.49, 5.58, true, 1922791, "ES", "T-T5E@A1-8-16", "exact", null],
+      ["A1", 65, 14, "T-T5A", 5.0, 125.89, 29.5, 5.58, true, 1931849, "NE", "T-T5A@A1-8-16", "exact", null],
+      ["A1", 66, 14, "T-T4.5C", 4.5, 114.89, 22.97, 5.58, true, 1728605, "NEW", "T-T4.5C@A1-8-16", "exact", null],
+      ["A1", 67, 14, "T-T3B", 3.0, 80.91, 15.99, 5.58, true, 1165556, "E", "T-T3B@A1-8-16", "exact", null],
+      ["A1", 68, 14, "T-T6D", 6.0, 157.0, 57.6, 5.5, false, null, "ESW", "T-T6D@A1-5-7", "building", null],
+      ["A1", 69, 14, "T-T5E", 5.0, 126.03, 29.49, 5.58, true, 1933687, "ES", "T-T5E@A1-8-16", "exact", null],
+      ["A1", 70, 15, "T-T5A", 5.0, 125.89, 29.5, 5.48, true, 1942099, "NE", "T-T5A@A1-8-16", "exact", null],
+      ["A1", 71, 15, "T-T4.5C", 4.5, 114.89, 22.97, 4.62, true, 1732386, "NEW", "T-T4.5C@A1-8-16", "exact", null],
+      ["A1", 72, 15, "T-T3B", 3.0, 80.91, 15.99, 6.46, true, 1175726, "E", "T-T3B@A1-8-16", "exact", null],
+      ["A1", 73, 15, "T-T6D", 6.0, 157.0, 57.6, 6.07, false, null, "ESW", "T-T6D@A1-5-7", "building", null],
+      ["A1", 74, 15, "T-T5E", 5.0, 126.03, 29.49, 6.16, true, 1948278, "ES", "T-T5E@A1-8-16", "exact", null],
+      ["A1", 75, 16, "T-T5A", 5.0, 125.89, 29.5, 6.75, true, 1961112, "NE", "T-T5A@A1-8-16", "exact", null],
+      ["A1", 76, 16, "T-T4.5C", 4.5, 114.89, 22.97, 5.62, true, 1748653, "NEW", "T-T4.5C@A1-8-16", "exact", null],
+      ["A1", 77, 16, "T-T3B", 3.0, 80.91, 15.99, 5.99, true, 1179027, "E", "T-T3B@A1-8-16", "exact", null],
+      ["A1", 78, 16, "T-T6D", 6.0, 157.0, 57.6, 6.86, false, null, "ESW", "T-T6D@A1-5-7", "building", null],
+      ["A1", 79, 16, "T-T5E", 5.0, 126.03, 29.49, 5.33, true, 1953879, "ES", "T-T5E@A1-8-16", "exact", null],
+      ["A1", 80, 17, "T-P6A", 6.0, 177.8, 135.1, 7.68, false, null, "NEW", "T-P6A", "type", null],
+      ["A1", 81, 17, "T-P3B", 3.0, 80.94, 15.85, 6.41, true, 1186729, "E", "T-T3B@P3B-A1", "exact", null],
+      ["A1", 82, 17, "T-P6C", 6.0, 184.2, 148.5, 7.35, false, null, "ESW", null, null, null],
+      ["A7", 1, 1, "T-T5A", 5.0, 125.79, 29.5, 6.08, true, 1802920, "NE", "T-T5A@A7-2-4", "building", null],
+      ["A7", 2, 1, "T-T3C", 3.0, 84.93, 23.44, 5.68, true, 1172462, "NW", "T-T3C@A7-1", "exact", null],
+      ["A7", 3, 1, "T-T6D", 6.0, 156.88, 56.9, 5.68, true, 2322058, "SW", "T-T6D@A7-2-4", "building", null],
+      ["A7", 4, 1, "T-T5E", 5.0, 125.97, 29.46, 5.68, true, 1802637, "ES", "T-T5E@A7-2-4", "building", null],
+      ["A7", 5, 2, "T-T5A", 5.0, 125.87, 29.5, 5.68, true, 1812436, "NE", "T-T5A@A7-2-4", "exact", null],
+      ["A7", 6, 2, "T-T3B", 3.0, 80.96, 16.13, 5.68, true, 1104598, "E", "T-T3B@A7-2-4", "exact", null],
+      ["A7", 7, 2, "T-T3C", 3.0, 85.06, 23.45, 5.68, true, 1180132, "NW", "T-T3C@A7-2-4", "exact", null],
+      ["A7", 8, 2, "T-T6D", 6.0, 156.96, 56.91, 5.68, true, 2336693, "SW", "T-T6D@A7-2-4", "exact", null],
+      ["A7", 9, 2, "T-T5E", 5.0, 126.03, 29.48, 5.87, true, 1815526, "ES", "T-T5E@A7-2-4", "exact", null],
+      ["A7", 10, 3, "T-T5A", 5.0, 125.87, 29.5, 5.53, true, 1822421, "NE", "T-T5A@A7-2-4", "exact", null],
+      ["A7", 11, 3, "T-T3B", 3.0, 80.96, 16.13, 5.37, true, 1108796, "E", "T-T3B@A7-2-4", "exact", null],
+      ["A7", 12, 3, "T-T3C", 3.0, 85.06, 23.45, 5.8, true, 1186794, "NW", "T-T3C@A7-2-4", "exact", null],
+      ["A7", 13, 3, "T-T6D", 6.0, 156.96, 56.91, 5.67, true, 2350224, "SW", "T-T6D@A7-2-4", "exact", null],
+      ["A7", 14, 3, "T-T5E", 5.0, 126.03, 29.48, 4.76, true, 1819738, "ES", "T-T5E@A7-2-4", "exact", null],
+      ["A7", 15, 4, "T-T5A", 5.0, 125.87, 29.5, 4.33, true, 1826032, "NE", "T-T5A@A7-2-4", "exact", null],
+      ["A7", 16, 4, "T-T3B", 3.0, 80.96, 16.13, 4.34, true, 1109489, "E", "T-T3B@A7-2-4", "exact", null],
+      ["A7", 17, 4, "T-T3C", 3.0, 85.06, 23.45, 4.34, true, 1185802, "NW", "T-T3C@A7-2-4", "exact", null],
+      ["A7", 18, 4, "T-T6D", 6.0, 156.96, 56.91, 4.34, true, 2355755, "SW", "T-T6D@A7-2-4", "exact", null],
+      ["A7", 19, 4, "T-T5E", 5.0, 126.03, 29.48, 4.34, true, 1828063, "ES", "T-T5E@A7-2-4", "exact", null],
+      ["A7", 20, 5, "T-T5A", 5.0, 125.98, 29.5, 4.34, true, 1838364, "NE", "T-T5A@A7-5-7", "exact", null],
+      ["A7", 21, 5, "T-T4.5C", 4.5, 115.08, 22.99, 4.48, true, 1645724, "NW", "T-T4.5C@A7-5-7", "exact", null],
+      ["A7", 22, 5, "T-T3B", 3.0, 80.99, 16.15, 7.6, true, 1131474, "E", "T-T3B@A7-5-7", "exact", null],
+      ["A7", 23, 5, "T-T6D", 6.0, 156.9, 56.91, 7.46, true, 2387533, "SW", "T-T6D@A7-5-7", "exact", null],
+      ["A7", 24, 5, "T-T5E", 5.0, 126.25, 29.49, 6.39, true, 1854301, "ES", "T-T5E@A7-5-7", "exact", null],
+      ["A7", 25, 6, "T-T5A", 5.0, 125.98, 29.5, 6.49, true, 1862382, "NE", "T-T5A@A7-5-7", "exact", null],
+      ["A7", 26, 6, "T-T4.5C", 4.5, 115.08, 22.99, 7.63, true, 1674886, "NW", "T-T4.5C@A7-5-7", "exact", null],
+      ["A7", 27, 6, "T-T3B", 3.0, 80.99, 16.15, 6.97, true, 1134132, "E", "T-T3B@A7-5-7", "exact", null],
+      ["A7", 28, 6, "T-T6D", 6.0, 156.9, 56.91, 6.64, true, 2396155, "SW", "T-T6D@A7-5-7", "exact", null],
+      ["A7", 29, 6, "T-T5E", 5.0, 126.25, 29.49, 6.52, true, 1866032, "ES", "T-T5E@A7-5-7", "exact", null],
+      ["A7", 30, 7, "T-T5A", 5.0, 125.98, 29.5, 6.59, true, 1873918, "NE", "T-T5A@A7-5-7", "exact", null],
+      ["A7", 31, 7, "T-T4.5C", 4.5, 115.08, 22.99, 6.6, true, 1678523, "NW", "T-T4.5C@A7-5-7", "exact", null],
+      ["A7", 32, 7, "T-T3B", 3.0, 80.99, 16.15, 4.77, true, 1129030, "E", "T-T3B@A7-5-7", "exact", null],
+      ["A7", 33, 7, "T-T6D", 6.0, 156.9, 56.91, 5.12, true, 2400419, "SW", "T-T6D@A7-5-7", "exact", null],
+      ["A7", 34, 7, "T-T5E", 5.0, 126.25, 29.49, 6.47, true, 1876664, "ES", "T-T5E@A7-5-7", "exact", null],
+      ["A7", 35, 8, "T-T5A", 5.0, 125.95, 29.5, 5.88, true, 1880058, "NE", "T-T5A@A7-8-15", "exact", null],
+      ["A7", 36, 8, "T-T4.5C", 4.5, 114.9, 23.17, 8.54, true, 1698514, "NW", "T-T4.5C@A7-8-15", "exact", null],
+      ["A7", 37, 8, "T-T3B", 3.0, 80.93, 16.2, 5.81, true, 1139292, "E", "T-T3B@A7-8-15", "exact", null],
+      ["A7", 38, 8, "T-T6D", 6.0, 157.0, 57.6, 6.19, false, null, "SW", "T-T6D@A7-5-7", "building", null],
+      ["A7", 39, 8, "T-T5E", 5.0, 126.07, 29.49, 5.99, true, 1882268, "ES", "T-T5E@A7-8-15", "exact", null],
+      ["A7", 40, 9, "T-T5A", 5.0, 125.95, 29.5, 5.99, true, 1880738, "NE", "T-T5A@A7-8-15", "exact", null],
+      ["A7", 41, 9, "T-T4.5C", 4.5, 114.9, 23.17, 5.99, true, 1682745, "NW", "T-T4.5C@A7-8-15", "exact", null],
+      ["A7", 42, 9, "T-T3B", 3.0, 80.93, 16.2, 5.99, true, 1140183, "E", "T-T3B@A7-8-15", "exact", null],
+      ["A7", 43, 9, "T-T6D", 6.0, 157.0, 57.6, 6.3, false, null, "SW", "T-T6D@A7-5-7", "building", null],
+      ["A7", 44, 9, "T-T5E", 5.0, 126.07, 29.49, 6.18, true, 1883443, "ES", "T-T5E@A7-8-15", "exact", null],
+      ["A7", 45, 10, "T-T5A", 5.0, 125.95, 29.5, 6.84, true, 1896924, "NE", "T-T5A@A7-8-15", "exact", null],
+      ["A7", 46, 10, "T-T4.5C", 4.5, 114.9, 23.17, 6.63, true, 1696636, "NW", "T-T4.5C@A7-8-15", "exact", null],
+      ["A7", 47, 10, "T-T3B", 3.0, 80.93, 16.2, 6.68, true, 1149315, "E", "T-T3B@A7-8-15", "exact", null],
+      ["A7", 48, 10, "T-T6D", 6.0, 157.0, 57.6, 7.16, false, null, "SW", "T-T6D@A7-5-7", "building", null],
+      ["A7", 49, 10, "T-T5E", 5.0, 126.07, 29.49, 6.0, true, 1893242, "ES", "T-T5E@A7-8-15", "exact", null],
+      ["A7", 50, 11, "T-T5A", 5.0, 125.95, 29.5, 5.89, true, 1901921, "NE", "T-T5A@A7-8-15", "exact", null],
+      ["A7", 51, 11, "T-T4.5C", 4.5, 114.9, 23.17, 6.04, true, 1702885, "NW", "T-T4.5C@A7-8-15", "exact", null],
+      ["A7", 52, 11, "T-T3B", 3.0, 80.93, 16.2, 5.97, true, 1151485, "E", "T-T3B@A7-8-15", "exact", null],
+      ["A7", 53, 11, "T-T6D", 6.0, 157.0, 57.6, 10.75, false, null, "SW", "T-T6D@A7-5-7", "building", null],
+      ["A7", 54, 11, "T-T5E", 5.0, 126.07, 29.49, 6.39, true, 1906590, "ES", "T-T5E@A7-8-15", "exact", null],
+      ["A7", 55, 12, "T-T5A", 5.0, 125.95, 29.5, 4.87, true, 1906419, "NE", "T-T5A@A7-8-15", "exact", null],
+      ["A7", 56, 12, "T-T4.5C", 4.5, 114.9, 23.17, 4.75, true, 1704703, "NW", "T-T4.5C@A7-8-15", "exact", null],
+      ["A7", 57, 12, "T-T3B", 3.0, 80.93, 16.2, 5.82, true, 1156432, "E", "T-T3B@A7-8-15", "exact", null],
+      ["A7", 58, 12, "T-T6D", 6.0, 157.0, 57.6, 7.84, false, null, "SW", "T-T6D@A7-5-7", "building", null],
+      ["A7", 59, 12, "T-T5E", 5.0, 126.07, 29.49, 5.93, true, 1914626, "ES", "T-T5E@A7-8-15", "exact", null],
+      ["A7", 60, 13, "T-T5A", 5.0, 125.95, 29.5, 5.88, true, 1923659, "NE", "T-T5A@A7-8-15", "exact", null],
+      ["A7", 61, 13, "T-T4.5C", 4.5, 114.9, 23.17, 6.56, true, 1725995, "NW", "T-T4.5C@A7-8-15", "exact", null],
+      ["A7", 62, 13, "T-T3B", 3.0, 80.93, 16.2, 8.21, true, 1174189, "E", "T-T3B@A7-8-15", "exact", null],
+      ["A7", 63, 13, "T-T6D", 6.0, 157.0, 57.6, 6.19, false, null, "SW", "T-T6D@A7-5-7", "building", null],
+      ["A7", 64, 13, "T-T5E", 5.0, 126.07, 29.49, 7.36, true, 1934556, "ES", "T-T5E@A7-8-15", "exact", null],
+      ["A7", 65, 14, "T-T5A", 5.0, 125.95, 29.5, 6.7, true, 1939757, "NE", "T-T5A@A7-8-15", "exact", null],
+      ["A7", 66, 14, "T-T4.5C", 4.5, 114.9, 23.17, 6.67, true, 1736624, "NW", "T-T4.5C@A7-8-15", "exact", null],
+      ["A7", 67, 14, "T-T3B", 3.0, 80.93, 16.2, 6.1, true, 1169245, "E", "T-T3B@A7-8-15", "exact", null],
+      ["A7", 68, 14, "T-T6D", 6.0, 157.0, 57.6, 8.72, false, null, "SW", "T-T6D@A7-5-7", "building", null],
+      ["A7", 69, 14, "T-T5E", 5.0, 126.07, 29.49, 5.68, true, 1934860, "ES", "T-T5E@A7-8-15", "exact", null],
+      ["A7", 70, 15, "T-T5A", 5.0, 125.95, 29.5, 6.45, true, 1949090, "NE", "T-T5A@A7-8-15", "exact", null],
+      ["A7", 71, 15, "T-T4.5C", 4.5, 114.9, 23.17, 5.91, true, 1741718, "NW", "T-T4.5C@A7-8-15", "exact", null],
+      ["A7", 72, 15, "T-T3B", 3.0, 80.93, 16.2, 6.02, true, 1174541, "E", "T-T3B@A7-8-15", "exact", null],
+      ["A7", 73, 15, "T-T6D", 6.0, 157.0, 57.6, 10.88, false, null, "SW", "T-T6D@A7-5-7", "building", null],
+      ["A7", 74, 15, "T-T5E", 5.0, 126.07, 29.49, 8.08, true, 1961049, "ES", "T-T5E@A7-8-15", "exact", null],
+      ["A7", 75, 16, "T-P6A", 6.0, 177.8, 135.1, 9.66, false, null, "NEW", "T-P6A", "type", null],
+      ["A7", 76, 16, "T-P3B", 3.0, 80.92, 16.21, 5.71, true, 1178566, "E", "T-T3B@P3B-A7", "exact", null],
+      ["A7", 77, 16, "T-P6C", 6.0, 184.2, 148.6, 9.79, false, null, "ESW", null, null, null],
+      ["B2", 1, -1, "T-G5.5F", 5.5, 138.2, 96.5, 5.35, false, null, "SW", "T-T5.5F@2B-2-4", "building", null],
+      ["B2", 2, -1, "T-G4K", 4.0, 107.15, 38.85, 4.06, true, 1610035, "NW", "T-T4K", "type", null],
+      ["B2", 3, -1, "T-G3H", 3.0, 80.94, 122.68, 4.93, true, 1368358, "NES", "T-T3H@2B-2-4", "building", null],
+      ["B2", 4, 0, "T-T5.5F", 5.5, 138.07, 35.11, 4.93, true, 2074765, "SW", "T-T5.5F@2B-2-4", "building", null],
+      ["B2", 5, 0, "T-T4K", 4.0, 107.18, 23.85, 4.93, true, 1559990, "NEW", "T-T4K", "type", null],
+      ["B2", 6, 0, "T-T3H", 3.0, 80.95, 14.85, 4.93, true, 1130177, "NES", "T-T3H@2B-2-4", "building", null],
+      ["B2", 7, 1, "T-T5.5F", 5.5, 138.07, 35.11, 4.93, true, 2074765, "SW", "T-T5.5F@2B-2-4", "building", null],
+      ["B2", 8, 1, "T-T5G", 5.0, 126.95, 25.1, 5.34, true, 1869452, "NEW", "T-T5G@2B-1", "exact", null],
+      ["B2", 9, 1, "T-T3H", 3.0, 80.95, 14.21, 5.33, true, 1129781, "NES", "T-T3H@2B-2-4", "building", null],
+      ["B2", 10, 2, "T-T5.5F", 5.5, 138.07, 35.1, 3.47, true, 2065706, "SW", "T-T5.5F@2B-2-4", "exact", null],
+      ["B2", 11, 2, "T-T5G", 5.0, 127.21, 24.67, 5.03, true, 1868957, "NEW", "T-T5G@2B-2-4", "exact", null],
+      ["B2", 12, 2, "T-T3H", 3.0, 80.95, 14.08, 5.96, true, 1132416, "NES", "T-T3H@2B-2-4", "exact", null],
+      ["B2", 13, 3, "T-T5.5F", 5.5, 138.07, 35.1, 4.92, true, 2074673, "SW", "T-T5.5F@2B-2-4", "exact", null],
+      ["B2", 14, 3, "T-T5G", 5.0, 127.21, 24.67, 4.93, true, 1868339, "NEW", "T-T5G@2B-2-4", "exact", null],
+      ["B2", 15, 3, "T-T3H", 3.0, 80.95, 14.08, 4.92, true, 1127271, "NES", "T-T3H@2B-2-4", "exact", null],
+      ["B2", 16, 4, "T-T5.5F", 5.5, 138.07, 35.1, 4.92, true, 2074673, "SW", "T-T5.5F@2B-2-4", "exact", null],
+      ["B2", 17, 4, "T-T5G", 5.0, 127.21, 24.67, 4.91, true, 1868215, "NEW", "T-T5G@2B-2-4", "exact", null],
+      ["B2", 18, 4, "T-T3H", 3.0, 80.95, 14.08, 9.5, true, 1149929, "NES", "T-T3H@2B-2-4", "exact", null],
+      ["B2", 19, 5, "T-T5.5F", 5.5, 138.2, 35.5, 5.62, false, null, "SW", "T-T5.5F@2B-2-4", "building", null],
+      ["B2", 20, 5, "T-T5G", 5.0, 127.21, 24.67, 5.62, true, 1872606, "NEW", "T-T5G@2B-5", "exact", null],
+      ["B2", 21, 5, "T-T3H", 3.0, 80.95, 14.08, 5.68, true, 1131030, "NES", "T-T3H@2B-5", "exact", null],
+      ["B2", 22, 6, "T-P6D", 6.0, 160.5, 70.8, 5.26, false, null, "NEW", "T-P6D", "type", null],
+      ["B2", 23, 6, "T-P5E", 5.0, 153.0, 58.7, 9.36, false, null, "NESW", "T-P5E", "type", null],
+      ["B4", 1, 0, "T-G5.5F", 5.5, 138.2, 149.9, 8.05, false, null, "ES", "T-T5.5F@4B-2-3", "building", null],
+      ["B4", 2, 0, "T-G4K", 4.0, 107.2, 173.2, 6.61, false, null, "NSW", "T-T4K", "type", null],
+      ["B4", 3, 0, "T-G3H", 3.0, 80.94, 220.86, 8.05, true, 1387653, "NE", "T-T3H@4B-2-3", "building", null],
+      ["B4", 4, 1, "T-T5.5F", 5.5, 138.21, 35.2, 5.55, true, 2080718, "ES", "T-T5.5F@4B-2-3", "building", null],
+      ["B4", 5, 1, "T-T5G", 5.0, 127.04, 25.1, 5.55, true, 1871933, "NSW", "T-T5G@4B-2-3", "building", null],
+      ["B4", 6, 1, "T-T3H", 3.0, 80.99, 14.06, 5.95, true, 1132787, "NE", "T-T3H@4B-2-3", "building", null],
+      ["B4", 7, 2, "T-T5.5F", 5.5, 138.21, 35.2, 5.95, true, 2083191, "ES", "T-T5.5F@4B-2-3", "exact", null],
+      ["B4", 8, 2, "T-T5G", 5.0, 127.22, 24.67, 7.9, true, 1886837, "NSW", "T-T5G@4B-2-3", "exact", null],
+      ["B4", 9, 2, "T-T3H", 3.0, 80.94, 14.06, 5.59, true, 1130387, "NE", "T-T3H@4B-2-3", "exact", null],
+      ["B4", 10, 3, "T-T5.5F", 5.5, 138.21, 35.2, 6.56, true, 2086964, "ES", "T-T5.5F@4B-2-3", "exact", null],
+      ["B4", 11, 3, "T-T5G", 5.0, 127.22, 24.67, 6.56, true, 1878550, "NSW", "T-T5G@4B-2-3", "exact", null],
+      ["B4", 12, 3, "T-T3H", 3.0, 80.94, 14.06, 5.84, true, 1131624, "NE", "T-T3H@4B-2-3", "exact", null],
+      ["B4", 13, 4, "T-T5.5F", 5.5, 138.2, 35.5, 8.57, false, null, "ES", "T-T5.5F@4B-2-3", "building", null],
+      ["B4", 14, 4, "T-T5G", 5.0, 127.22, 24.71, 5.59, true, 1872737, "NSW", "T-T5G@4B-4-5", "exact", null],
+      ["B4", 15, 4, "T-T3H", 3.0, 80.94, 14.28, 5.34, true, 1129967, "NE", "T-T3H@4B-4-5", "exact", null],
+      ["B4", 16, 5, "T-T5.5F", 5.5, 138.2, 35.5, 5.26, false, null, "ES", "T-T5.5F@4B-2-3", "building", null],
+      ["B4", 17, 5, "T-T5G", 5.0, 127.22, 24.71, 5.84, true, 1874283, "NSW", "T-T5G@4B-4-5", "exact", null],
+      ["B4", 18, 5, "T-T3H", 3.0, 80.94, 14.28, 7.91, true, 1142681, "NE", "T-T3H@4B-4-5", "exact", null],
+      ["B4", 19, 6, "T-P6D", 6.0, 160.5, 70.8, 6.61, false, null, "NSW", "T-P6D", "type", null],
+      ["B4", 20, 6, "T-P5E", 5.0, 153.0, 58.7, 5.26, false, null, "NESW", "T-P5E", "type", null],
+      ["B5", 1, 0, "T-G5.5F", 5.5, 138.2, 194.2, 5.26, false, null, "NW", "T-T5.5F@5B-2-4", "building", "The air table lists N + W; the 5B sheets put the T5.5F stack in the NE corner (N + E)."],
+      ["B5", 2, 0, "T-G4K", 4.0, 107.2, 189.1, 6.65, false, null, "ESW", "T-T4K", "type", null],
+      ["B5", 3, 0, "T-G3H", 3.0, 80.94, 73.83, 6.6, true, 1307305, "NW", "T-T3H@5B-2-4", "building", null],
+      ["B5", 4, 1, "T-T5.5F", 5.5, 138.26, 35.1, 5.93, true, 2083415, "NW", "T-T5.5F@5B-2-4", "building", "The air table lists N + W, but the 5B sales sheet (key plan) shows this unit in the NE corner with its balcony on the East, i.e. N + E. The 3D model follows the sheet."],
+      ["B5", 5, 1, "T-T5G", 5.0, 127.02, 25.1, 5.81, true, 1873278, "ESW", "T-T5G@5B-2-4", "building", null],
+      ["B5", 6, 1, "T-T3H", 3.0, 80.94, 14.04, 6.81, true, 1136349, "NW", "T-T3H@5B-2-4", "building", null],
+      ["B5", 7, 2, "T-T5.5F", 5.5, 138.2, 35.1, 6.84, true, 2088255, "NW", "T-T5.5F@5B-2-4", "exact", "The air table lists N + W, but the 5B sales sheet (key plan) shows this unit in the NE corner with its balcony on the East, i.e. N + E. The 3D model follows the sheet."],
+      ["B5", 8, 2, "T-T5G", 5.0, 127.02, 24.87, 5.22, true, 1868563, "ESW", "T-T5G@5B-2-4", "exact", null],
+      ["B5", 9, 2, "T-T3H", 3.0, 80.94, 14.07, 5.42, true, 1129583, "NW", "T-T3H@5B-2-4", "exact", null],
+      ["B5", 10, 3, "T-T5.5F", 5.5, 138.2, 35.1, 6.24, true, 2084544, "NW", "T-T5.5F@5B-2-4", "exact", "The air table lists N + W, but the 5B sales sheet (key plan) shows this unit in the NE corner with its balcony on the East, i.e. N + E. The 3D model follows the sheet."],
+      ["B5", 11, 3, "T-T5G", 5.0, 127.02, 24.87, 6.57, true, 1876911, "ESW", "T-T5G@5B-2-4", "exact", null],
+      ["B5", 12, 3, "T-T3H", 3.0, 80.94, 14.07, 6.51, true, 1134976, "NW", "T-T3H@5B-2-4", "exact", null],
+      ["B5", 13, 4, "T-T5.5F", 5.5, 138.2, 35.1, 5.93, true, 2082627, "NW", "T-T5.5F@5B-2-4", "exact", "The air table lists N + W, but the 5B sales sheet (key plan) shows this unit in the NE corner with its balcony on the East, i.e. N + E. The 3D model follows the sheet."],
+      ["B5", 14, 4, "T-T5G", 5.0, 127.02, 24.87, 5.81, true, 1872212, "ESW", "T-T5G@5B-2-4", "exact", null],
+      ["B5", 15, 4, "T-T3H", 3.0, 80.94, 14.07, 5.05, true, 1127753, "NW", "T-T3H@5B-2-4", "exact", null],
+      ["B5", 16, 5, "T-T5.5F", 5.5, 138.1, 35.5, 5.05, false, null, "NW", "T-T5.5F@5B-2-4", "building", "The air table lists N + W, but the 5B sales sheet (key plan) shows this unit in the NE corner with its balcony on the East, i.e. N + E. The 3D model follows the sheet."],
+      ["B5", 17, 5, "T-T5G", 5.0, 127.02, 24.91, 6.09, true, 1874129, "ESW", "T-T5G@5B-5", "exact", null],
+      ["B5", 18, 5, "T-T3H", 3.0, 80.94, 14.29, 6.57, true, 1136089, "NW", "T-T3H@5B-5", "exact", null],
+      ["B5", 19, 6, "T-P6D", 6.0, 160.5, 70.8, 6.09, false, null, "ESW", "T-P6D", "type", null],
+      ["B5", 20, 6, "T-P5E", 5.0, 153.0, 58.7, 10.01, false, null, "NW", "T-P5E", "type", null],
+      ["B6", 1, 0, "T-G5.5F", 5.5, 138.2, 120.5, 7.11, false, null, "NE", "T-T5.5F@6B-2-4", "building", null],
+      ["B6", 2, 0, "T-G4K", 4.0, 107.15, 85.96, 5.55, true, 1724782, "NSW", "T-T4K", "type", null],
+      ["B6", 3, 0, "T-G3H", 3.0, 80.97, 110.29, 6.03, true, 1360613, "ESW", "T-T3H@6B-2-4", "building", null],
+      ["B6", 4, 1, "T-T5.5F", 5.5, 138.46, 34.91, 6.2, true, 2087126, "NE", "T-T5.5F@6B-2-4", "building", null],
+      ["B6", 5, 1, "T-T5G", 5.0, 127.06, 25.06, 6.87, true, 1880174, "NSW", "T-T5G@6B-2-4", "building", null],
+      ["B6", 6, 1, "T-T3H", 3.0, 80.89, 14.05, 5.44, true, 1128990, "ESW", "T-T3H@6B-2-4", "building", null],
+      ["B6", 7, 2, "T-T5.5F", 5.5, 138.46, 34.91, 5.27, true, 2081375, "NE", "T-T5.5F@6B-2-4", "exact", null],
+      ["B6", 8, 2, "T-T5G", 5.0, 127.23, 24.67, 6.37, true, 1877507, "NSW", "T-T5G@6B-2-4", "exact", null],
+      ["B6", 9, 2, "T-T3H", 3.0, 80.85, 14.07, 6.64, true, 1134506, "ESW", "T-T3H@6B-2-4", "exact", null],
+      ["B6", 10, 3, "T-T5.5F", 5.5, 138.46, 34.91, 7.12, true, 2092815, "NE", "T-T5.5F@6B-2-4", "exact", null],
+      ["B6", 11, 3, "T-T5G", 5.0, 127.23, 24.67, 6.21, true, 1876517, "NSW", "T-T5G@6B-2-4", "exact", null],
+      ["B6", 12, 3, "T-T3H", 3.0, 80.85, 14.07, 5.62, true, 1129460, "ESW", "T-T3H@6B-2-4", "exact", null],
+      ["B6", 13, 4, "T-T5.5F", 5.5, 138.46, 34.91, 6.65, true, 2089909, "NE", "T-T5.5F@6B-2-4", "exact", null],
+      ["B6", 14, 4, "T-T5G", 5.0, 127.23, 24.67, 6.06, true, 1875590, "NSW", "T-T5G@6B-2-4", "exact", null],
+      ["B6", 15, 4, "T-T3H", 3.0, 80.85, 14.07, 5.51, true, 1128915, "ESW", "T-T3H@6B-2-4", "exact", null],
+      ["B6", 16, 5, "T-T5.5F", 5.5, 138.2, 35.5, 7.48, false, null, "NE", "T-T5.5F@6B-2-4", "building", null],
+      ["B6", 17, 5, "T-T5G", 5.0, 127.23, 24.67, 6.03, true, 1875404, "NSW", "T-T5G@6B-5", "exact", null],
+      ["B6", 18, 5, "T-T3H", 3.0, 80.85, 14.07, 7.65, true, 1139503, "ESW", "T-T3H@6B-5", "exact", null],
+      ["B6", 19, 6, "T-P6D", 6.0, 160.5, 70.8, 7.84, false, null, "NE", "T-P6D", "type", null],
+      ["B6", 20, 6, "T-P5E", 5.0, 153.0, 58.7, 7.48, false, null, "NESW", "T-P5E", "type", null],
+      ["B8", 1, 0, "T-G5.5F", 5.5, 138.2, 130.0, 8.62, false, null, "ES", "T-T5.5F@8B-2-4", "building", null],
+      ["B8", 2, 0, "T-G4K", 4.0, 107.2, 103.1, 9.8, false, null, "NEW", "T-T4K", "type", null],
+      ["B8", 3, 0, "T-G3H", 3.0, 80.93, 60.01, 7.39, true, 1290670, "SW", "T-T3H@G3H-8B", "exact", null],
+      ["B8", 4, 1, "T-T5.5F", 5.5, 138.23, 35.08, 7.39, true, 2091988, "ES", "T-T5.5F@8B-2-4", "building", null],
+      ["B8", 5, 1, "T-T5G", 5.0, 127.02, 25.09, 7.39, true, 1883003, "NEW", "T-T5G@8B-2-4", "building", null],
+      ["B8", 6, 1, "T-T3H", 3.0, 80.94, 14.31, 7.39, true, 1140220, "SW", "T-T3H@8B-2-5", "building", null],
+      ["B8", 7, 2, "T-T5.5F", 5.5, 138.23, 35.1, 9.42, true, 2104604, "ES", "T-T5.5F@8B-2-4", "exact", null],
+      ["B8", 8, 2, "T-T5G", 5.0, 127.02, 24.91, 9.78, true, 1896948, "NEW", "T-T5G@8B-2-4", "exact", null],
+      ["B8", 9, 2, "T-T3H", 3.0, 80.98, 14.22, 9.76, true, 1152106, "SW", "T-T3H@8B-2-5", "exact", null],
+      ["B8", 10, 3, "T-T5.5F", 5.5, 138.23, 35.1, 8.61, true, 2099595, "ES", "T-T5.5F@8B-2-4", "exact", null],
+      ["B8", 11, 3, "T-T5G", 5.0, 127.02, 24.91, 8.6, true, 1889651, "NEW", "T-T5G@8B-2-4", "exact", null],
+      ["B8", 12, 3, "T-T3H", 3.0, 80.98, 14.22, 8.39, true, 1145328, "SW", "T-T3H@8B-2-5", "exact", null],
+      ["B8", 13, 4, "T-T5.5F", 5.5, 138.23, 35.1, 7.4, true, 2092112, "ES", "T-T5.5F@8B-2-4", "exact", null],
+      ["B8", 14, 4, "T-T5G", 5.0, 127.02, 24.91, 7.4, true, 1882230, "NEW", "T-T5G@8B-2-4", "exact", null],
+      ["B8", 15, 4, "T-T3H", 3.0, 80.98, 14.22, 7.4, true, 1140430, "SW", "T-T3H@8B-2-5", "exact", null],
+      ["B8", 16, 5, "T-T5.5F", 5.5, 138.2, 35.5, 8.41, false, null, "ES", "T-T5.5F@8B-2-4", "building", null],
+      ["B8", 17, 5, "T-T5G", 5.0, 127.02, 24.91, 7.39, true, 1882168, "NEW", "T-T5G@8B-5", "exact", null],
+      ["B8", 18, 5, "T-T3H", 3.0, 80.98, 14.22, 9.44, true, 1150523, "SW", "T-T3H@8B-2-5", "exact", null],
+      ["B8", 19, 6, "T-P6D", 6.0, 160.5, 70.8, 9.78, false, null, "NEW", "T-P6D", "type", null],
+      ["B8", 20, 6, "T-P5E", 5.0, 153.0, 58.7, 8.59, false, null, "NESW", "T-P5E", "type", null],
+      ["B9", 1, -1, "T-G5.5F", 5.5, 138.2, 139.1, 6.78, false, null, "ES", "T-T5.5F@9B-2-3", "building", null],
+      ["B9", 2, -1, "T-G4K", 4.0, 107.24, 208.61, 5.59, true, 1779047, "SW", "T-T4K@G4K-9B", "exact", null],
+      ["B9", 3, 0, "T-T5.5F", 5.5, 138.23, 35.18, 5.07, true, 2077950, "ES", "T-T5.5F@9B-2-3", "building", null],
+      ["B9", 4, 0, "T-T4K", 4.0, 107.19, 25.13, 5.49, true, 1569544, "SW", "T-T4K@9B-0", "exact", null],
+      ["B9", 5, 0, "T-G3H", 3.0, 80.96, 83.59, 6.96, true, 1324930, "NE", "T-T3H@G3H-9B", "exact", null],
+      ["B9", 6, 1, "T-T5.5F", 5.5, 138.23, 35.18, 6.56, true, 2087165, "ES", "T-T5.5F@9B-2-3", "building", null],
+      ["B9", 7, 1, "T-T5G", 5.0, 126.91, 25.13, 6.56, true, 1876610, "SW", "T-T5G@9B-2-3", "building", null],
+      ["B9", 8, 1, "T-T3H", 3.0, 80.93, 14.28, 5.85, true, 1132366, "NE", "T-T3H@9B-2-3", "building", null],
+      ["B9", 9, 2, "T-T5.5F", 5.5, 138.23, 35.19, 5.83, true, 2082681, "ES", "T-T5.5F@9B-2-3", "exact", null],
+      ["B9", 10, 2, "T-T5G", 5.0, 127.02, 24.9, 6.71, true, 1877916, "SW", "T-T5G@9B-2-3", "exact", null],
+      ["B9", 11, 2, "T-T3H", 3.0, 80.94, 14.37, 5.58, true, 1131488, "NE", "T-T3H@9B-2-3", "exact", null],
+      ["B9", 12, 3, "T-T5.5F", 5.5, 138.23, 35.19, 5.06, true, 2077919, "ES", "T-T5.5F@9B-2-3", "exact", null],
+      ["B9", 13, 3, "T-T5G", 5.0, 127.02, 24.9, 5.5, true, 1870434, "SW", "T-T5G@9B-2-3", "exact", null],
+      ["B9", 14, 3, "T-T3H", 3.0, 80.94, 14.37, 6.99, true, 1138464, "NE", "T-T3H@9B-2-3", "exact", null],
+      ["B9", 15, 4, "T-T5.5F", 5.5, 138.2, 35.5, 5.83, false, null, "ES", "T-T5.5F@9B-2-3", "building", null],
+      ["B9", 16, 4, "T-T5G", 5.0, 127.02, 24.9, 6.62, true, 1877360, "SW", "T-T5G@9B-4-5", "exact", null],
+      ["B9", 17, 4, "T-T3H", 3.0, 80.92, 14.31, 6.47, true, 1135421, "NE", "T-T3H@9B-4-5", "exact", null],
+      ["B9", 18, 5, "T-T5.5F", 5.5, 138.2, 35.5, 6.47, false, null, "ES", "T-T5.5F@9B-2-3", "building", null],
+      ["B9", 19, 5, "T-T5G", 5.0, 127.02, 24.9, 5.83, true, 1872474, "SW", "T-T5G@9B-4-5", "exact", null],
+      ["B9", 20, 5, "T-T3H", 3.0, 80.92, 14.31, 6.47, true, 1135421, "NE", "T-T3H@9B-4-5", "exact", null],
+      ["B9", 21, 6, "T-P6D", 6.0, 160.5, 70.8, 6.22, false, null, "NSW", "T-P6D", "type", null],
+      ["B9", 22, 6, "T-P5E", 5.0, 153.0, 58.7, 6.8, false, null, "NESW", "T-P5E", "type", null],
+      ["B10", 1, -1, "T-G5.5F", 5.5, 138.2, 97.8, 7.27, false, null, "SW", "T-T5.5F@10B-2-4", "building", null],
+      ["B10", 2, -1, "T-G4K", 4.0, 107.2, 139.0, 6.04, false, null, "NW", "T-T4K@10B-0", "building", null],
+      ["B10", 3, -1, "T-G3H", 3.0, 80.95, 104.47, 4.99, true, 1344874, "S", "T-T3H@G3H-10B", "exact", null],
+      ["B10", 4, 0, "T-T5.5F", 5.5, 138.05, 35.1, 7.51, true, 2090427, "SW", "T-T5.5F@10B-2-4", "building", null],
+      ["B10", 5, 0, "T-T4K", 4.0, 106.74, 25.11, 6.85, true, 1570905, "NW", "T-T4K@10B-0", "exact", null],
+      ["B10", 6, 0, "T-T3H", 3.0, 80.97, 14.25, 7.34, true, 1140121, "S", "T-T3H@10B-2-4", "building", null],
+      ["B10", 7, 1, "T-T5.5F", 5.5, 138.23, 35.1, 6.36, true, 2085680, "SW", "T-T5.5F@10B-2-4", "building", null],
+      ["B10", 8, 1, "T-T5G", 5.0, 127.02, 25.11, 6.06, true, 1874871, "NEW", "T-T5G@10B-2-4", "building", null],
+      ["B10", 9, 1, "T-T3H", 3.0, 80.98, 14.25, 6.84, true, 1137771, "NES", "T-T3H@10B-2-4", "building", null],
+      ["B10", 10, 2, "T-T5.5F", 5.5, 138.23, 35.1, 7.93, true, 2095390, "SW", "T-T5.5F@10B-2-4", "exact", null],
+      ["B10", 11, 2, "T-T5G", 5.0, 127.02, 24.91, 5.98, true, 1873448, "NEW", "T-T5G@10B-2-4", "exact", null],
+      ["B10", 12, 2, "T-T3H", 3.0, 80.94, 14.26, 5.98, true, 1133059, "NES", "T-T3H@10B-2-4", "exact", null],
+      ["B10", 13, 3, "T-T5.5F", 5.5, 138.23, 35.1, 4.79, true, 2075971, "SW", "T-T5.5F@10B-2-4", "exact", null],
+      ["B10", 14, 3, "T-T5G", 5.0, 127.02, 24.91, 6.05, true, 1873881, "NEW", "T-T5G@10B-2-4", "exact", null],
+      ["B10", 15, 3, "T-T3H", 3.0, 80.94, 14.26, 6.81, true, 1137165, "NES", "T-T3H@10B-2-4", "exact", null],
+      ["B10", 16, 4, "T-T5.5F", 5.5, 138.23, 35.1, 6.06, true, 2083825, "SW", "T-T5.5F@10B-2-4", "exact", null],
+      ["B10", 17, 4, "T-T5G", 5.0, 127.02, 24.91, 4.79, true, 1866089, "NEW", "T-T5G@10B-2-4", "exact", null],
+      ["B10", 18, 4, "T-T3H", 3.0, 80.94, 14.26, 5.01, true, 1128260, "NES", "T-T3H@10B-2-4", "exact", null],
+      ["B10", 19, 5, "T-T5.5F", 5.5, 138.2, 35.5, 6.35, false, null, "SW", "T-T5.5F@10B-2-4", "building", null],
+      ["B10", 20, 5, "T-T5G", 5.0, 127.02, 24.91, 5.99, true, 1873510, "NEW", "T-T5G@10B-5", "exact", null],
+      ["B10", 21, 5, "T-T3H", 3.0, 80.91, 14.21, 6.03, true, 1132750, "NES", "T-T3H@10B-5", "exact", null],
+      ["B10", 22, 6, "T-P6D", 6.0, 160.5, 70.8, 8.33, false, null, "NEW", "T-P6D", "type", null],
+      ["B10", 23, 6, "T-P5E", 5.0, 153.0, 58.7, 7.32, false, null, "NESW", "T-P5E", "type", null],
+      ["B12", 1, -1, "T-G5.5F", 5.5, 138.2, 92.5, 8.08, false, null, "NW", "T-T5.5F@12B-2-3", "building", null],
+      ["B12", 2, -1, "T-G4K", 4.0, 107.2, 143.4, 6.11, false, null, "SW", "T-T4K@12B-0", "building", null],
+      ["B12", 3, -1, "T-G3H", 3.0, 80.96, 162.16, 5.95, true, 1374975, "NE", "T-T3H@G3H-12B", "exact", null],
+      ["B12", 4, 0, "T-T5.5F", 5.5, 138.09, 35.11, 6.04, true, 2081893, "NW", "T-T5.5F@12B-2-3", "building", null],
+      ["B12", 5, 0, "T-T4K", 4.0, 106.71, 25.11, 5.57, true, 1562525, "SW", "T-T4K@12B-0", "exact", null],
+      ["B12", 6, 0, "T-T3H", 3.0, 80.94, 14.26, 7.22, true, 1139194, "NE", "T-T3H@12B-2-3", "building", null],
+      ["B12", 7, 1, "T-T5.5F", 5.5, 138.23, 35.11, 7.13, true, 2090473, "NW", "T-T5.5F@12B-2-3", "building", null],
+      ["B12", 8, 1, "T-T5G", 5.0, 127.02, 25.11, 7.66, true, 1884765, "SW", "T-T5G@12B-2-3", "building", null],
+      ["B12", 9, 1, "T-T3H", 3.0, 80.95, 14.26, 5.14, true, 1129027, "NE", "T-T3H@12B-2-3", "building", null],
+      ["B12", 10, 2, "T-T5.5F", 5.5, 138.23, 35.1, 5.23, true, 2078692, "NW", "T-T5.5F@12B-2-3", "exact", null],
+      ["B12", 11, 2, "T-T5G", 5.0, 127.05, 24.91, 5.62, true, 1871616, "SW", "T-T5G@12B-2-3", "exact", null],
+      ["B12", 12, 2, "T-T3H", 3.0, 80.95, 14.22, 5.83, true, 1132292, "NE", "T-T3H@12B-2-3", "exact", null],
+      ["B12", 13, 3, "T-T5.5F", 5.5, 138.23, 35.1, 5.23, true, 2078692, "NW", "T-T5.5F@12B-2-3", "exact", null],
+      ["B12", 14, 3, "T-T5G", 5.0, 127.05, 24.91, 8.89, true, 1891838, "SW", "T-T5G@12B-2-3", "exact", null],
+      ["B12", 15, 3, "T-T3H", 3.0, 80.95, 14.22, 5.12, true, 1128779, "NE", "T-T3H@12B-2-3", "exact", null],
+      ["B12", 16, 4, "T-T5.5F", 5.5, 138.2, 35.5, 6.73, false, null, "NW", "T-T5.5F@12B-2-3", "building", null],
+      ["B12", 17, 4, "T-T5G", 5.0, 127.02, 24.91, 5.61, true, 1871160, "SW", "T-T5G@12B-4-5", "exact", null],
+      ["B12", 18, 4, "T-T3H", 3.0, 80.96, 14.22, 7.32, true, 1139787, "NE", "T-T3H@12B-4-5", "exact", null],
+      ["B12", 19, 5, "T-T5.5F", 5.5, 138.2, 35.5, 6.37, false, null, "NW", "T-T5.5F@12B-2-3", "building", null],
+      ["B12", 20, 5, "T-T5G", 5.0, 127.02, 24.91, 7.22, true, 1881117, "SW", "T-T5G@12B-4-5", "exact", null],
+      ["B12", 21, 5, "T-T3H", 3.0, 80.96, 14.22, 7.78, true, 1142063, "NE", "T-T3H@12B-4-5", "exact", null],
+      ["B12", 22, 6, "T-P6D", 6.0, 160.5, 70.8, 5.06, false, null, "ESW", "T-P6D", "type", null],
+      ["B12", 23, 6, "T-P5E", 5.0, 153.0, 58.7, 7.31, false, null, "NESW", "T-P5E", "type", null],
+      ["C3", 1, 0, "T-G5I", 5.0, 126.4, 134.6, 5.33, false, null, "NSW", "T-T5I", "type", null],
+      ["C3", 2, 0, "T-G5.5J", 5.5, 133.4, 187.2, 5.33, false, null, "NES", "T-T5.5J@3C-2-3", "building", null],
+      ["C3", 3, 1, "T-T5I", 5.0, 126.06, 30.75, 5.33, true, 1882740, "NSW", "T-T5I", "exact", null],
+      ["C3", 4, 1, "T-T5.5J", 5.5, 133.37, 34.29, 5.35, true, 2009283, "NES", "T-T5.5J@3C-2-3", "building", null],
+      ["C3", 5, 2, "T-T5I", 5.0, 126.38, 30.65, 5.79, true, 1889481, "NSW", "T-T5I", "exact", null],
+      ["C3", 6, 2, "T-T5.5J", 5.5, 133.37, 34.29, 6.0, true, 2013303, "NES", "T-T5.5J@3C-2-3", "exact", null],
+      ["C3", 7, 3, "T-T5I", 5.0, 126.38, 30.65, 5.1, true, 1885214, "NSW", "T-T5I", "exact", null],
+      ["C3", 8, 3, "T-T5.5J", 5.5, 133.37, 34.29, 5.24, true, 2008603, "NES", "T-T5.5J@3C-2-3", "exact", null],
+      ["C3", 9, 4, "T-T5I", 5.0, 126.38, 30.65, 5.81, true, 1889604, "NSW", "T-T5I", "exact", null],
+      ["C3", 10, 4, "T-T5.5J", 5.5, 133.4, 34.8, 6.0, false, null, "NES", "T-T5.5J@3C-2-3", "building", null],
+      ["C3", 11, 5, "T-T5I", 5.0, 126.38, 30.65, 5.18, true, 1885708, "NSW", "T-T5I", "exact", null],
+      ["C3", 12, 5, "T-T5.5J", 5.5, 133.4, 34.8, 5.99, false, null, "NES", "T-T5.5J@3C-2-3", "building", null],
+      ["C3", 13, 6, "T-P6F", 6.0, 176.0, 153.0, 5.99, false, null, "NESW", null, null, null],
+      ["C11", 1, -1, "T-G5I", 5.0, 126.4, 163.9, 6.95, false, null, "NW", "T-T5I", "type", null],
+      ["C11", 2, -1, "T-G5.5J", 5.5, 133.4, 171.4, 5.9, false, null, "SW", "T-T5.5J@11C-2", "building", null],
+      ["C11", 3, 0, "T-T5I", 5.0, 125.88, 30.75, 5.84, true, 1883528, "NEW", "T-T5I", "type", null],
+      ["C11", 4, 0, "T-T5.5J", 5.5, 133.37, 34.29, 7.97, true, 2025486, "ESW", "T-T5.5J@11C-2", "building", null],
+      ["C11", 5, 1, "T-T5I", 5.0, 126.06, 30.75, 6.19, true, 1888058, "NEW", "T-T5I", "type", null],
+      ["C11", 6, 1, "T-T5.5J", 5.5, 133.18, 34.4, 5.93, true, 2010273, "ESW", "T-T5.5J@11C-2", "building", null],
+      ["C11", 7, 2, "T-T5I", 5.0, 126.2, 30.54, 5.97, true, 1887888, "NEW", "T-T5I", "type", null],
+      ["C11", 8, 2, "T-T5.5J", 5.5, 133.25, 34.39, 4.89, true, 2004892, "ESW", "T-T5.5J@11C-2", "exact", null],
+      ["C11", 9, 3, "T-T5I", 5.0, 126.16, 30.6, 4.73, true, 1879880, "NEW", "T-T5I", "type", null],
+      ["C11", 10, 3, "T-T5.5J", 5.5, 133.4, 34.8, 6.0, false, null, "ESW", "T-T5.5J@11C-2", "building", null],
+      ["C11", 11, 4, "T-T5I", 5.0, 126.16, 30.6, 5.19, true, 1882725, "NEW", "T-T5I", "type", null],
+      ["C11", 12, 4, "T-T5.5J", 5.5, 133.4, 34.9, 7.75, false, null, "ESW", "T-T5.5J@11C-2", "building", null],
+      ["C11", 13, 5, "T-P6.5F", 6.5, 176.0, 153.0, 7.1, false, null, "NESW", "T-P6.5F", "type", null],
+      ["C14", 1, 0, "T-G5I", 5.0, 126.4, 31.0, 7.83, false, null, "NSW", "T-T5I", "type", null],
+      ["C14", 2, 0, "T-G5.5J", 5.5, 133.4, 34.9, 7.87, false, null, "NES", "T-T5.5J@C14-2-4", "building", null],
+      ["C14", 3, 1, "T-T5I", 5.0, 126.07, 30.75, 6.79, true, 1891900, "NSW", "T-T5I", "type", null],
+      ["C14", 4, 1, "T-T5.5J", 5.5, 133.4, 34.9, null, false, null, "NES", "T-T5.5J@C14-2-4", "building", null],
+      ["C14", 5, 2, "T-T5I", 5.0, 126.06, 30.76, 9.84, true, 1910661, "NSW", "T-T5I", "type", null],
+      ["C14", 6, 2, "T-T5.5J", 5.5, 133.36, 34.29, 5.94, true, 2012777, "NES", "T-T5.5J@C14-2-4", "exact", null],
+      ["C14", 7, 3, "T-T5I", 5.0, 126.06, 30.76, 9.81, true, 1910476, "NSW", "T-T5I", "type", null],
+      ["C14", 8, 3, "T-T5.5J", 5.5, 133.36, 34.29, 6.38, true, 2015498, "NES", "T-T5.5J@C14-2-4", "exact", null],
+      ["C14", 9, 4, "T-T5I", 5.0, 126.06, 30.76, 7.9, true, 1898664, "NSW", "T-T5I", "type", null],
+      ["C14", 10, 4, "T-T5.5J", 5.5, 133.36, 34.29, 4.65, true, 2004800, "NES", "T-T5.5J@C14-2-4", "exact", null],
+      ["C14", 11, 5, "T-T5I", 5.0, 126.06, 30.76, 6.73, true, 1891429, "NSW", "T-T5I", "type", null],
+      ["C14", 12, 5, "T-T5.5J", 5.5, 133.4, 34.9, 7.87, false, null, "NES", "T-T5.5J@C14-2-4", "building", null],
+      ["C14", 13, 6, "T-P6.5F", 6.5, 176.3, 152.5, 6.79, false, null, "NESW", "T-P6.5F", "type", null],
+      ["D13", 1, -1, "T-G4C", 4.0, 102.5, 43.7, 5.69, false, null, "NEW", "T-T4C@D13-0", "building", null],
+      ["D13", 2, -1, "T-G5.5A", 5.5, 136.99, 108.53, 5.13, true, 2213800, "SW", "T-T5.5A@D13-2-4", "building", null],
+      ["D13", 3, 0, "T-T4C", 4.0, 102.9, 43.27, 6.48, true, 1572961, "NEW", "T-T4C@D13-0", "exact", null],
+      ["D13", 4, 0, "T-T5.5A", 5.5, 136.44, 37.64, 7.58, true, 2077556, "SW", "T-T5.5A@D13-2-4", "building", null],
+      ["D13", 5, 0, "T-G3B", 3.0, 80.82, 120.27, 7.56, true, 1382767, "NES", "T-T3B-D@G3B-D13", "exact", null],
+      ["D13", 6, 1, "T-T5C", 5.0, 128.11, 43.27, 7.98, true, 1964780, "NEW", "T-T5C", "type", null],
+      ["D13", 7, 1, "T-T5.5A", 5.5, 136.15, 37.64, 5.19, true, 2058965, "SW", "T-T5.5A@D13-2-4", "building", null],
+      ["D13", 8, 1, "T-T3B", 3.0, 80.94, 18.98, 7.39, true, 1157548, "NES", "T-T3B-D@D13-1", "exact", null],
+      ["D13", 9, 2, "T-T5C", 5.0, 128.15, 43.07, 6.83, true, 1957576, "NEW", "T-T5C", "type", null],
+      ["D13", 10, 2, "T-T5.5A", 5.5, 136.14, 37.64, 8.6, true, 2079921, "SW", "T-T5.5A@D13-2-4", "exact", null],
+      ["D13", 11, 2, "T-T3B", 3.0, 80.75, 18.96, 6.08, true, 1148643, "NES", "T-T3B-D@D13-2-4", "exact", null],
+      ["D13", 12, 3, "T-T5C", 5.0, 128.15, 43.07, 6.48, true, 1955411, "NEW", "T-T5C", "type", null],
+      ["D13", 13, 3, "T-T5.5A", 5.5, 136.14, 37.64, 7.58, true, 2073614, "SW", "T-T5.5A@D13-2-4", "exact", null],
+      ["D13", 14, 3, "T-T3B", 3.0, 80.75, 18.96, 7.56, true, 1155965, "NES", "T-T3B-D@D13-2-4", "exact", null],
+      ["D13", 15, 4, "T-T5C", 5.0, 128.15, 43.07, 7.98, true, 1964688, "NEW", "T-T5C", "type", null],
+      ["D13", 16, 4, "T-T5.5A", 5.5, 136.14, 37.64, 9.18, true, 2083508, "SW", "T-T5.5A@D13-2-4", "exact", null],
+      ["D13", 17, 4, "T-T3B", 3.0, 80.75, 18.96, 6.41, true, 1150276, "NES", "T-T3B-D@D13-2-4", "exact", null],
+      ["D13", 18, 5, "T-P5G", 5.0, 135.2, 53.0, 8.6, false, null, "NEW", null, null, null],
+      ["D13", 19, 5, "T-P5H", 5.0, 152.6, 120.4, 6.08, false, null, "ESW", null, null, null],
+      ["D15", 1, 0, "T-G3B", 3.0, 80.85, 118.58, 7.9, true, 1383138, "NSW", "T-T3B-D@G3B-D15", "exact", null],
+      ["D15", 2, 1, "T-G4C", 4.0, 102.82, 171.48, 8.07, true, 1726049, "NEW", "T-T4C@G4C-D15-1", "exact", null],
+      ["D15", 3, 1, "T-G5.5A", 5.5, 136.1, 38.4, 8.1, false, null, "ES", "T-T5.5A@D15-2-5", "building", null],
+      ["D15", 4, 1, "T-T3B", 3.0, 80.8, 19.19, 8.48, true, 1161988, "NSW", "T-T3B-D@D15-1", "exact", null],
+      ["D15", 5, 2, "T-T5C", 5.0, 128.2, 43.02, 8.21, true, 1966612, "NEW", "T-T5C", "exact", null],
+      ["D15", 6, 2, "T-T5.5A", 5.5, 136.11, 37.64, 7.08, true, 2070127, "ES", "T-T5.5A@D15-2-5", "exact", null],
+      ["D15", 7, 2, "T-T3B", 3.0, 80.88, 18.96, 6.61, true, 1152873, "NSW", "T-T3B-D@D15-2-5", "exact", null],
+      ["D15", 8, 3, "T-T5C", 5.0, 128.2, 43.02, 6.93, true, 1958697, "NEW", "T-T5C", "exact", null],
+      ["D15", 9, 3, "T-T5.5A", 5.5, 136.11, 37.64, 5.17, true, 2058316, "ES", "T-T5.5A@D15-2-5", "exact", null],
+      ["D15", 10, 3, "T-T3B", 3.0, 80.88, 18.96, 5.11, true, 1145452, "NSW", "T-T3B-D@D15-2-5", "exact", null],
+      ["D15", 11, 4, "T-T5C", 5.0, 128.2, 43.02, 6.23, true, 1954368, "NEW", "T-T5C", "exact", null],
+      ["D15", 12, 4, "T-T5.5A", 5.5, 136.11, 37.64, 6.51, true, 2066602, "ES", "T-T5.5A@D15-2-5", "exact", null],
+      ["D15", 13, 4, "T-T3B", 3.0, 80.88, 18.96, 6.93, true, 1154456, "NSW", "T-T3B-D@D15-2-5", "exact", null],
+      ["D15", 14, 5, "T-T5C", 5.0, 128.2, 43.02, 9.57, true, 1975023, "NEW", "T-T5C", "exact", null],
+      ["D15", 15, 5, "T-T5.5A", 5.5, 136.11, 37.64, 4.66, true, 2055162, "ES", "T-T5.5A@D15-2-5", "exact", null],
+      ["D15", 16, 5, "T-T3B", 3.0, 80.88, 18.96, 14.14, true, 1190126, "NSW", "T-T3B-D@D15-2-5", "exact", null],
+      ["D15", 17, 6, "T-P5G", 5.0, 135.2, 53.0, 7.5, false, null, "NEW", null, null, null],
+      ["D15", 18, 6, "T-P5H", 5.0, 152.6, 120.4, 7.15, false, null, "ESW", null, null, null]
+    ];
+    const BUILDINGS = [
+      {"id": "A1", "plot": 211, "minFloor": 1, "maxFloor": 17, "poly": [[-129.1, 80.8], [-124.6, 80.8], [-124.6, 78.8], [-124.1, 78.8], [-124.1, 76.3], [-117.6, 76.3], [-117.6, 80.8], [-105.6, 80.8], [-105.6, 82.8], [-101.1, 82.8], [-101.1, 76.8], [-103.1, 76.8], [-103.1, 73.3], [-102.1, 73.3], [-102.1, 67.3], [-101.1, 67.3], [-101.1, 64.3], [-101.6, 64.3], [-101.6, 57.3], [-103.1, 57.3], [-103.1, 53.8], [-101.1, 53.8], [-101.1, 47.3], [-105.6, 47.3], [-105.6, 49.3], [-117.6, 49.3], [-117.6, 54.3], [-121.6, 54.3], [-121.6, 49.8], [-122.1, 49.8], [-122.1, 47.3], [-128.6, 47.3], [-128.6, 75.8], [-129.1, 75.8]], "label": [-116.7, 64.3]},
+      {"id": "B6", "plot": 211, "minFloor": 0, "maxFloor": 6, "poly": [[-75.7, 81.5], [-50.7, 81.5], [-50.7, 79.5], [-49.2, 79.5], [-49.2, 69.0], [-55.2, 69.0], [-55.2, 62.5], [-54.7, 62.5], [-54.7, 58.0], [-63.7, 58.0], [-63.7, 68.5], [-64.2, 68.5], [-64.2, 69.0], [-65.2, 69.0], [-65.2, 71.0], [-70.7, 71.0], [-70.7, 69.0], [-75.7, 69.0]], "label": [-61.1, 75.4]},
+      {"id": "B5", "plot": 211, "minFloor": 0, "maxFloor": 6, "poly": [[-44.1, 47.6], [-39.6, 47.6], [-39.6, 47.1], [-33.6, 47.1], [-33.6, 53.6], [-21.1, 53.6], [-21.1, 27.1], [-33.6, 27.1], [-33.6, 32.1], [-31.1, 32.1], [-31.1, 37.1], [-32.6, 37.1], [-32.6, 37.6], [-33.6, 37.6], [-33.6, 38.6], [-44.1, 38.6]], "label": [-30.2, 42.1]},
+      {"id": "B2", "plot": 211, "minFloor": -1, "maxFloor": 6, "poly": [[-129.0, 10.4], [-117.0, 10.4], [-117.0, 9.9], [-116.5, 9.9], [-116.5, 5.4], [-119.0, 5.4], [-119.0, -0.1], [-116.5, -0.1], [-116.5, -1.1], [-106.0, -1.1], [-106.0, -10.1], [-110.5, -10.1], [-110.5, -9.6], [-116.5, -9.6], [-116.5, -16.1], [-127.0, -16.1], [-127.0, -15.6], [-129.0, -15.6], [-129.0, -9.6], [-128.5, -9.6], [-128.5, -3.1], [-129.0, -3.1]], "label": [-123.8, -6.3]},
+      {"id": "C3", "plot": 211, "minFloor": 0, "maxFloor": 6, "poly": [[-87.4, -2.9], [-71.9, -2.9], [-71.9, -5.9], [-70.9, -5.9], [-70.9, -6.4], [-67.4, -6.4], [-67.4, -2.9], [-61.4, -2.9], [-61.4, -14.9], [-87.4, -14.9]], "label": [-78.6, -9.5]},
+      {"id": "B4", "plot": 211, "minFloor": 0, "maxFloor": 6, "poly": [[-45.7, -2.3], [-45.2, -2.3], [-45.2, -1.8], [-41.2, -1.8], [-41.2, -2.3], [-40.7, -2.3], [-40.7, -4.3], [-39.2, -4.3], [-39.2, -4.8], [-35.7, -4.8], [-35.7, -4.3], [-35.2, -4.3], [-35.2, -1.8], [-34.2, -1.8], [-34.2, 8.7], [-25.2, 8.7], [-25.2, 4.2], [-25.7, 4.2], [-25.7, -1.8], [-24.2, -1.8], [-24.2, -2.3], [-19.2, -2.3], [-19.2, -12.3], [-19.7, -12.3], [-19.7, -14.8], [-45.7, -14.8]], "label": [-31.0, -8.7]},
+      {"id": "B12", "plot": 214, "minFloor": -1, "maxFloor": 6, "poly": [[19.7, 83.0], [21.2, 83.0], [21.2, 83.5], [22.2, 83.5], [22.2, 84.0], [24.7, 84.0], [24.7, 84.5], [28.2, 84.5], [28.2, 84.0], [30.2, 84.0], [30.2, 83.5], [31.7, 83.5], [31.7, 81.0], [32.2, 81.0], [32.2, 80.5], [38.7, 80.5], [38.7, 81.0], [42.7, 81.0], [42.7, 72.0], [32.2, 72.0], [32.2, 71.5], [29.7, 71.5], [29.7, 70.5], [29.2, 70.5], [29.2, 65.5], [31.7, 65.5], [31.7, 60.5], [19.7, 60.5], [19.7, 75.0], [20.2, 75.0], [20.2, 78.0], [19.7, 78.0]], "label": [27.8, 75.4]},
+      {"id": "A7", "plot": 214, "minFloor": 1, "maxFloor": 16, "poly": [[73.7, 84.8], [79.7, 84.8], [79.7, 80.3], [86.2, 80.3], [86.2, 82.3], [86.7, 82.3], [86.7, 84.8], [98.2, 84.8], [98.2, 86.8], [103.2, 86.8], [103.2, 80.8], [100.7, 80.8], [100.7, 77.3], [101.7, 77.3], [101.7, 71.3], [102.2, 71.3], [102.2, 70.8], [103.2, 70.8], [103.2, 68.3], [102.2, 68.3], [102.2, 61.3], [100.7, 61.3], [100.7, 57.8], [103.2, 57.8], [103.2, 51.8], [98.7, 51.8], [98.7, 52.3], [98.2, 52.3], [98.2, 53.3], [87.7, 53.3], [87.7, 53.8], [86.2, 53.8], [86.2, 58.3], [82.2, 58.3], [82.2, 51.8], [75.2, 51.8], [75.2, 79.8], [73.7, 79.8]], "label": [86.5, 69.0]},
+      {"id": "C11", "plot": 214, "minFloor": -1, "maxFloor": 5, "poly": [[19.3, 39.6], [31.3, 39.6], [31.3, 24.6], [29.3, 24.6], [29.3, 24.1], [27.8, 24.1], [27.8, 20.1], [28.3, 20.1], [28.3, 19.6], [31.3, 19.6], [31.3, 13.6], [19.3, 13.6]], "label": [24.6, 30.2]},
+      {"id": "B8", "plot": 214, "minFloor": 0, "maxFloor": 6, "poly": [[104.8, 31.8], [115.3, 31.8], [115.3, 33.3], [117.8, 33.3], [117.8, 38.8], [115.3, 38.8], [115.3, 43.8], [127.8, 43.8], [127.8, 17.3], [125.3, 17.3], [125.3, 16.8], [115.3, 16.8], [115.3, 23.3], [108.8, 23.3], [108.8, 22.8], [104.8, 22.8]], "label": [120.6, 27.8]},
+      {"id": "B9", "plot": 214, "minFloor": -1, "maxFloor": 6, "poly": [[72.4, 1.5], [77.4, 1.5], [77.4, -1.0], [82.4, -1.0], [82.4, -0.5], [82.9, -0.5], [82.9, 1.5], [83.9, 1.5], [83.9, 12.0], [92.9, 12.0], [92.9, 7.5], [92.4, 7.5], [92.4, 1.5], [98.9, 1.5], [98.9, -8.5], [98.4, -8.5], [98.4, -11.0], [72.4, -11.0]], "label": [86.5, -4.8]},
+      {"id": "B10", "plot": 214, "minFloor": -1, "maxFloor": 6, "poly": [[19.6, -7.0], [31.6, -7.0], [31.6, -12.0], [30.1, -12.0], [30.1, -17.5], [32.1, -17.5], [32.1, -18.0], [32.6, -18.0], [32.6, -18.5], [43.1, -18.5], [43.1, -28.0], [38.6, -28.0], [38.6, -27.5], [32.1, -27.5], [32.1, -33.5], [19.6, -33.5]], "label": [25.4, -23.8]},
+      {"id": "D13", "plot": 215, "minFloor": -1, "maxFloor": 5, "poly": [[30.2, -72.5], [35.2, -72.5], [35.2, -71.5], [35.7, -71.5], [35.7, -66.0], [35.2, -66.0], [35.2, -65.5], [31.2, -65.5], [31.2, -61.5], [44.2, -61.5], [44.2, -71.5], [45.2, -71.5], [45.2, -72.0], [51.7, -72.0], [51.7, -81.5], [51.2, -81.5], [51.2, -84.0], [50.2, -84.0], [50.2, -84.5], [48.2, -84.5], [48.2, -85.0], [31.7, -85.0], [31.7, -84.0], [30.2, -84.0]], "label": [40.5, -78.6]},
+      {"id": "C14", "plot": 215, "minFloor": 0, "maxFloor": 6, "poly": [[66.2, -73.2], [81.7, -73.2], [81.7, -76.2], [86.2, -76.2], [86.2, -73.2], [91.7, -73.2], [91.7, -84.7], [81.2, -84.7], [81.2, -84.2], [79.2, -84.2], [79.2, -83.7], [71.2, -83.7], [71.2, -84.2], [66.2, -84.2]], "label": [80.2, -79.4]},
+      {"id": "D15", "plot": 215, "minFloor": 0, "maxFloor": 6, "poly": [[107.2, -71.6], [114.7, -71.6], [114.7, -61.6], [127.7, -61.6], [127.7, -65.6], [123.7, -65.6], [123.7, -66.1], [123.2, -66.1], [123.2, -72.1], [128.7, -72.1], [128.7, -83.6], [127.7, -83.6], [127.7, -84.1], [124.7, -84.1], [124.7, -84.6], [112.2, -84.6], [112.2, -83.6], [107.7, -83.6], [107.7, -81.1], [107.2, -81.1]], "label": [117.5, -78.6]}
+    ];
+    const SITE_MAP = {"file": "blueprints/site/מפת-מגרשים-שמורת-אלמוגים-חיפה.pdf", "w": 317.46, "h": 293.81, "cx": 6.35, "cy": 32.46};
+    /* @end-generated */
+
     // =========================================================================
     // 6. APARTMENT LOADER & SWITCHING ENGINE
     // =========================================================================
@@ -4496,6 +5012,8 @@
     let showLabels = true;
     let camMode = 'dollhouse';
     let animGoal = null;
+    let appMode = 'apt';      // 'apt' (one apartment model) | 'site' (all buildings + unit explorer)
+    let openedUnit = null;    // the inventory unit the model was opened from (see section 13)
 
     function clearGroup(group) {
       while (group.children.length > 0) {
@@ -4526,6 +5044,16 @@
       return { baseId, apt, variant, key: variant ? `${baseId}@${variant.id}` : baseId };
     }
 
+    // True bearing the balcony faces for a unit key (degrees clockwise from true north).
+    function balconyBearing(key) {
+      const { apt, variant } = resolveUnit(key);
+      if (!apt) return null;
+      const t = { ...(apt.transform || {}), ...(variant?.transform || {}) };
+      const balDir = apt.balconyDir ?? 180;                    // degrees clockwise from plan-up
+      const balPlan = t.mirrorX ? 360 - balDir : balDir;       // mirror swaps East <-> West
+      return ((balPlan - (t.northDeg ?? 0)) % 360 + 360) % 360;
+    }
+
     const unitSelect = document.getElementById('unit-select');
 
     function loadApartment(aptId) {
@@ -4541,13 +5069,7 @@
       xf.northDeg = t.northDeg ?? 0;
       view = computeView(apt);
 
-      // Update switcher tab styles
-      document.querySelectorAll('.apt-tab').forEach((btn) => {
-        const active = btn.dataset.apt === baseId;
-        btn.className = `apt-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-          active ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:bg-white/10'
-        }`;
-      });
+      typeSelect.value = baseId;
 
       // Building / floors selector
       unitSelect.classList.toggle('hidden', !apt.variants);
@@ -4559,15 +5081,15 @@
 
       // Update header badge
       const facing = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-      // balconyDir: balcony direction in the model, degrees clockwise from plan-up -> true bearing.
-      const balDir = apt.balconyDir ?? 180;
-      const balPlan = xf.mirrorX ? 360 - balDir : balDir; // mirror swaps East <-> West
-      const balBearing = ((balPlan - xf.northDeg) % 360 + 360) % 360;
+      const balBearing = balconyBearing(key);
       const plan = variant
         ? ` · Bldg ${variant.label} · balcony faces ${facing[Math.round(balBearing / 45) % 8]}${xf.mirrorX ? ' (mirrored)' : ''}`
         : '';
-      document.getElementById('apt-title').textContent = apt.title;
-      document.getElementById('apt-subtitle').textContent = apt.subtitle + plan;
+      // Opened from the site explorer: name the actual unit first.
+      const u = openedUnit && openedUnit.m === key ? openedUnit : null;
+      const unitLine = u ? `${u.b} · Apt ${u.apt} · ${u.floor === -1 ? 'Lower ground' : u.floor === 0 ? 'Ground floor' : 'Floor ' + u.floor} · ` : '';
+      document.getElementById('apt-title').textContent = u ? `${u.b} · Apt ${u.apt} — ${apt.title}` : apt.title;
+      document.getElementById('apt-subtitle').textContent = unitLine + apt.subtitle + plan;
 
       // Clear previous 3D geometry & labels
       clearGroup(archGroup);
@@ -4613,9 +5135,17 @@
       loadUnderlayForApt(aptId);
     }
 
-    document.querySelectorAll('.apt-tab').forEach((btn) => {
-      btn.addEventListener('click', () => loadApartment(btn.dataset.apt));
-    });
+    // Type picker, grouped by number of rooms (largest first)
+    const typeSelect = document.getElementById('type-select');
+    {
+      const roomsOf = (id) => parseFloat((APARTMENTS[id].title.match(/([\d.]+)\s*Rooms/i) || [])[1]) || 0;
+      const ids = Object.keys(APARTMENTS).sort((a, b) => roomsOf(b) - roomsOf(a) || a.localeCompare(b));
+      const groups = [...new Set(ids.map(roomsOf))];
+      typeSelect.innerHTML = groups.map((r) => `<optgroup label="${r} rooms">` +
+        ids.filter((id) => roomsOf(id) === r).map((id) => `<option value="${id}">${id.replace('T-T3B-D', 'T-T3B (D13/D15)')}</option>`).join('') +
+        '</optgroup>').join('');
+    }
+    typeSelect.addEventListener('change', () => loadApartment(typeSelect.value));
     unitSelect.addEventListener('change', () => {
       loadApartment(`${currentAptId.split('@')[0]}@${unitSelect.value}`);
     });
@@ -4630,13 +5160,15 @@
       const m = Math.round((hour - h) * 60);
       document.getElementById('time-display').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 
-      const cx = view ? view.center.x : 5;
-      const cz = view ? pz(view.center.yp) : -8;
+      const site = appMode === 'site';
+      const cx = site ? SITE_CENTER.x : view ? view.center.x : 5;
+      const cz = site ? SITE_CENTER.z : view ? pz(view.center.yp) : -8;
+      if (site) sunLight.target.position.set(cx, 0, cz);
 
       const t = (hour - 6) / 14;
       const elevation = Math.sin(t * Math.PI) * 1.15 + 0.12;
-      const bearing = THREE.MathUtils.degToRad(90 + 180 * t - xf.northDeg);
-      const radius = 26;
+      const bearing = THREE.MathUtils.degToRad(90 + 180 * t - (site ? 0 : xf.northDeg)); // site frame is north-up
+      const radius = site ? 320 : 26;
 
       sunLight.position.set(
         cx + Math.sin(bearing) * Math.cos(elevation) * radius,
@@ -5223,6 +5755,658 @@
     }
 
     // =========================================================================
+    // 13. SITE & UNITS EXPLORER
+    //     Every apartment in the project (generated UNITS_RAW / BUILDINGS block) on a 3D massing of
+    //     the 15 buildings, with a sortable / groupable / filterable list and a per-building stacking
+    //     chart. "Open 3D apartment" loads the unit's model with its building variant (unit.m).
+    //     Footprints are traced from the marketing site map: approximate (±2 m), north-up.
+    // =========================================================================
+    const UNITS = UNITS_RAW.map((r) => Object.fromEntries(UNIT_FIELDS.map((k, i) => [k, r[i]])));
+    for (const u of UNITS) {
+      u.id = `${u.b}-${u.apt}`;
+      u.kind = u.type.startsWith('T-G') ? 'garden' : u.type.startsWith('T-P') ? 'penthouse' : 'regular';
+      u.ppm = u.price && u.area ? u.price / u.area : null;
+      u.air = u.air || '';
+    }
+    const UNIT_BY_ID = Object.fromEntries(UNITS.map((u) => [u.id, u]));
+    const bOrder = (id) => id.charCodeAt(0) * 100 + parseInt(id.slice(1), 10);
+    BUILDINGS.sort((a, b) => bOrder(a.id) - bOrder(b.id));
+    const BLD = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
+    const UNITS_ON = {}; // 'B2|3' -> units on that floor
+    for (const u of UNITS) (UNITS_ON[`${u.b}|${u.floor}`] ??= []).push(u);
+
+    const ROOM_COLORS = { 3: '#38bdf8', 4: '#34d399', 4.5: '#a3e635', 5: '#fbbf24', 5.5: '#fb923c', 6: '#f472b6', 6.5: '#c084fc' };
+    const roomColor = (r) => ROOM_COLORS[r] ?? '#94a3b8';
+    const ROOM_VALUES = [...new Set(UNITS.map((u) => u.rooms))].sort((a, b) => a - b);
+    const FLOOR_H = 3.15;
+    const baseFloor = (b) => Math.min(b.minFloor, 0);
+    const floorName = (f) => (f === -1 ? 'Lower ground' : f === 0 ? 'Ground floor' : `Floor ${f}`);
+    const floorShort = (f) => (f === -1 ? 'LG' : f === 0 ? 'G' : String(f));
+    const fmtM = (p) => `₪${(p / 1e6).toFixed(2)}M`;
+    const fmtILS = (p) => '₪' + Math.round(p).toLocaleString('en-US');
+    const outdoorLabel = (u) => (u.kind === 'garden' ? 'Garden' : u.kind === 'penthouse' ? 'Terrace' : 'Balcony');
+    const dirBadges = (air) => ['N', 'E', 'S', 'W'].map((d) => `<span class="dir ${air.includes(d) ? 'on' : ''}">${d}</span>`).join('');
+    const COMPASS8 = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const cmpNull = (a, b) => (a == null ? (b == null ? 0 : 1) : b == null ? -1 : a - b);
+    const byPlace = (a, b) => bOrder(a.b) - bOrder(b.b) || a.floor - b.floor || a.apt - b.apt;
+
+    const SITE_CENTER = (() => {
+      const xs = BUILDINGS.flatMap((b) => b.poly.map((p) => p[0]));
+      const ys = BUILDINGS.flatMap((b) => b.poly.map((p) => p[1]));
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: -(Math.min(...ys) + Math.max(...ys)) / 2 };
+    })();
+
+    // ---------------- Filters, sorting, grouping ----------------
+    const FILTER_DEFAULT = { rooms: [], b: '', fmin: -1, fmax: 17, air: [], kind: [], target: false, sort: 'rooms-desc', group: 'rooms' };
+    let F = { ...FILTER_DEFAULT };
+    try { F = { ...F, ...JSON.parse(localStorage.getItem('almogim-filters') || '{}') }; } catch { /* ignore */ }
+    const saveF = () => localStorage.setItem('almogim-filters', JSON.stringify(F));
+    const isFiltered = () => F.rooms.length || F.b || F.fmin > -1 || F.fmax < 17 || F.air.length || F.kind.length || F.target;
+    const ex = { tab: 'units', sel: null, bldg: null, floor: null };
+
+    function matches(u) {
+      if (F.rooms.length && !F.rooms.includes(u.rooms)) return false;
+      if (F.b && u.b !== F.b) return false;
+      if (u.floor < F.fmin || u.floor > F.fmax) return false;
+      if (F.air.some((d) => !u.air.includes(d))) return false;
+      if (F.kind.length && !F.kind.includes(u.kind)) return false;
+      if (F.target && !u.target) return false;
+      return true;
+    }
+
+    const SORTS = {
+      'rooms-desc': (a, b) => b.rooms - a.rooms || b.area - a.area || byPlace(a, b),
+      'rooms-asc': (a, b) => a.rooms - b.rooms || a.area - b.area || byPlace(a, b),
+      bldg: byPlace,
+      'floor-desc': (a, b) => b.floor - a.floor || byPlace(a, b),
+      'floor-asc': (a, b) => a.floor - b.floor || byPlace(a, b),
+      'area-desc': (a, b) => b.area - a.area || byPlace(a, b),
+      'bal-desc': (a, b) => b.bal - a.bal || byPlace(a, b),
+      'price-asc': (a, b) => cmpNull(a.price, b.price) || byPlace(a, b),
+      'ppm-asc': (a, b) => cmpNull(a.ppm, b.ppm) || byPlace(a, b)
+    };
+    const GROUPS = {
+      rooms: { key: (u) => u.rooms, label: (k) => `${k} rooms`, order: (a, b) => (F.sort === 'rooms-asc' ? a - b : b - a) },
+      b: { key: (u) => u.b, label: (k) => `Building ${k} · plot ${BLD[k].plot}`, order: (a, b) => bOrder(a) - bOrder(b) },
+      bf: {
+        key: (u) => `${u.b}|${u.floor}`,
+        label: (k) => { const [b, f] = k.split('|'); return `${b} · ${floorName(+f)}`; },
+        order: (a, b) => { const [ab, af] = a.split('|'), [bb, bf] = b.split('|'); return bOrder(ab) - bOrder(bb) || af - bf; }
+      },
+      floor: { key: (u) => u.floor, label: (k) => floorName(k), order: (a, b) => (F.sort === 'floor-asc' ? a - b : b - a) },
+      type: {
+        key: (u) => u.type,
+        label: (k) => `${k} · ${UNITS.find((u) => u.type === k).rooms} rooms`,
+        order: (a, b) => UNITS.find((u) => u.type === b).rooms - UNITS.find((u) => u.type === a).rooms || a.localeCompare(b)
+      },
+      none: null
+    };
+
+    // ---------------- DOM ----------------
+    const exList = document.getElementById('ex-list');
+    const exCount = document.getElementById('ex-count');
+    const unitPanel = document.getElementById('unit-panel');
+    const upUnit = document.getElementById('up-unit');
+    const upBuilding = document.getElementById('up-building');
+    const SITE_HINT = 'Click a building or an apartment · drag to orbit · right-drag to pan · scroll to zoom';
+
+    const rowHtml = (u) => `
+      <div class="unit-row ${ex.sel === u ? 'on' : ''}" data-unit="${u.id}">
+        <div class="bar" style="background:${roomColor(u.rooms)}"></div>
+        <div class="min-w-0">
+          <div class="text-[13px] font-semibold truncate">${u.b} · Apt ${u.apt}<span class="text-slate-400 font-normal"> · ${floorName(u.floor)}</span></div>
+          <div class="text-[11px] text-slate-400 truncate">${u.type} · ${u.area} m² + ${u.bal} m² ${outdoorLabel(u).toLowerCase()}</div>
+        </div>
+        <div class="text-right">
+          <div class="text-[12px] font-bold" style="color:${roomColor(u.rooms)}">${u.rooms} rooms</div>
+          <div class="text-[11px] ${u.price ? 'text-slate-200' : 'text-slate-500'}">${u.price ? fmtM(u.price) : 'no target price'}</div>
+          <div class="mt-0.5 whitespace-nowrap">${dirBadges(u.air)}</div>
+        </div>
+      </div>`;
+
+    function renderList() {
+      const list = UNITS.filter(matches).sort(SORTS[F.sort]);
+      exCount.textContent = `${list.length} of ${UNITS.length} apartments`;
+      if (ex.tab === 'buildings') {
+        renderBuildingCards(list);
+      } else if (!list.length) {
+        exList.innerHTML = '<div class="text-center text-xs text-slate-400 py-10">No apartment matches these filters.</div>';
+      } else {
+        const g = GROUPS[F.group];
+        if (!g) {
+          exList.innerHTML = list.map(rowHtml).join('');
+        } else {
+          const groups = new Map();
+          for (const u of list) {
+            const k = g.key(u);
+            if (!groups.has(k)) groups.set(k, []);
+            groups.get(k).push(u);
+          }
+          exList.innerHTML = [...groups.keys()].sort(g.order).map((k) =>
+            `<div class="grp-h">${g.label(k)}<span>${groups.get(k).length}</span></div>` + groups.get(k).map(rowHtml).join('')
+          ).join('');
+        }
+      }
+      updateSiteColors();
+      renderPanel();
+    }
+
+    function renderBuildingCards(list) {
+      const count = {};
+      for (const u of list) count[u.b] = (count[u.b] || 0) + 1;
+      exList.innerHTML = BUILDINGS.map((b) => {
+        const us = UNITS.filter((u) => u.b === b.id);
+        const mix = ROOM_VALUES.map((r) => {
+          const n = us.filter((u) => u.rooms === r).length;
+          return n ? `<div style="width:${(n / us.length) * 100}%;background:${roomColor(r)}" title="${n} × ${r} rooms"></div>` : '';
+        }).join('');
+        const rooms = [...new Set(us.map((u) => u.rooms))].sort((a, c) => a - c).join(' · ');
+        return `
+          <div class="bld-card mb-1.5 ${ex.bldg === b.id ? 'on' : ''} ${count[b.id] ? '' : 'opacity-40'}" data-bldg="${b.id}">
+            <div class="flex justify-between items-baseline">
+              <div class="text-[13px] font-bold">${b.id} <span class="text-slate-400 font-normal text-[11px]">plot ${b.plot} · floors ${floorShort(b.minFloor)}–${b.maxFloor}</span></div>
+              <div class="text-[11px]"><b class="text-amber-300">${count[b.id] || 0}</b><span class="text-slate-400"> / ${us.length}</span></div>
+            </div>
+            <div class="text-[11px] text-slate-400 mb-1.5">${rooms} rooms</div>
+            <div class="mix">${mix}</div>
+          </div>`;
+      }).join('');
+    }
+
+    const FIT_NOTE = {
+      exact: '✓ Model + sales sheet for this building and floor.',
+      building: '✓ Oriented for this building (sales sheet of another floor range).',
+      type: '≈ Same plan; its orientation in this building is not checked yet — trust the air directions above.'
+    };
+
+    function unitHtml(u) {
+      const c = roomColor(u.rooms);
+      const bear = u.m && u.fit !== 'type' ? balconyBearing(u.m) : null;
+      return `
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Selected apartment</div>
+            <div class="text-lg font-bold leading-tight">${u.b} · Apt ${u.apt}</div>
+            <div class="text-xs text-slate-300">${floorName(u.floor)} · plot ${BLD[u.b].plot} · ${u.type}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="px-2 py-0.5 rounded-lg text-sm font-bold text-slate-900" style="background:${c}">${u.rooms} rooms</div>
+            <button data-act="clear" class="text-[11px] text-slate-400 hover:text-white mt-1">✕ clear</button>
+          </div>
+        </div>
+        <dl class="kv mt-3">
+          <dt>Apartment</dt><dd>${u.area} m²</dd>
+          <dt>${outdoorLabel(u)}</dt><dd>${u.bal} m²</dd>
+          ${u.store ? `<dt>Storage</dt><dd>${u.store} m²</dd>` : ''}
+          <dt>Air directions</dt><dd class="whitespace-nowrap">${u.note ? '<span class="text-amber-400" title="See note below">⚠ </span>' : ''}${dirBadges(u.air)}</dd>
+          ${bear != null ? `<dt>Balcony faces</dt><dd>${COMPASS8[Math.round(bear / 45) % 8]} <span class="text-amber-400" title="Amber arrow in the 3D view">▲</span></dd>` : ''}
+          <dt>Price</dt><dd>${u.price ? fmtILS(u.price) : '<span class="text-slate-400 font-normal">not sold at target price</span>'}</dd>
+          ${u.ppm ? `<dt>Per m²</dt><dd>${fmtILS(u.ppm)}</dd>` : ''}
+        </dl>
+        ${u.note ? `<div class="mt-2 text-[11px] leading-snug text-amber-200/90 bg-amber-400/10 border border-amber-400/25 rounded-lg px-2 py-1.5">⚠ ${u.note}</div>` : ''}
+        <div class="mt-3">${u.m ? `
+          <button data-act="open" data-mode="dollhouse" class="btn primary w-full">Open 3D apartment</button>
+          <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+            <button data-act="open" data-mode="topdown" class="btn">Plan + sales sheet</button>
+            <button data-act="open" data-mode="fps" class="btn">Walk inside</button>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-2 leading-snug">${FIT_NOTE[u.fit]}</div>`
+          : `<div class="text-[11px] text-slate-400 leading-snug">No 3D model for ${u.type} yet: the developer has not published a plan sheet for this penthouse.</div>`}
+        </div>`;
+    }
+
+    function stackHtml(bid) {
+      const b = BLD[bid];
+      const us = UNITS.filter((u) => u.b === bid);
+      const floors = [];
+      for (let f = b.maxFloor; f >= b.minFloor; f--) floors.push(f);
+      const n = Math.max(1, ...floors.map((f) => (UNITS_ON[`${bid}|${f}`] || []).length));
+      const rows = floors.map((f) => {
+        const fu = (UNITS_ON[`${bid}|${f}`] || []).slice().sort((a, c) => a.apt - c.apt);
+        return `<div class="stack-row" style="--n:${n}">
+          <div class="stack-fl ${ex.floor === f ? 'on' : ''}">${floorShort(f)}</div>
+          ${fu.map((u) => `<div class="stack-cell ${matches(u) ? '' : 'dim'} ${ex.sel === u ? 'on' : ''}" data-unit="${u.id}"
+              style="--c:${roomColor(u.rooms)};background:${roomColor(u.rooms)}" title="Apt ${u.apt} · ${u.type} · ${u.area} m² · air ${u.air}">${u.apt}<span>${u.rooms}r</span></div>`).join('')}
+        </div>`;
+      }).join('');
+      const legend = [...new Set(us.map((u) => u.rooms))].sort((a, c) => a - c)
+        .map((r) => `<span class="text-[10px] text-slate-300 whitespace-nowrap"><span class="inline-block w-2 h-2 rounded-sm mr-1" style="background:${roomColor(r)}"></span>${r} rooms</span>`).join('');
+      return `
+        <div class="${ex.sel ? 'pt-3 border-t border-white/10' : ''}">
+          <div class="flex items-baseline justify-between">
+            <div class="text-sm font-bold">Building ${bid} <span class="text-slate-400 font-normal text-xs">plot ${b.plot}</span></div>
+            <div class="text-[11px] text-slate-400">${us.filter(matches).length} / ${us.length} match</div>
+          </div>
+          <div class="text-[11px] text-slate-400 mb-2">Floors × apartments (apartment no. · rooms). Faded = filtered out.</div>
+          ${rows}
+          <div class="flex flex-wrap gap-x-2.5 gap-y-1 mt-2">${legend}</div>
+          <div class="flex gap-1.5 mt-2.5">
+            <button data-act="only-bldg" class="btn flex-1 !py-1.5">${F.b === bid ? 'List all buildings' : `List only ${bid}`}</button>
+            ${ex.sel ? '' : '<button data-act="clear" class="btn !py-1.5" title="Close">✕</button>'}
+          </div>
+        </div>`;
+    }
+
+    function renderPanel() {
+      unitPanel.style.display = ex.sel || ex.bldg ? '' : 'none';
+      upUnit.innerHTML = ex.sel ? unitHtml(ex.sel) : '';
+      upBuilding.innerHTML = ex.bldg ? stackHtml(ex.bldg) : '';
+    }
+
+    // Selection changes only restyle the list (keeps its scroll position).
+    function refreshSelection() {
+      exList.querySelectorAll('.unit-row.on, .bld-card.on').forEach((el) => el.classList.remove('on'));
+      if (ex.sel) exList.querySelector(`.unit-row[data-unit="${ex.sel.id}"]`)?.classList.add('on');
+      if (ex.bldg) exList.querySelector(`.bld-card[data-bldg="${ex.bldg}"]`)?.classList.add('on');
+      updateSiteColors();
+      placeMarker();
+      renderPanel();
+      history.replaceState(null, '', ex.sel ? `#site/${ex.sel.id}` : '#site');
+    }
+
+    function selectUnit(id, { fly = true, scroll = true } = {}) {
+      const u = UNIT_BY_ID[id];
+      if (!u) return;
+      ex.sel = u; ex.bldg = u.b; ex.floor = u.floor;
+      refreshSelection();
+      if (scroll) exList.querySelector(`.unit-row[data-unit="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+      if (fly) flyToBuilding(u.b, u.floor);
+    }
+
+    function selectBuilding(bid, floor = null) {
+      if (ex.sel && ex.sel.b !== bid) ex.sel = null;
+      ex.bldg = bid; ex.floor = floor;
+      refreshSelection();
+      exList.querySelector(`.bld-card[data-bldg="${bid}"]`)?.scrollIntoView({ block: 'nearest' });
+      flyToBuilding(bid, floor);
+    }
+
+    function clearSelection() {
+      ex.sel = null; ex.bldg = null; ex.floor = null;
+      refreshSelection();
+    }
+
+    function openUnit(u, mode = 'dollhouse') {
+      if (!u?.m) return;
+      openedUnit = u;
+      exitSite(u.m, mode);
+    }
+
+    // ---------------- Filter controls ----------------
+    function chipsInit(id, items, key, parse = (v) => v) {
+      const el = document.getElementById(id);
+      el.innerHTML = items.map(([v, label]) => `<button class="chip" data-v="${v}">${label}</button>`).join('');
+      el.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip');
+        if (!btn) return;
+        const v = parse(btn.dataset.v);
+        F[key] = F[key].includes(v) ? F[key].filter((x) => x !== v) : [...F[key], v];
+        saveF(); syncFilterControls(); renderList();
+      });
+    }
+    const fBldg = document.getElementById('f-bldg');
+    const fMin = document.getElementById('f-fmin');
+    const fMax = document.getElementById('f-fmax');
+    const fTarget = document.getElementById('f-target');
+    const fSort = document.getElementById('f-sort');
+    const fGroup = document.getElementById('f-group');
+
+    function syncFilterControls() {
+      const mark = (id, key, parse = (v) => v) => document.querySelectorAll(`#${id} .chip`)
+        .forEach((c) => c.classList.toggle('on', F[key].includes(parse(c.dataset.v))));
+      mark('f-rooms', 'rooms', parseFloat);
+      mark('f-air', 'air');
+      mark('f-kind', 'kind');
+      fBldg.value = F.b; fMin.value = F.fmin; fMax.value = F.fmax;
+      fTarget.checked = F.target; fSort.value = F.sort; fGroup.value = F.group;
+    }
+
+    function initExplorer() {
+      document.getElementById('ex-summary').textContent =
+        `${UNITS.length} apartments · ${BUILDINGS.length} buildings · ${UNITS.filter((u) => u.target).length} at target price`;
+      chipsInit('f-rooms', ROOM_VALUES.map((r) => [r,
+        `<span class="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle" style="background:${roomColor(r)}"></span>${r}`]), 'rooms', parseFloat);
+      chipsInit('f-air', ['N', 'E', 'S', 'W'].map((d) => [d, d]), 'air');
+      chipsInit('f-kind', [['regular', 'Regular'], ['garden', 'Garden'], ['penthouse', 'Penthouse']], 'kind');
+      fBldg.innerHTML = '<option value="">All buildings</option>' +
+        BUILDINGS.map((b) => `<option value="${b.id}">${b.id} · plot ${b.plot}</option>`).join('');
+      const floorOpts = Array.from({ length: 19 }, (_, i) => i - 1).map((f) => `<option value="${f}">${floorName(f)}</option>`).join('');
+      fMin.innerHTML = floorOpts; fMax.innerHTML = floorOpts;
+      const onChange = () => {
+        F.b = fBldg.value;
+        F.fmin = +fMin.value; F.fmax = +fMax.value;
+        if (F.fmin > F.fmax) [F.fmin, F.fmax] = [F.fmax, F.fmin];
+        F.target = fTarget.checked; F.sort = fSort.value; F.group = fGroup.value;
+        saveF(); syncFilterControls(); renderList();
+      };
+      [fBldg, fMin, fMax, fTarget, fSort, fGroup].forEach((el) => el.addEventListener('change', onChange));
+      document.getElementById('f-reset').addEventListener('click', () => {
+        F = { ...FILTER_DEFAULT, sort: F.sort, group: F.group };
+        saveF(); syncFilterControls(); renderList();
+      });
+      document.querySelectorAll('.ex-tab').forEach((t) => t.addEventListener('click', () => {
+        ex.tab = t.dataset.exTab;
+        document.querySelectorAll('.ex-tab').forEach((x) => x.classList.toggle('on', x === t));
+        exList.scrollTop = 0;
+        renderList();
+      }));
+      exList.addEventListener('click', (e) => {
+        const row = e.target.closest('[data-unit]');
+        if (row) return selectUnit(row.dataset.unit, { scroll: false });
+        const card = e.target.closest('[data-bldg]');
+        if (card) selectBuilding(card.dataset.bldg);
+      });
+      exList.addEventListener('dblclick', (e) => {
+        const row = e.target.closest('[data-unit]');
+        if (row) openUnit(UNIT_BY_ID[row.dataset.unit]);
+      });
+      unitPanel.addEventListener('click', (e) => {
+        const cell = e.target.closest('[data-unit]');
+        if (cell) return selectUnit(cell.dataset.unit);
+        const act = e.target.closest('[data-act]')?.dataset.act;
+        if (act === 'open') openUnit(ex.sel, e.target.closest('[data-act]').dataset.mode);
+        else if (act === 'clear') clearSelection();
+        else if (act === 'only-bldg') {
+          F.b = F.b === ex.bldg ? '' : ex.bldg;
+          saveF(); syncFilterControls(); renderList();
+        }
+      });
+      labelsLayer.addEventListener('click', (e) => {
+        const lab = e.target.closest('.bld-label');
+        if (lab && appMode === 'site') selectBuilding(lab.dataset.bldg);
+      });
+      document.getElementById('ex-models').addEventListener('click', () => (ex.sel?.m ? openUnit(ex.sel) : exitSite(currentAptId)));
+      document.getElementById('btn-to-site').addEventListener('click', () => enterSite(openedUnit?.id));
+      window.addEventListener('keydown', (e) => {
+        if (appMode !== 'site' || e.target.closest('select, input, button')) return;
+        if (e.key === 'Escape') clearSelection();
+        if (e.key === 'Enter' && ex.sel) openUnit(ex.sel);
+      });
+      syncFilterControls();
+    }
+
+    // ---------------- 3D site ----------------
+    const siteGroup = new THREE.Group();
+    siteGroup.visible = false;
+    scene.add(siteGroup);
+    const slabs = [];
+    const bldLabels = [];
+    let siteBuilt = false;
+    const matSiteEdge = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.35 });
+    const selMarker = new THREE.Mesh(
+      new THREE.ConeGeometry(1.6, 4.2, 18),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.7 })
+    );
+    selMarker.visible = false;
+    siteGroup.add(selMarker);
+
+    function buildSite() {
+      if (siteBuilt) return;
+      siteBuilt = true;
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({ color: 0xd5dfcb, roughness: 1 }));
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.12;
+      ground.receiveShadow = true;
+      siteGroup.add(ground);
+      loadSiteMapTexture();
+
+      for (const b of BUILDINGS) {
+        const shape = new THREE.Shape(b.poly.map(([x, y]) => new THREE.Vector2(x, y)));
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: FLOOR_H - 0.35, bevelEnabled: false });
+        geo.rotateX(-Math.PI / 2); // shape (x, yNorth) -> world (x, height, -yNorth)
+        const edges = new THREE.EdgesGeometry(geo, 30);
+        const base = baseFloor(b);
+        for (let f = base; f <= b.maxFloor; f++) {
+          const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.8, transparent: true }));
+          mesh.position.y = (f - base) * FLOOR_H;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.userData = { b: b.id, f };
+          mesh.add(new THREE.LineSegments(edges, matSiteEdge));
+          siteGroup.add(mesh);
+          slabs.push(mesh);
+        }
+        const el = document.createElement('div');
+        el.className = 'bld-label';
+        el.dataset.bldg = b.id;
+        labelsLayer.appendChild(el);
+        bldLabels.push({ b, el, pos: new THREE.Vector3(b.label[0], (b.maxFloor - base + 1) * FLOOR_H + 3, -b.label[1]) });
+      }
+    }
+
+    async function loadSiteMapTexture() {
+      try {
+        const pdfjs = await getPdfJs();
+        const doc = await pdfjs.getDocument(encodeURI(SITE_MAP.file)).promise;
+        const page = await doc.getPage(1);
+        const vp = page.getViewport({ scale: 3000 / page.getViewport({ scale: 1 }).width });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(vp.width);
+        canvas.height = Math.round(vp.height);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        const plane = new THREE.Mesh(
+          new THREE.PlaneGeometry(SITE_MAP.w, SITE_MAP.h),
+          new THREE.MeshStandardMaterial({ map: tex, roughness: 1 })
+        );
+        plane.rotation.x = -Math.PI / 2;
+        plane.position.set(SITE_MAP.cx, -0.05, -SITE_MAP.cy);
+        plane.receiveShadow = true;
+        siteGroup.add(plane);
+      } catch (err) {
+        console.warn('[site] site map texture not loaded:', err);
+      }
+    }
+
+    const C_PLAIN = new THREE.Color(0xf1f5f9);
+    const C_EMPTY = new THREE.Color(0xcbd5e1);
+    const C_SEL = new THREE.Color(0xf59e0b);
+    const C_BLD = new THREE.Color(0xfef3c7);
+
+    function updateSiteColors() {
+      if (!siteBuilt) return;
+      const filtered = isFiltered();
+      for (const mesh of slabs) {
+        const { b, f } = mesh.userData;
+        const fu = UNITS_ON[`${b}|${f}`] || [];
+        const hit = fu.filter(matches);
+        const mat = mesh.material;
+        mat.emissive.setHex(0x000000);
+        mat.opacity = 1;
+        if (ex.sel && ex.sel.b === b && ex.sel.floor === f) {
+          mat.color.copy(C_SEL);
+          mat.emissive.setHex(0x7c2d12);
+        } else if (!fu.length) {
+          mat.color.copy(C_EMPTY);
+          if (filtered) mat.opacity = 0.18;
+        } else if (filtered && hit.length) {
+          mat.color.set(roomColor(Math.max(...hit.map((u) => u.rooms))));
+        } else if (filtered) {
+          mat.color.copy(C_PLAIN);
+          mat.opacity = 0.18;
+        } else {
+          mat.color.copy(ex.bldg === b ? C_BLD : C_PLAIN);
+        }
+        if (ex.bldg === b && ex.floor === f && !(ex.sel && ex.sel.floor === f)) mat.emissive.setHex(0x92400e);
+        mat.depthWrite = mat.opacity === 1;
+        mesh.children[0].visible = mat.opacity === 1;
+      }
+      for (const l of bldLabels) {
+        const n = UNITS.filter((u) => u.b === l.b.id && matches(u)).length;
+        l.el.innerHTML = `${l.b.id}<small>${filtered ? n : l.b.plot}</small>`;
+        l.el.title = `Building ${l.b.id} · plot ${l.b.plot} · ${n} matching apartments`;
+        l.el.classList.toggle('on', ex.bldg === l.b.id);
+        l.el.classList.toggle('none', filtered && !n);
+      }
+    }
+
+    // Amber arrow on the facade the selected unit's balcony faces, at its floor.
+    function placeMarker() {
+      selMarker.visible = false;
+      const u = ex.sel;
+      if (!u || !u.m || u.fit === 'type' || !siteBuilt) return;
+      const b = BLD[u.b];
+      const rad = THREE.MathUtils.degToRad(balconyBearing(u.m));
+      const dx = Math.sin(rad), dy = Math.cos(rad); // plan: x East, y North
+      const cx = b.label[0], cy = b.label[1];
+      let tMax = 0;
+      for (let i = 0; i < b.poly.length; i++) {
+        const [x1, y1] = b.poly[i], [x2, y2] = b.poly[(i + 1) % b.poly.length];
+        const ex_ = x2 - x1, ey = y2 - y1;
+        const den = dx * ey - dy * ex_;
+        if (Math.abs(den) < 1e-9) continue;
+        const t = ((x1 - cx) * ey - (y1 - cy) * ex_) / den;
+        const s = ((x1 - cx) * dy - (y1 - cy) * dx) / den;
+        if (t > 0 && s >= 0 && s <= 1) tMax = Math.max(tMax, t);
+      }
+      const d = tMax + 3.2;
+      selMarker.position.set(cx + dx * d, (u.floor - baseFloor(b) + 0.45) * FLOOR_H, -(cy + dy * d));
+      selMarker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-dx, 0, dy)); // tip -> building
+      selMarker.visible = true;
+    }
+
+    function updateSiteLabels() {
+      for (const l of bldLabels) {
+        const p = projectToScreen(l.pos);
+        l.el.style.display = p.visible ? '' : 'none';
+        l.el.style.left = `${p.x}px`;
+        l.el.style.top = `${p.y}px`;
+      }
+    }
+
+    // Fly so `target` appears centred in the part of the screen not covered by the side panels.
+    function flyTo(target, dir, dist) {
+      const pos = target.clone().addScaledVector(dir, dist);
+      const leftPx = window.innerWidth > 900 ? 400 : 0;
+      const rightPx = unitPanel.style.display === 'none' || window.innerWidth <= 900 ? 0 : 355;
+      const worldPerPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / window.innerHeight;
+      const right = new THREE.Vector3().crossVectors(dir.clone().negate(), new THREE.Vector3(0, 1, 0)).normalize();
+      const shift = right.multiplyScalar(-((leftPx - rightPx) / 2) * worldPerPx);
+      animGoal = { pos: pos.add(shift), target: target.clone().add(shift) };
+    }
+
+    function flyToBuilding(bid, floor = null) {
+      const b = BLD[bid];
+      const base = baseFloor(b);
+      const h = (b.maxFloor - base + 1) * FLOOR_H;
+      const target = new THREE.Vector3(b.label[0], floor != null ? (floor - base + 0.5) * FLOOR_H : h * 0.45, -b.label[1]);
+      const dir = (animGoal ? animGoal.pos.clone().sub(animGoal.target) : camera.position.clone().sub(controls.target));
+      dir.y = Math.max(dir.y, Math.hypot(dir.x, dir.z) * 0.45);
+      dir.normalize();
+      flyTo(target, dir, Math.max(95, h * 2.6));
+    }
+
+    function flyOverview() {
+      flyTo(new THREE.Vector3(SITE_CENTER.x, 0, SITE_CENTER.z), new THREE.Vector3(70, 200, 210).normalize(), 330);
+    }
+
+    // Picking + hover (clicks only; drags orbit)
+    const siteRay = new THREE.Raycaster();
+    const siteNdc = new THREE.Vector2();
+    function pickSlab(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      siteNdc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      siteRay.setFromCamera(siteNdc, camera);
+      const hits = siteRay.intersectObjects(slabs, false);
+      const hit = hits.find((h) => h.object.material.opacity === 1) ?? hits[0];
+      return hit ? hit.object.userData : null;
+    }
+    renderer.domElement.addEventListener('click', (e) => {
+      if (appMode !== 'site') return;
+      if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+      const s = pickSlab(e);
+      if (!s) return;
+      const fu = (UNITS_ON[`${s.b}|${s.f}`] || []).filter(matches);
+      if (fu.length === 1) selectUnit(fu[0].id); // a floor with one matching apartment -> select it
+      else selectBuilding(s.b, s.f);
+    });
+    let hoverPending = false;
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (appMode !== 'site' || hoverPending || e.buttons) return;
+      hoverPending = true;
+      requestAnimationFrame(() => {
+        hoverPending = false;
+        const s = pickSlab(e);
+        renderer.domElement.style.cursor = s ? 'pointer' : '';
+        if (!s) return showHint(SITE_HINT);
+        const fu = (UNITS_ON[`${s.b}|${s.f}`] || []).slice().sort((a, b) => a.apt - b.apt);
+        showHint(`${s.b} · ${floorName(s.f)} · ` + (fu.length
+          ? fu.map((u) => `apt ${u.apt}: ${u.rooms} rooms`).join(' · ')
+          : 'lobby / no apartments'));
+      });
+    });
+
+    // ---------------- Mode switching ----------------
+    const APT_VIEW = {
+      far: camera.far, minDist: controls.minDistance, maxDist: controls.maxDistance,
+      fogNear: scene.fog.near, fogFar: scene.fog.far, shadow: sunLight.shadow.camera.right, shadowFar: sunLight.shadow.camera.far
+    };
+    function setSiteRendering(on) {
+      siteGroup.visible = on;
+      for (const g of [archGroup, furnitureGroup, ceilingGroup, measureGroup, groundMesh]) g.visible = !on;
+      if (on) { gridHelper.visible = false; underlayGroup.visible = false; }
+      camera.far = on ? 3000 : APT_VIEW.far;
+      camera.updateProjectionMatrix();
+      controls.minDistance = on ? 8 : APT_VIEW.minDist;
+      controls.maxDistance = on ? 750 : APT_VIEW.maxDist;
+      scene.fog.near = on ? 700 : APT_VIEW.fogNear;
+      scene.fog.far = on ? 2600 : APT_VIEW.fogFar;
+      const sc = sunLight.shadow.camera, s = on ? 200 : APT_VIEW.shadow;
+      sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s;
+      sc.far = on ? 900 : APT_VIEW.shadowFar;
+      sc.updateProjectionMatrix();
+    }
+
+    function enterSite(unitId) {
+      cancelClickTools();
+      const first = !siteBuilt;
+      appMode = 'site';
+      camMode = 'site';
+      document.body.classList.add('site-mode');
+      buildSite();
+      setSiteRendering(true);
+      useCamera(camera);
+      controls.enabled = true;
+      controls.enableRotate = true;
+      controls.maxPolarAngle = Math.PI / 2 - 0.04;
+      updateSun(parseFloat(document.getElementById('time-slider').value));
+      renderer.domElement.style.cursor = '';
+      showHint(SITE_HINT);
+      renderList();
+      if (first) { flyOverview(); camera.position.copy(animGoal.pos); controls.target.copy(animGoal.target); animGoal = null; }
+      if (UNIT_BY_ID[unitId]) {
+        selectUnit(unitId);
+      } else {
+        refreshSelection();
+        if (ex.sel) flyToBuilding(ex.sel.b, ex.sel.floor); else flyOverview();
+      }
+    }
+
+    function exitSite(key, mode = 'dollhouse') {
+      appMode = 'apt';
+      camMode = 'dollhouse';
+      document.body.classList.remove('site-mode');
+      setSiteRendering(false);
+      renderer.domElement.style.cursor = '';
+      for (const l of bldLabels) l.el.style.display = 'none';
+      gridHelper.visible = document.getElementById('toggle-grid').checked;
+      loadApartment(key || currentAptId);
+      if (mode !== 'dollhouse') setCamMode(mode);
+      if (animGoal) { // jump straight into the apartment instead of flying in from the site
+        camera.position.copy(animGoal.pos);
+        controls.target.copy(animGoal.target);
+        animGoal = null;
+      }
+      updateUnderlayVisibility();
+    }
+
+    initExplorer();
+    window.almogim = { UNITS, BUILDINGS, APARTMENTS, balconyBearing, resolveUnit, selectUnit, enterSite, exitSite }; // console / test handle
+
+
+    // =========================================================================
     // 12. ANIMATION LOOP, COMPASS HUD & LABEL PROJECTION
     // =========================================================================
     const clock = new THREE.Clock();
@@ -5266,12 +6450,14 @@
       }
 
       // Compass: heading is clockwise from plan-up; the dial points at TRUE north.
-      let heading = THREE.MathUtils.degToRad(xf.northDeg); // Top-Down: screen-up is true north
+      const northRad = THREE.MathUtils.degToRad(appMode === 'site' ? 0 : xf.northDeg);
+      let heading = northRad; // Top-Down: screen-up is true north
       if (camMode !== 'topdown') {
         activeCam.getWorldDirection(tmpDir);
         heading = Math.atan2(tmpDir.x, -tmpDir.z);
       }
-      compassDial.style.transform = `rotate(${THREE.MathUtils.degToRad(xf.northDeg) - heading}rad)`;
+      compassDial.style.transform = `rotate(${northRad - heading}rad)`;
+      if (appMode === 'site') updateSiteLabels();
 
       if (showLabels) {
         for (const item of labelElements) {
@@ -5304,9 +6490,15 @@
     });
 
     // Initialize apartment from the URL hash (#T-T3H@5B-2-4 or #T-T3H@5B-2-4/topdown), else T-T5G
+    //   #site or #site/B2-14 opens the Site & Units explorer (the default landing page).
     const [hashUnit, hashMode] = decodeURIComponent(location.hash.slice(1)).split('/');
-    loadApartment(resolveUnit(hashUnit || '').apt ? hashUnit : 'T-T5G');
-    if (['topdown', 'dollhouse', 'fps'].includes(hashMode)) setCamMode(hashMode);
+    if (!hashUnit || hashUnit === 'site') {
+      loadApartment('T-T5G');
+      enterSite(hashMode);
+    } else {
+      loadApartment(resolveUnit(hashUnit).apt ? hashUnit : 'T-T5G');
+      if (['topdown', 'dollhouse', 'fps'].includes(hashMode)) setCamMode(hashMode);
+    }
     if (document.readyState === 'complete') {
       animate();
     } else {
