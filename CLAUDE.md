@@ -127,6 +127,18 @@ variants: [{ id: '5B-2-4', label: '5B · floors 2–4', file: '<sheet in bluepri
 | **T-T5I** | 126.4 m² | 31.0 m² South | Floor 1 (Apt 3), also floors 2–5 | ✅ matches building C3 | South living + kitchen, Mamad between Bed 2 & Bed 3 |
 | **T-T5C** | 128.3 m² | 43.7 m² **East** (9.38 m) | Floors 2–5 (Apts 5/8/11/14) | ✅ fixed via `mirrorX` | East sun balcony, SW kitchen, West Mamad, NW Bed 3 corner window |
 | **T-T5.5F** | 138.2 m² | 35.5 m² covered, 3.18 × 9.60 | Floors 2–4 in 2B, 4B, 5B, 6B, 8B, 9B, 10B, 12B | ✅ authored from 2B; 2B/4B/6B checked in Top-Down vs sheets; same building pattern as T-T3H | West balcony along living + Bed 2; NW living/kitchen with island; SW master suite; Bed 3 (2.00 wide), Bed 4, Mamad along the South |
+| **T-T6D** | 157 m² | 57.6 m² West | Towers A1/A7, floors 2–7 | ✅ A1 sheet; 4 variants, all `{}` | 6 rooms; long West balcony |
+| **T-P6A** | ≈ (marketing) | ≈110 m² West terrace + pool, ≈24 m² NE | Tower top | ⚠️ marketing sheet only (±10 cm) | Bedroom wing along the North; Mamad + NE terrace East |
+| **T-P6D** | ≈ (marketing) | ≈70.8 m² West L-terrace + pool | Tower top | ⚠️ marketing sheet only | North bedroom row; en-suite bedroom by the entry |
+| **T-P6.5F** | ≈ (marketing) | ≈153 m² terrace N + W + pool | Tower top | ⚠️ marketing sheet; **its north arrow points page-left** → `northDeg 270` | 6.5 rooms; authored in the page frame |
+| **T-T5.5J** | 133.4 m² | 34.8 m² South (11.05 × 2.65) | 3C 2–3, C14 2–4, 11C 2 | ✅ 3C + 11C checked | 11C = `northDeg 270` (balcony W) |
+| **T-T5.5A** | 136.1 m² | 38.4 m² South (12.23 × 2.63) | D15 2–5, D13 2–4 | ✅ both checked | D13 = `mirrorX` |
+| **T-T5A** | 125.9 m² | 30.1 m² **North** (9.63 × 2.60) | A1/A7 floors 2–16 | ✅ A1 2–4 | 6 tower variants, all `{}` |
+| **T-T5E** | 125.4–126.0 m² | 30.1 m² South | A1/A7 floors 2–16 | ✅ A1 2–4 | **Same plan as T5A flipped N↔S** (`mirrorX` + `northDeg 180`); defined as `{...APARTMENTS['T-T5A']}` |
+| **T-P5E** | ≈ (marketing) | ≈58.7 m² West terrace + pool | Tower top | ⚠️ marketing sheet only | Bedroom wing East |
+| **T-T4.5C** | 114.5 m² | 23.4 m² West (2.90 × 6.75) | A1/A7 floors 5–16 | ✅ A1 5–7 | Mamad = the 2.82 × 3.24 North room (100/100 window) |
+| **T-T4K** | 107.2 m² + garden | 24.2 m² West L | Ground floor 10B, 9B, 12B; **G4K** 9B lower ground | ✅ 10B + 12B | 9B `northDeg 90`, 12B `mirrorX`+`180`; G4K = same plan |
+| **T-T4C** | 102.5 m² + garden | 43.7 m² West | D13 ground floor; **G4C** D15 floor 1 | ✅ both | G4C = `mirrorX` |
 | **T-T3H** | 80.9 m² (81.9 in 4B/5B/6B) | 14.5 m² covered | Floors 2–5 in 2B, 4B, 5B, 6B, 8B, 9B, 10B, 12B | ✅ 16 sheets classified into `variants`; overlay alignment still to do | Authored from 2B: West entry, NW kitchen, SW living + balcony, East Mamad, South master + SE ensuite |
 
 ---

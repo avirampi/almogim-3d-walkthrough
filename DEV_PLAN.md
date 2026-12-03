@@ -93,6 +93,12 @@ Ordered by value to the apartment decision. Each phase ships on its own.
 - **2026-12-03 — T-T5G verified (Phase 1.4):** all room sizes match the 2B sheet, but the model was rotated 90°. Its orientation was wrong: in 2B the balcony faces **West**, not South. Fixed it with `northDeg: 270`, and added 16 sheet variants plus floor 1 (orientation assumed). The balcony faces S only in 4B/9B, E in 5B/8B and N in 6B.
 - **2026-12-03 — T-T5.5F added:** authored from the 2B sheet; 8 building variants (same pattern as T3H). The header balcony direction now accounts for `mirrorX`. Priority set by the user: largest apartments first (6 → 5.5 → 5 → 4.5 → 4 rooms; 3 rooms last).
   - *Next:* 6-room types (T6D, P6A, P6D, P6.5F; needs `fetch_plans.py --all`), then T5.5J / T5.5A, then the 5-room types (T5A, T5E, P5E), then T5I and T5C variants. After that, read the air-directions table into the compare panel.
+- **2026-12-03 — All 6 / 5.5 / 5 / 4.5 / 4-room types added** (all 201 PDFs downloaded): T6D, P6A, P6D, P6.5F, T5.5J, T5.5A, T5A, T5E, P5E, T4.5C, T4K (+G4K), T4C (+G4C). Each was checked in Top-Down against its sheet (`#TYPE@variant/topdown`).
+  - Penthouses (P*) come only from furnished marketing sheets without areas, so they are approximate (±10 cm).
+  - T5E reuses T5A's geometry (identical room sizes, flipped N↔S).
+  - Ground-floor "G" types share the plan of their T counterpart and are variants of it.
+  - Added `matGrass` for private gardens.
+  - *Next:* 3-room types (T3B, T3C, P3B, G3B, G3H), G5.5A / G5.5F, T5I / T5C building variants, and then the compare panel.
 
 ## 5. Suggested next step
 Do Phase 0 and Phase 1.1–1.3 together. The transform, the T-T5C flip and the blueprint underlay are one coherent change, and they make every later edit verifiable against the real plans.
