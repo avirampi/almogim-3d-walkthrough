@@ -85,5 +85,10 @@ Ordered by value to the apartment decision. Each phase ships on its own.
 
 ---
 
-## 4. Suggested next step
+## 4. Progress log
+- **2026-12-03 — Phase 0 + Phase 1.1–1.3 done:** set up git, renamed files to `index.html` / `CLAUDE.md`, added `blueprints/` and `.claude/launch.json`. Added the per-apartment `transform` (mirrorX / northDeg). T-T5C is now flipped to its true orientation (East balcony, floors 2–5), which fixes C1–C3. Top-Down now uses an orthographic camera with an optional blueprint overlay (PDF via pdf.js or an image), 4-click alignment saved in IndexedDB, and a drag-vs-click fix for the measure tool (I5, I8). Added geometry disposal on apartment switch (I1, partial). Fixed the teleport-button class (I9, partial).
+  - *Still open from Phase 0:* vendoring three.js for offline use. Shipped default `blueprint.xf` calibrations (each apartment needs one Align pass).
+  - *Next:* Phase 1.4 (verify T-T5G against B2 with the overlay) and Phase 1.5 (unit selector).
+
+## 5. Suggested next step
 Do Phase 0 and Phase 1.1–1.3 together. The transform, the T-T5C flip and the blueprint underlay are one coherent change, and they make every later edit verifiable against the real plans.

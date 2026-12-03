@@ -242,6 +242,37 @@
         </div>
       </div>
 
+      <!-- Blueprint Overlay (Top-Down) -->
+      <div class="bg-white/5 border border-white/10 rounded-xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Blueprint Overlay</span>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+            <input id="ul-show" type="checkbox" checked class="accent-rose-400 w-3.5 h-3.5" /> Show
+          </label>
+        </div>
+        <div id="ul-status" class="text-[11px] text-slate-400 leading-snug">Shown in Top-Down view.</div>
+        <div class="flex items-center gap-1.5">
+          <label class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 border border-white/10 transition cursor-pointer text-center truncate">
+            Choose PDF / image…
+            <input id="ul-file" type="file" accept=".pdf,application/pdf,image/*" class="hidden" />
+          </label>
+          <span class="text-[11px] text-slate-400">Page</span>
+          <input id="ul-page" type="number" min="1" value="1" class="w-12 px-1.5 py-1 rounded-md bg-white/10 border border-white/10 text-xs text-slate-100" />
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] text-slate-400 w-12">Opacity</span>
+          <input id="ul-opacity" type="range" min="0.1" max="1" step="0.05" value="0.65" class="flex-1" />
+        </div>
+        <label class="flex items-center justify-between px-0.5 text-xs cursor-pointer">
+          <span>Draw over model</span>
+          <input id="ul-ontop" type="checkbox" checked class="accent-rose-400 w-4 h-4" />
+        </label>
+        <div class="flex gap-1.5">
+          <button id="btn-align" class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 border border-white/10 transition">Align (4 clicks)</button>
+          <button id="btn-ul-reset" title="Forget the custom file and alignment for this apartment" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 transition">Reset</button>
+        </div>
+      </div>
+
     </div>
   </aside>
 
@@ -280,6 +311,14 @@
 
     const H = 2.75; // Standard ceiling height (m)
     const pz = (yp) => -yp; // Map plan +Y (North) to Three.js -Z
+
+    // Per-apartment plan transform, set by loadApartment() before build().
+    //   mirrorX  – reflect the authored coordinates across x = axisW / 2 (East <-> West).
+    //              Used when a type was authored mirrored, or a building uses a mirrored copy.
+    //   northDeg – true North, in degrees clockwise from plan-up (-Z). Drives sun + compass only.
+    const xf = { mirrorX: false, axisW: 0, northDeg: 0 };
+    const px = (x) => (xf.mirrorX ? xf.axisW - x : x);   // authored x -> world X
+    const ry = (r) => (xf.mirrorX ? -r : r);             // Y-rotations / door swing flip handedness
 
     // =========================================================================
     // 2. PROCEDURAL TEXTURES & MATERIALS
@@ -423,7 +462,7 @@
       const w = Math.abs(x2 - x1);
       const depth = Math.abs(yp2 - yp1);
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, depth), material);
-      mesh.position.set((x1 + x2) / 2, y - 0.02, pz((yp1 + yp2) / 2));
+      mesh.position.set(px((x1 + x2) / 2), y - 0.02, pz((yp1 + yp2) / 2));
       mesh.receiveShadow = true;
       archGroup.add(mesh);
       return mesh;
@@ -431,20 +470,20 @@
 
     function addCeilingRect(x1, yp1, x2, yp2) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x2 - x1), 0.12, Math.abs(yp2 - yp1)), matCeiling);
-      mesh.position.set((x1 + x2) / 2, H + 0.06, pz((yp1 + yp2) / 2));
+      mesh.position.set(px((x1 + x2) / 2), H + 0.06, pz((yp1 + yp2) / 2));
       ceilingGroup.add(mesh);
     }
 
     function addWall(x1, yp1, x2, yp2, thickness, options = {}) {
       const { openings = [], isMamad = false, height = H } = options;
-      const dx = x2 - x1;
+      const dx = px(x2) - px(x1);
       const dyp = yp2 - yp1;
       const length = Math.hypot(dx, dyp);
       if (length < 0.01) return;
 
       const angle = Math.atan2(-dyp, dx);
       const wallGroup = new THREE.Group();
-      wallGroup.position.set(x1, 0, pz(yp1));
+      wallGroup.position.set(px(x1), 0, pz(yp1));
       wallGroup.rotation.y = -angle;
 
       const wMat = isMamad ? matMamadWall : matWall;
@@ -521,7 +560,7 @@
 
           const doorPivot = new THREE.Group();
           doorPivot.position.set(opStart + 0.04, 0, 0);
-          doorPivot.rotation.y = (op.swing ?? 1) * 0.62;
+          doorPivot.rotation.y = ry(op.swing ?? 1) * 0.62;
           const leafW = opW - 0.08;
           const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, top - 0.04, 0.045), leafMat);
           leaf.position.set(leafW / 2, (top - 0.04) / 2, 0);
@@ -536,11 +575,11 @@
     }
 
     function addRailing(x1, yp1, x2, yp2, height = 1.05) {
-      const dx = x2 - x1, dyp = yp2 - yp1;
+      const dx = px(x2) - px(x1), dyp = yp2 - yp1;
       const len = Math.hypot(dx, dyp);
       const angle = Math.atan2(-dyp, dx);
       const g = new THREE.Group();
-      g.position.set(x1, 0, pz(yp1));
+      g.position.set(px(x1), 0, pz(yp1));
       g.rotation.y = -angle;
 
       const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.045, 0.055), matAluminum);
@@ -562,11 +601,11 @@
     }
 
     function addLouverWall(x1, yp1, x2, yp2) {
-      const dx = x2 - x1, dyp = yp2 - yp1;
+      const dx = px(x2) - px(x1), dyp = yp2 - yp1;
       const len = Math.hypot(dx, dyp);
       const angle = Math.atan2(-dyp, dx);
       const g = new THREE.Group();
-      g.position.set(x1, 0, pz(yp1));
+      g.position.set(px(x1), 0, pz(yp1));
       g.rotation.y = -angle;
       for (let y = 0.2; y < H; y += 0.16) {
         const slat = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.08), matAluminum);
@@ -579,7 +618,7 @@
 
     function addBox(x, yp, yBottom, w, d, h, mat, parent = furnitureGroup) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, yBottom + h / 2, pz(yp));
+      m.position.set(px(x), yBottom + h / 2, pz(yp));
       m.castShadow = true;
       m.receiveShadow = true;
       parent.add(m);
@@ -587,8 +626,9 @@
     }
 
     function addBed(cx, cyp, w, len, headDir = 'west') {
+      if (xf.mirrorX && (headDir === 'east' || headDir === 'west')) headDir = headDir === 'east' ? 'west' : 'east';
       const g = new THREE.Group();
-      g.position.set(cx, 0.02, pz(cyp));
+      g.position.set(px(cx), 0.02, pz(cyp));
       if (headDir === 'east') g.rotation.y = Math.PI;
       if (headDir === 'north') g.rotation.y = -Math.PI / 2;
       if (headDir === 'south') g.rotation.y = Math.PI / 2;
@@ -617,8 +657,8 @@
 
     function addDesk(cx, cyp, w, d, rotY = 0) {
       const g = new THREE.Group();
-      g.position.set(cx, 0.02, pz(cyp));
-      g.rotation.y = rotY;
+      g.position.set(px(cx), 0.02, pz(cyp));
+      g.rotation.y = ry(rotY);
       const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), matWoodLight);
       top.position.set(0, 0.74, 0);
       top.castShadow = true;
@@ -636,8 +676,8 @@
 
     function addToilet(x, yp, rotY = 0) {
       const g = new THREE.Group();
-      g.position.set(x, 0.02, pz(yp));
-      g.rotation.y = rotY;
+      g.position.set(px(x), 0.02, pz(yp));
+      g.rotation.y = ry(rotY);
       const tank = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.42, 0.18), matWhiteGloss);
       tank.position.set(0, 0.56, -0.22);
       const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.40, 16), matWhiteGloss);
@@ -648,8 +688,8 @@
 
     function addVanity(x, yp, w, d, rotY = 0) {
       const g = new THREE.Group();
-      g.position.set(x, 0.02, pz(yp));
-      g.rotation.y = rotY;
+      g.position.set(px(x), 0.02, pz(yp));
+      g.rotation.y = ry(rotY);
       const cab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.52, d), matWoodLight);
       cab.position.set(0, 0.56, 0);
       cab.castShadow = true;
@@ -664,7 +704,7 @@
     function addPlanter(x, yp) {
       addBox(x, yp, 0.02, 0.42, 0.42, 0.45, matAluminum);
       const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 1), matPlant);
-      bush.position.set(x, 0.68, pz(yp));
+      bush.position.set(px(x), 0.68, pz(yp));
       bush.castShadow = true;
       furnitureGroup.add(bush);
     }
@@ -679,6 +719,8 @@
       'T-T5G': {
         title: 'Apt T-T5G · 5 Rooms',
         subtitle: '127 m² Interior + 25.7 m² Balcony · Floor 1 (Apt 5)',
+        transform: { mirrorX: false, northDeg: 0 },
+        blueprint: { url: 'blueprints/bldg-211-B2.pdf', page: 1 },
         center: { x: 4.4, yp: 8.2 },
         dollhouseCam: [13.5, 13.5, 8.5],
         topdownY: 24.5,
@@ -832,7 +874,7 @@
 
           addBox(4.55, 2.28, 0.02, 0.90, 0.90, 0.05, matWhiteGloss);
           const sg = new THREE.Mesh(new THREE.BoxGeometry(0.02, 2.05, 0.90), matGlass);
-          sg.position.set(4.10, 1.05, pz(2.28));
+          sg.position.set(px(4.10), 1.05, pz(2.28));
           furnitureGroup.add(sg);
           addToilet(3.65, 2.15, Math.PI);
           addVanity(4.30, 3.40, 1.05, 0.45, 0);
@@ -875,6 +917,8 @@
       'T-T5I': {
         title: 'Apt T-T5I · 5 Rooms',
         subtitle: '126.4 m² Interior + 31.0 m² Balcony · Floor 1 (Apt 3)',
+        transform: { mirrorX: false, northDeg: 0 },
+        blueprint: { url: 'blueprints/bldg-211-C3.pdf', page: 2 },
         center: { x: 6.0, yp: 8.2 },
         dollhouseCam: [17.0, 14.5, 9.0],
         topdownY: 26.5,
@@ -1109,11 +1153,16 @@
       },
 
       // -----------------------------------------------------------------------
-      // APARTMENT 3: T-T5C (128.3 m² + 43.7 m² West Balcony, Floors 2-4)
+      // APARTMENT 3: T-T5C (128.3 m² + 43.7 m² East Balcony, Floors 2-5)
+      // NOTE: coordinates were authored MIRRORED (x measured from the East edge).
+      //       transform.mirrorX flips them into true orientation at build time.
+      //       Compass words in the comments below describe the TRUE (post-mirror) layout.
       // -----------------------------------------------------------------------
       'T-T5C': {
         title: 'Apt T-T5C · 5 Rooms',
-        subtitle: '128.3 m² Interior + 43.7 m² West Balcony · Floors 2–4',
+        subtitle: '128.3 m² Interior + 43.7 m² East Balcony · Floors 2–5',
+        transform: { mirrorX: true, axisW: 13.60, northDeg: 0 },
+        blueprint: { url: 'blueprints/T-T5C.pdf', page: 1 },
         center: { x: 6.8, yp: 6.8 },
         dollhouseCam: [18.0, 15.0, 8.0],
         topdownY: 26.5,
@@ -1122,7 +1171,7 @@
           { id: 'living',   name: 'Living Room (5)', dim: '4.10 × 4.17 m', x: 6.55, yp: 5.05, cam: [6.6, 1.6, -3.5], look: [6.6, 1.2, -6.5], quick: true },
           { id: 'dining',   name: 'Dining Area',     dim: '4.30 × 2.75 m', x: 7.35, yp: 1.60, cam: [8.8, 1.6, -1.6], look: [6.5, 1.1, -1.6], quick: true },
           { id: 'kitchen',  name: 'Kitchen',         dim: '3.55 × 2.75 m', x: 11.55, yp: 1.60, cam: [10.0, 1.6, -1.8], look: [12.5, 1.1, -1.4], quick: true },
-          { id: 'balcony',  name: 'West Balcony',    dim: '43.7 m² (9.3m)', x: 2.00, yp: 7.50, cam: [1.5, 1.6, -4.0], look: [3.8, 1.2, -8.5], quick: true },
+          { id: 'balcony',  name: 'East Balcony',    dim: '43.7 m² (9.38m)', x: 2.00, yp: 7.50, cam: [1.5, 1.6, -4.0], look: [3.8, 1.2, -8.5], quick: true },
           { id: 'master',   name: 'Master Bed (1)',  dim: '3.05 × 3.18 m', x: 5.55, yp: 10.60, cam: [6.6, 1.6, -9.6], look: [5.0, 1.1, -11.2], quick: true },
           { id: 'mbath',    name: 'Master Bath',     dim: '1.90 × 1.70 m', x: 5.00, yp: 8.10, cam: [5.5, 1.6, -8.1], look: [4.5, 1.0, -8.1], quick: false },
           { id: 'mamad',    name: 'Mamad (2)',       dim: '3.20 × 2.75 m', x: 11.65, yp: 4.60, cam: [10.4, 1.6, -4.6], look: [12.5, 1.1, -4.6], quick: true },
@@ -1134,7 +1183,7 @@
         ],
         build() {
           // Floors
-          // Massive West Balcony (9.32m x 4.38m / 3.83m)
+          // Massive East Balcony (9.32m x 4.38m / 3.83m)
           addFloorRect(0.00, 2.97, 4.38, 7.14, matDeck, 0.0);
           addFloorRect(0.00, 7.14, 3.83, 12.29, matDeck, 0.0);
 
@@ -1158,7 +1207,7 @@
           addFloorRect(11.75, 6.24, 13.40, 8.60, matBathTile, 0.015);// Service
           addFloorRect(11.00, 8.60, 13.45, 10.60, matBathTile, 0.005);// AC Niche
 
-          // Balcony Railings (West + South + North)
+          // Balcony Railings (East + South + North)
           addRailing(0.04, 3.00, 0.04, 12.26, 1.05);
           addRailing(0.04, 3.00, 4.38, 3.00, 1.05);
           addRailing(0.04, 12.26, 3.83, 12.26, 1.05);
@@ -1168,17 +1217,17 @@
           addWall(5.35, 0.11, 13.40, 0.11, 0.22, {
             openings: [{ offset: 3.10, width: 1.00, sill: 0.0, height: 2.10, type: 'entry_door', swing: 1 }]
           });
-          // West exterior wall of Dining stepping West to Living
+          // East exterior wall of Dining stepping East to Living
           addWall(5.35, 0.11, 5.35, 2.97, 0.22);
           addWall(4.49, 2.97, 5.35, 2.97, 0.22);
 
-          // West exterior wall of Living Room (3.00 x 2.21 sliding door)
+          // East exterior wall of Living Room (3.00 x 2.21 sliding door)
           addWall(4.49, 2.97, 4.49, 7.19, 0.22, {
             openings: [{ offset: 0.65, width: 3.00, sill: 0.0, height: 2.21, type: 'sliding_door' }]
           });
-          // Step West from Living Room to Master Suite
+          // Step East from Living Room to Master Suite
           addWall(3.94, 7.19, 4.49, 7.19, 0.22);
-          // West exterior wall of Master Bath + Master Bed
+          // East exterior wall of Master Bath + Master Bed
           addWall(3.94, 7.19, 3.94, 12.29, 0.22, {
             openings: [
               { offset: 0.55, width: 0.60, sill: 1.05, height: 1.15, type: 'window' },      // Master Bath
@@ -1198,13 +1247,13 @@
               { offset: 4.10, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }  // Bed 3 N
             ]
           });
-          // East exterior wall of Bed 3 (corner window!)
+          // West exterior wall of Bed 3 (corner window!)
           addWall(13.60, 10.60, 13.60, 13.55, 0.22, {
             openings: [{ offset: 1.15, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }]
           });
-          // Louvered AC Niche East wall
+          // Louvered AC Niche West wall
           addLouverWall(13.50, 8.60, 13.50, 10.60);
-          // East exterior wall of Service + Kitchen
+          // West exterior wall of Service + Kitchen
           addWall(13.40, 6.14, 13.40, 8.60, 0.22);
           addWall(13.40, 0.11, 13.40, 3.11, 0.22, {
             openings: [{ offset: 1.05, width: 1.20, sill: 1.05, height: 1.15, type: 'window' }] // Kitchen
@@ -1288,7 +1337,7 @@
             addBox(6.90 + i * 0.56, 2.20, 0.02, 0.42, 0.42, 0.45, matFabricGrey);
           }
 
-          // Kitchen (South + East L-counter, Fridge SW)
+          // Kitchen (South + West L-counter, Fridge SE)
           addBox(10.22, 0.62, 0.02, 0.80, 0.78, 1.95, matSteel); // Fridge
           addBox(12.10, 0.52, 0.02, 2.35, 0.60, 0.88, matWhiteGloss);
           addBox(12.10, 0.52, 0.90, 2.35, 0.62, 0.04, matCounter);
@@ -1335,7 +1384,7 @@
           addDesk(10.65, 12.90, 1.00, 0.55, 0);
           addBox(12.15, 11.05, 0.02, 2.10, 0.58, 2.30, matWhiteGloss);
 
-          // Huge West Balcony Outdoor Lounge + Dining
+          // Huge East Balcony Outdoor Lounge + Dining
           addBox(1.85, 5.20, 0.02, 0.85, 2.40, 0.42, matFabricBeige);
           addBox(2.95, 5.20, 0.02, 0.70, 1.20, 0.36, matWoodDark);
           addBox(1.85, 8.90, 0.73, 1.00, 1.80, 0.05, matWoodLight); // Outdoor dining
@@ -1349,7 +1398,7 @@
     // 6. APARTMENT LOADER & SWITCHING ENGINE
     // =========================================================================
     let currentAptId = 'T-T5G';
-    let currentRooms = [];
+    let view = null;          // apartment metadata mapped through the current transform (world space)
     let labelElements = [];
     let showLabels = true;
     let camMode = 'dollhouse';
@@ -1359,14 +1408,33 @@
       while (group.children.length > 0) {
         const child = group.children[0];
         group.remove(child);
+        child.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); // materials are shared
       }
+    }
+
+    const mapPt = (p) => [px(p[0]), p[1], p[2]]; // world [x, y, z] authored in the un-mirrored frame
+
+    function computeView(apt) {
+      return {
+        center: { x: px(apt.center.x), yp: apt.center.yp },
+        dollhouseCam: mapPt(apt.dollhouseCam),
+        fpsStart: mapPt(apt.fpsStart),
+        topdownY: apt.topdownY,
+        rooms: apt.rooms.map((r) => ({ ...r, x: px(r.x), cam: mapPt(r.cam), look: mapPt(r.look) }))
+      };
     }
 
     function loadApartment(aptId) {
       const apt = APARTMENTS[aptId];
       if (!apt) return;
       currentAptId = aptId;
-      currentRooms = apt.rooms;
+      cancelClickTools();
+
+      const t = apt.transform || {};
+      xf.mirrorX = !!t.mirrorX;
+      xf.axisW = t.axisW ?? 0;
+      xf.northDeg = t.northDeg ?? 0;
+      view = computeView(apt);
 
       // Update switcher tab styles
       document.querySelectorAll('.apt-tab').forEach((btn) => {
@@ -1388,18 +1456,18 @@
       labelElements.forEach((l) => l.el.remove());
       labelElements = [];
 
-      // Build new apartment
+      // Build new apartment (builders read `xf`)
       apt.build();
 
       // Re-apply layer toggle visibility
       furnitureGroup.visible = document.getElementById('toggle-furniture').checked;
       ceilingGroup.visible = document.getElementById('toggle-ceiling').checked;
-      gridHelper.position.set(Math.round(apt.center.x), 0.025, -Math.round(apt.center.yp));
-      sunLight.target.position.set(apt.center.x, 0, pz(apt.center.yp));
+      gridHelper.position.set(Math.round(view.center.x), 0.025, -Math.round(view.center.yp));
+      sunLight.target.position.set(view.center.x, 0, pz(view.center.yp));
       updateSun(parseFloat(document.getElementById('time-slider').value));
 
       // Rebuild Room Labels
-      labelElements = apt.rooms.map((r) => {
+      labelElements = view.rooms.map((r) => {
         const el = document.createElement('div');
         el.className = 'room-label';
         el.innerHTML = `${r.name}<span class="dim">${r.dim}</span>`;
@@ -1411,16 +1479,17 @@
       // Rebuild Quick Teleport Buttons
       const roomBtnsEl = document.getElementById('room-buttons');
       roomBtnsEl.innerHTML = '';
-      apt.rooms.filter((r) => r.quick).forEach((r) => {
+      view.rooms.filter((r) => r.quick).forEach((r) => {
         const btn = document.createElement('button');
-        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs bg-white/8 hover:bg-white/15 border border-white/10 text-left transition truncate';
+        btn.className = 'px-2.5 py-1.5 rounded-lg text-xs bg-white/10 hover:bg-white/15 border border-white/10 text-left transition truncate';
         btn.textContent = r.name.replace(/\s*\(\d+\)/, '');
         btn.addEventListener('click', () => teleportToRoom(r));
         roomBtnsEl.appendChild(btn);
       });
 
-      // Reset camera cleanly to current mode
+      // Reset camera cleanly to current mode, then fetch this apartment's blueprint overlay
       setCamMode(camMode === 'fps' ? 'dollhouse' : camMode);
+      loadUnderlayForApt(aptId);
     }
 
     document.querySelectorAll('.apt-tab').forEach((btn) => {
@@ -1428,26 +1497,27 @@
     });
 
     // =========================================================================
-    // 7. TIME-OF-DAY DYNAMIC SUNLIGHT (True Compass: E=+X, S=+Z, W=-X, N=-Z)
+    // 7. TIME-OF-DAY DYNAMIC SUNLIGHT
+    //    Bearing is a true compass bearing (90° E at 06:00 → 180° S → 270° W at 20:00),
+    //    converted to the plan frame with xf.northDeg. (Real solar position: Phase 2.)
     // =========================================================================
     function updateSun(hour) {
       const h = Math.floor(hour);
       const m = Math.round((hour - h) * 60);
       document.getElementById('time-display').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 
-      const apt = APARTMENTS[currentAptId];
-      const cx = apt ? apt.center.x : 5;
-      const cz = apt ? pz(apt.center.yp) : -8;
+      const cx = view ? view.center.x : 5;
+      const cz = view ? pz(view.center.yp) : -8;
 
       const t = (hour - 6) / 14;
       const elevation = Math.sin(t * Math.PI) * 1.15 + 0.12;
-      const azimuth = (0.5 - t) * Math.PI;
+      const bearing = THREE.MathUtils.degToRad(90 + 180 * t - xf.northDeg);
       const radius = 26;
 
       sunLight.position.set(
-        cx + Math.sin(azimuth) * Math.cos(elevation) * radius,
+        cx + Math.sin(bearing) * Math.cos(elevation) * radius,
         Math.sin(elevation) * radius,
-        cz + Math.cos(azimuth) * Math.cos(elevation) * radius
+        cz - Math.cos(bearing) * Math.cos(elevation) * radius
       );
 
       const dayFactor = Math.sin(t * Math.PI);
@@ -1467,7 +1537,28 @@
 
     // =========================================================================
     // 8. CAMERA MODES, TELEPORT & FIRST-PERSON WALKTHROUGH
+    //    Dollhouse + Walk use the perspective camera; Top-Down uses a true
+    //    orthographic plan camera (north up, no rotation) for blueprint comparison.
     // =========================================================================
+    const orthoCam = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 100);
+    let activeCam = camera;
+    let orthoSpan = 22;
+    controls.minZoom = 0.3;
+    controls.maxZoom = 14;
+
+    function updateOrthoFrustum() {
+      const a = window.innerWidth / window.innerHeight;
+      const h = orthoSpan / 2;
+      orthoCam.left = -h * a; orthoCam.right = h * a;
+      orthoCam.top = h; orthoCam.bottom = -h;
+      orthoCam.updateProjectionMatrix();
+    }
+
+    function useCamera(cam) {
+      activeCam = cam;
+      controls.object = cam;
+    }
+
     const keys = {};
     let fpsYaw = 0, fpsPitch = 0;
     let isDraggingFps = false, lastPointer = { x: 0, y: 0 };
@@ -1478,41 +1569,54 @@
       modeHint.textContent = text;
       modeHint.classList.remove('hidden');
     }
+    function modeHintText() {
+      if (camMode === 'topdown') return 'Top-Down plan view (orthographic, north up) · Drag to pan, scroll to zoom';
+      if (camMode === 'fps') return 'Walk Mode: WASD / Arrow Keys to move · Drag mouse or touch to look around';
+      return null;
+    }
 
     function setCamMode(mode) {
       camMode = mode;
-      const apt = APARTMENTS[currentAptId];
       document.querySelectorAll('.cam-btn').forEach((btn) => {
         const active = btn.dataset.cam === mode;
         btn.className = `cam-btn px-2 py-2 rounded-xl text-xs font-medium transition ${
           active ? 'bg-sky-500 text-white shadow' : 'bg-white/10 hover:bg-white/15 text-slate-200'
         }`;
       });
+      const cx = view.center.x, cz = pz(view.center.yp);
 
-      if (mode === 'dollhouse') {
+      if (mode === 'topdown') {
+        useCamera(orthoCam);
         controls.enabled = true;
-        controls.maxPolarAngle = Math.PI / 2 - 0.02;
-        animGoal = {
-          pos: new THREE.Vector3(...apt.dollhouseCam),
-          target: new THREE.Vector3(apt.center.x, 0.5, pz(apt.center.yp))
-        };
-        showHint(null);
-      } else if (mode === 'topdown') {
-        controls.enabled = true;
-        animGoal = {
-          pos: new THREE.Vector3(apt.center.x, apt.topdownY, pz(apt.center.yp) + 0.01),
-          target: new THREE.Vector3(apt.center.x, 0.0, pz(apt.center.yp))
-        };
-        showHint('Top-Down Blueprint Comparison View · Drag to pan, scroll to zoom');
-      } else if (mode === 'fps') {
-        controls.enabled = false;
+        controls.enableRotate = false;
         animGoal = null;
-        camera.position.set(...apt.fpsStart);
-        fpsYaw = 0;
-        fpsPitch = -0.05;
-        updateFpsRotation();
-        showHint('Walk Mode: WASD / Arrow Keys to move · Drag mouse or touch to look around');
+        orthoSpan = view.topdownY * 0.9;
+        orthoCam.zoom = 1;
+        updateOrthoFrustum();
+        orthoCam.position.set(cx, 30, cz + 0.001);
+        controls.target.set(cx, 0, cz);
+        controls.update();
+      } else {
+        useCamera(camera);
+        controls.enableRotate = true;
+        if (mode === 'dollhouse') {
+          controls.enabled = true;
+          controls.maxPolarAngle = Math.PI / 2 - 0.02;
+          animGoal = {
+            pos: new THREE.Vector3(...view.dollhouseCam),
+            target: new THREE.Vector3(cx, 0.5, cz)
+          };
+        } else if (mode === 'fps') {
+          controls.enabled = false;
+          animGoal = null;
+          camera.position.set(...view.fpsStart);
+          fpsYaw = 0;
+          fpsPitch = -0.05;
+          updateFpsRotation();
+        }
       }
+      if (!clickTool) showHint(modeHintText());
+      ensureUnderlay();
     }
 
     function updateFpsRotation() {
@@ -1543,8 +1647,10 @@
     window.addEventListener('keydown', (e) => { keys[e.code] = true; });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
+    let downPos = null;
     renderer.domElement.addEventListener('pointerdown', (e) => {
-      if (measureMode) return;
+      downPos = { x: e.clientX, y: e.clientY };
+      if (clickTool) return;
       if (camMode === 'fps') {
         isDraggingFps = true;
         lastPointer = { x: e.clientX, y: e.clientY };
@@ -1593,18 +1699,44 @@
     });
 
     // =========================================================================
-    // 10. POINT-TO-POINT TAPE MEASURE TOOL
+    // 10. CLICK TOOLS: TAPE MEASURE + BLUEPRINT ALIGN
+    //     A click only counts if the pointer moved < 5 px (so orbit/pan drags are ignored).
     // =========================================================================
-    let measureMode = false;
+    let clickTool = null; // 'measure' | 'align' | null
     let measurePoints = [];
     let measureBadgeEl = null;
     let measureMidpoint = null;
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
     const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.02);
+    const matMeasureDot = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
+    const matMeasureLine = new THREE.LineBasicMaterial({ color: 0x22d3ee });
+    const matAlignBp = new THREE.MeshBasicMaterial({ color: 0xe11d48, depthTest: false });
+    const matAlignModel = new THREE.MeshBasicMaterial({ color: 0x06b6d4, depthTest: false });
+    const alignMarkers = new THREE.Group();
+    scene.add(alignMarkers);
 
     const btnMeasure = document.getElementById('btn-measure');
+    const btnAlign = document.getElementById('btn-align');
     const measureReadout = document.getElementById('measure-readout');
+
+    function setClickTool(tool) {
+      clickTool = tool;
+      btnMeasure.textContent = tool === 'measure' ? 'Measuring (Click 2 pts)' : 'Start Measure';
+      btnMeasure.classList.toggle('bg-cyan-500', tool === 'measure');
+      btnMeasure.classList.toggle('text-slate-950', tool === 'measure');
+      btnAlign.textContent = tool === 'align' ? 'Cancel Align' : 'Align (4 clicks)';
+      btnAlign.classList.toggle('bg-rose-500', tool === 'align');
+      btnAlign.classList.toggle('text-white', tool === 'align');
+      if (tool === 'measure') showHint('Tape Measure Active: Click any 2 points on the floor to measure distance');
+      else if (!tool) showHint(modeHintText());
+    }
+
+    function cancelClickTools() {
+      alignPts = [];
+      clearGroup(alignMarkers);
+      setClickTool(null);
+    }
 
     function clearMeasure() {
       measurePoints = [];
@@ -1615,45 +1747,42 @@
     }
 
     btnMeasure.addEventListener('click', () => {
-      measureMode = !measureMode;
-      btnMeasure.textContent = measureMode ? 'Measuring (Click 2 pts)' : 'Start Measure';
-      btnMeasure.classList.toggle('bg-cyan-500', measureMode);
-      btnMeasure.classList.toggle('text-slate-950', measureMode);
-      if (measureMode) {
-        showHint('Tape Measure Active: Click any 2 points on the floor to measure distance');
-      } else {
-        showHint(camMode === 'fps' ? 'Walk Mode: WASD / Arrow Keys to move · Drag to look' : null);
-      }
+      if (clickTool === 'measure') { setClickTool(null); return; }
+      cancelClickTools();
+      setClickTool('measure');
     });
-
     document.getElementById('btn-clear-measure').addEventListener('click', clearMeasure);
 
-    renderer.domElement.addEventListener('click', (e) => {
-      if (!measureMode) return;
+    function pickFloor(e) {
       const rect = renderer.domElement.getBoundingClientRect();
       pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointerNDC, camera);
+      raycaster.setFromCamera(pointerNDC, activeCam);
       const hit = new THREE.Vector3();
-      if (!raycaster.ray.intersectPlane(floorPlane, hit)) return;
+      return raycaster.ray.intersectPlane(floorPlane, hit) ? hit : null;
+    }
 
+    renderer.domElement.addEventListener('click', (e) => {
+      if (!clickTool) return;
+      if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return; // was a drag
+      const hit = pickFloor(e);
+      if (!hit) return;
+      if (clickTool === 'measure') onMeasureClick(hit);
+      else if (clickTool === 'align') onAlignClick(hit);
+    });
+
+    function onMeasureClick(hit) {
       if (measurePoints.length >= 2) clearMeasure();
       measurePoints.push(hit.clone());
 
-      const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 16, 16),
-        new THREE.MeshBasicMaterial({ color: 0x06b6d4 })
-      );
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), matMeasureDot);
       dot.position.copy(hit).setY(0.06);
       measureGroup.add(dot);
 
       if (measurePoints.length === 2) {
         const [p1, p2] = measurePoints;
-        const lineGeo = new THREE.BufferGeometry().setFromPoints([
-          p1.clone().setY(0.06),
-          p2.clone().setY(0.06)
-        ]);
-        measureGroup.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x22d3ee })));
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([p1.clone().setY(0.06), p2.clone().setY(0.06)]);
+        measureGroup.add(new THREE.Line(lineGeo, matMeasureLine));
 
         const dist = p1.distanceTo(p2).toFixed(2);
         measureReadout.textContent = `${dist} m`;
@@ -1664,17 +1793,318 @@
         measureBadgeEl.textContent = `${dist} m`;
         labelsLayer.appendChild(measureBadgeEl);
       }
-    });
+    }
 
     // =========================================================================
-    // 11. ANIMATION LOOP, COMPASS HUD & LABEL PROJECTION
+    // 11. BLUEPRINT UNDERLAY (Top-Down verification against the sales PDFs)
+    //     Each apartment has a default `blueprint: { url, page, xf? }`. The user can
+    //     swap in any PDF/image; source + alignment persist per apartment in IndexedDB.
+    //     Alignment = similarity transform solved from 2 point pairs (blueprint → model).
+    // =========================================================================
+    const PDFJS_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+    let pdfjsLib = null;
+    async function getPdfJs() {
+      if (!pdfjsLib) {
+        pdfjsLib = await import(PDFJS_CDN + 'pdf.min.mjs');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_CDN + 'pdf.worker.min.mjs';
+      }
+      return pdfjsLib;
+    }
+
+    let dbPromise = null;
+    function idb() {
+      dbPromise ??= new Promise((resolve, reject) => {
+        const req = indexedDB.open('almogim-walkthrough', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('underlays');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return dbPromise;
+    }
+    async function idbOp(mode, fn) {
+      const db = await idb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('underlays', mode);
+        const req = fn(tx.objectStore('underlays'));
+        tx.oncomplete = () => resolve(req.result);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    const idbGet = (k) => idbOp('readonly', (s) => s.get(k)).catch(() => undefined);
+    const idbPut = (k, v) => idbOp('readwrite', (s) => s.put(v, k)).catch((e) => console.warn('Underlay save failed', e));
+    const idbDel = (k) => idbOp('readwrite', (s) => s.delete(k)).catch(() => {});
+
+    const UL_W0 = 30; // initial width (m) of the blueprint sheet before alignment
+    const underlayGroup = new THREE.Group();
+    underlayGroup.visible = false;
+    scene.add(underlayGroup);
+    const matUnderlay = new THREE.MeshBasicMaterial({
+      transparent: true, opacity: 0.65, depthWrite: false, depthTest: false, toneMapped: false
+    });
+    let underlayMesh = null;
+    let ul = null;              // { source: {kind:'url'|'blob', url?, blob?, name, page}, xf, opacity, onTop }
+    let ulLoadedKey = null;
+    let ulToken = 0;
+
+    const ulShow = document.getElementById('ul-show');
+    const ulStatus = document.getElementById('ul-status');
+    const ulFile = document.getElementById('ul-file');
+    const ulPage = document.getElementById('ul-page');
+    const ulOpacity = document.getElementById('ul-opacity');
+    const ulOnTop = document.getElementById('ul-ontop');
+
+    function setUlStatus(text, isError = false) {
+      ulStatus.textContent = text;
+      ulStatus.classList.toggle('text-rose-300', isError);
+      ulStatus.classList.toggle('text-slate-400', !isError);
+    }
+
+    function defaultUnderlay(aptId) {
+      const bp = APARTMENTS[aptId].blueprint;
+      if (!bp) return null;
+      return {
+        source: { kind: 'url', url: bp.url, name: bp.url.split('/').pop(), page: bp.page ?? 1 },
+        xf: bp.xf ? { ...bp.xf } : null,
+        opacity: 0.65,
+        onTop: true
+      };
+    }
+
+    const srcKey = (s) => (s.kind === 'url' ? s.url : `${s.name}:${s.blob?.size}`) + `#${s.page}`;
+    const saveUl = () => { if (ul) idbPut(currentAptId, ul); };
+
+    function syncUlControls() {
+      ulPage.value = ul ? ul.source.page : 1;
+      ulOpacity.value = ul ? ul.opacity : 0.65;
+      ulOnTop.checked = ul ? ul.onTop : true;
+      applyUnderlayMaterial();
+    }
+
+    function applyUnderlayMaterial() {
+      matUnderlay.opacity = parseFloat(ulOpacity.value);
+      matUnderlay.depthTest = !ulOnTop.checked;
+      matUnderlay.needsUpdate = true;
+    }
+
+    function applyUnderlayXf() {
+      if (!ul?.xf) return;
+      underlayGroup.position.set(ul.xf.x, 0.045, ul.xf.z);
+      underlayGroup.rotation.y = ul.xf.rot;
+      underlayGroup.scale.set(ul.xf.scale, 1, ul.xf.scale);
+    }
+
+    function updateUnderlayVisibility() {
+      underlayGroup.visible = camMode === 'topdown' && ulShow.checked && !!underlayMesh
+        && ulLoadedKey?.startsWith(currentAptId + '|');
+    }
+
+    function unloadUnderlay() {
+      if (underlayMesh) {
+        underlayGroup.remove(underlayMesh);
+        underlayMesh.geometry.dispose();
+        underlayMesh = null;
+      }
+      if (matUnderlay.map) { matUnderlay.map.dispose(); matUnderlay.map = null; }
+      ulLoadedKey = null;
+      updateUnderlayVisibility();
+    }
+
+    // Tint all ink to crimson and turn paper white transparent, so the plan reads over the model.
+    function inkify(canvas) {
+      const ctx = canvas.getContext('2d');
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        d[i + 3] = Math.min(255, (255 - lum) * 1.8) * (d[i + 3] / 255);
+        d[i] = 200; d[i + 1] = 16; d[i + 2] = 64;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    async function rasterize(source) {
+      let blob = source.blob;
+      if (source.kind === 'url') {
+        const res = await fetch(source.url);
+        if (!res.ok) throw new Error(`${source.url} (HTTP ${res.status})`);
+        blob = await res.blob();
+      }
+      const maxPx = Math.min(4096, renderer.capabilities.maxTextureSize);
+      const canvas = document.createElement('canvas');
+      const isPdf = blob.type === 'application/pdf' || /\.pdf$/i.test(source.name || '');
+      let pageCount = 1;
+      if (isPdf) {
+        const pdfjs = await getPdfJs();
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+        pageCount = doc.numPages;
+        const page = await doc.getPage(Math.min(Math.max(1, source.page || 1), pageCount));
+        const vp1 = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: maxPx / Math.max(vp1.width, vp1.height) });
+        canvas.width = Math.floor(vp.width);
+        canvas.height = Math.floor(vp.height);
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        doc.destroy();
+      } else {
+        const bmp = await createImageBitmap(blob);
+        const s = Math.min(1, maxPx / Math.max(bmp.width, bmp.height));
+        canvas.width = Math.round(bmp.width * s);
+        canvas.height = Math.round(bmp.height * s);
+        canvas.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      }
+      inkify(canvas);
+      return { canvas, pageCount };
+    }
+
+    async function ensureUnderlay(force = false) {
+      updateUnderlayVisibility();
+      if (camMode !== 'topdown' || !ulShow.checked || !ul) return;
+      const key = `${currentAptId}|${srcKey(ul.source)}`;
+      if (!force && key === ulLoadedKey) return;
+      const token = ++ulToken;
+      const aptAtStart = currentAptId;
+      setUlStatus(`Loading ${ul.source.name} (page ${ul.source.page})…`);
+      try {
+        const { canvas, pageCount } = await rasterize(ul.source);
+        if (token !== ulToken || aptAtStart !== currentAptId) return;
+        unloadUnderlay();
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        matUnderlay.map = tex;
+        applyUnderlayMaterial();
+        underlayMesh = new THREE.Mesh(new THREE.PlaneGeometry(UL_W0, UL_W0 * canvas.height / canvas.width), matUnderlay);
+        underlayMesh.rotation.x = -Math.PI / 2;
+        underlayMesh.renderOrder = 10;
+        underlayGroup.add(underlayMesh);
+        if (!ul.xf) ul.xf = { x: view.center.x, z: pz(view.center.yp), rot: 0, scale: 1 };
+        applyUnderlayXf();
+        ulLoadedKey = key;
+        ulPage.max = pageCount;
+        setUlStatus(`${ul.source.name} · page ${ul.source.page}/${pageCount}. Use Align to fit it to the model.`);
+        updateUnderlayVisibility();
+      } catch (err) {
+        if (token !== ulToken) return;
+        console.error(err);
+        setUlStatus(`Could not load blueprint: ${err.message}`, true);
+      }
+    }
+
+    async function loadUnderlayForApt(aptId) {
+      unloadUnderlay();
+      const saved = await idbGet(aptId);
+      if (aptId !== currentAptId) return;
+      ul = saved || defaultUnderlay(aptId);
+      syncUlControls();
+      if (!ul) { setUlStatus('No blueprint set for this apartment. Choose a PDF or image.'); return; }
+      setUlStatus(`${ul.source.name} · page ${ul.source.page} — shown in Top-Down view.`);
+      ensureUnderlay();
+    }
+
+    ulShow.addEventListener('change', () => ensureUnderlay());
+    ulOpacity.addEventListener('input', () => { applyUnderlayMaterial(); if (ul) { ul.opacity = parseFloat(ulOpacity.value); saveUl(); } });
+    ulOnTop.addEventListener('change', () => { applyUnderlayMaterial(); if (ul) { ul.onTop = ulOnTop.checked; saveUl(); } });
+    ulPage.addEventListener('change', () => {
+      if (!ul) return;
+      ul.source.page = Math.max(1, parseInt(ulPage.value, 10) || 1);
+      saveUl();
+      if (camMode !== 'topdown') setCamMode('topdown'); else ensureUnderlay(true);
+    });
+    ulFile.addEventListener('change', () => {
+      const file = ulFile.files[0];
+      ulFile.value = '';
+      if (!file) return;
+      ul = { source: { kind: 'blob', blob: file, name: file.name, page: 1 }, xf: null,
+             opacity: parseFloat(ulOpacity.value), onTop: ulOnTop.checked };
+      syncUlControls();
+      saveUl();
+      ulShow.checked = true;
+      if (camMode !== 'topdown') setCamMode('topdown'); else ensureUnderlay(true);
+    });
+    document.getElementById('btn-ul-reset').addEventListener('click', async () => {
+      await idbDel(currentAptId);
+      cancelClickTools();
+      loadUnderlayForApt(currentAptId);
+    });
+
+    // ---- Two-point alignment -------------------------------------------------
+    const ALIGN_STEPS = [
+      'Align 1/4 · Click a sharp corner on the crimson BLUEPRINT lines',
+      'Align 2/4 · Click the SAME corner on the 3D model',
+      'Align 3/4 · Click a second BLUEPRINT point, far from the first',
+      'Align 4/4 · Click the SAME point on the 3D model'
+    ];
+    let alignPts = [];
+
+    btnAlign.addEventListener('click', () => {
+      if (clickTool === 'align') { cancelClickTools(); return; }
+      if (!underlayGroup.visible) {
+        setUlStatus('Switch to Top-Down with a blueprint loaded, then press Align.', true);
+        return;
+      }
+      cancelClickTools();
+      setClickTool('align');
+      showHint(ALIGN_STEPS[0]);
+    });
+
+    function onAlignClick(hit) {
+      alignPts.push(new THREE.Vector2(hit.x, hit.z));
+      const isBp = alignPts.length % 2 === 1;
+      const marker = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.12, 24), isBp ? matAlignBp : matAlignModel);
+      marker.rotation.x = -Math.PI / 2;
+      marker.position.set(hit.x, 0.1, hit.z);
+      marker.renderOrder = 20;
+      alignMarkers.add(marker);
+      if (alignPts.length < 4) { showHint(ALIGN_STEPS[alignPts.length]); return; }
+
+      const [b1, m1, b2, m2] = alignPts;
+      const db = b2.clone().sub(b1), dm = m2.clone().sub(m1);
+      const den = db.lengthSq();
+      if (den < 0.04 || dm.lengthSq() < 0.04) {
+        cancelClickTools();
+        setUlStatus('Align points were too close together — try again with points further apart.', true);
+        return;
+      }
+      // Treat (x, z) as complex numbers: model = a·blueprint + c
+      let ar = (dm.x * db.x + dm.y * db.y) / den;
+      let ai = (dm.y * db.x - dm.x * db.y) / den;
+      const k = Math.hypot(ar, ai);
+      let newRot = ul.xf.rot - Math.atan2(ai, ar);
+      // Sales plans are drawn axis-aligned: snap near-right-angle rotations to remove click jitter.
+      const quarter = Math.PI / 2;
+      const snapped = Math.round(newRot / quarter) * quarter;
+      if (Math.abs(newRot - snapped) < THREE.MathUtils.degToRad(2)) {
+        const theta = ul.xf.rot - snapped; // = arg(a) after snapping
+        ar = k * Math.cos(theta); ai = k * Math.sin(theta);
+        newRot = snapped;
+      }
+      const mul = (v) => new THREE.Vector2(ar * v.x - ai * v.y, ar * v.y + ai * v.x);
+      // Fit c through the midpoints so both pairs share the residual error.
+      const bMid = b1.clone().add(b2).multiplyScalar(0.5);
+      const mMid = m1.clone().add(m2).multiplyScalar(0.5);
+      const c = mMid.sub(mul(bMid));
+      const p = mul(new THREE.Vector2(ul.xf.x, ul.xf.z)).add(c);
+      ul.xf = { x: p.x, z: p.y, rot: newRot, scale: ul.xf.scale * k };
+      applyUnderlayXf();
+      saveUl();
+      cancelClickTools();
+      // atan2(ai, ar) is clockwise-positive on screen (x = east, z = south).
+      setUlStatus(`Aligned (×${k.toFixed(3)}, rotated ${THREE.MathUtils.radToDeg(Math.atan2(ai, ar)).toFixed(1)}° cw). Saved for ${currentAptId}.`);
+      console.info(`[underlay] ${currentAptId} xf =`, JSON.stringify(ul.xf));
+    }
+
+    // =========================================================================
+    // 12. ANIMATION LOOP, COMPASS HUD & LABEL PROJECTION
     // =========================================================================
     const clock = new THREE.Clock();
     const compassDial = document.getElementById('compass-dial');
     const tmpVec = new THREE.Vector3();
+    const tmpDir = new THREE.Vector3();
 
     function projectToScreen(vec3) {
-      tmpVec.copy(vec3).project(camera);
+      tmpVec.copy(vec3).project(activeCam);
       return {
         x: (tmpVec.x * 0.5 + 0.5) * window.innerWidth,
         y: (-tmpVec.y * 0.5 + 0.5) * window.innerHeight,
@@ -1708,9 +2138,13 @@
         controls.update();
       }
 
-      const dir = new THREE.Vector3();
-      camera.getWorldDirection(dir);
-      compassDial.style.transform = `rotate(${-Math.atan2(dir.x, -dir.z)}rad)`;
+      // Compass: heading is clockwise from plan-up; the dial points at TRUE north.
+      let heading = 0;
+      if (camMode !== 'topdown') {
+        activeCam.getWorldDirection(tmpDir);
+        heading = Math.atan2(tmpDir.x, -tmpDir.z);
+      }
+      compassDial.style.transform = `rotate(${THREE.MathUtils.degToRad(xf.northDeg) - heading}rad)`;
 
       if (showLabels) {
         for (const item of labelElements) {
@@ -1732,12 +2166,13 @@
         measureBadgeEl.style.display = p.visible ? 'block' : 'none';
       }
 
-      renderer.render(scene, camera);
+      renderer.render(scene, activeCam);
     }
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
+      updateOrthoFrustum();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 

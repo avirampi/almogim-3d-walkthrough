@@ -1,151 +1,125 @@
-# Almogim Apartments — 3D Architectural Walkthrough (Project Handoff)
+# Almogim Apartments — 3D Architectural Walkthrough (Project Guide)
 
-This file provides full architectural context, codebase conventions, local run instructions, and prompting workflows so any IDE or AI coding agent (**Gemini Desktop / CLI, VS Code, Cursor, Claude Code**) can continue developing `almogim_3d_walkthrough.html` without losing context.
+Context, conventions and workflows for any IDE / AI coding agent (Claude Code, Cursor, Gemini…) continuing development of `index.html`. See `DEV_PLAN.md` for the review findings and roadmap.
 
 ---
 
-## 1. Recommended Local Folder Structure
-
-Save the HTML file and this guide in the same folder on your computer:
+## 1. Folder Structure
 
 ~~~text
-almogim-3d-walkthrough/
-├── almogim_3d_walkthrough.html   # Main self-contained 3D web app (T-T5G, T-T5I, T-T5C)
-├── GEMINI.md                     # This context & rules file (also usable as CLAUDE.md / .cursorrules)
-└── blueprints/                   # Optional: keep your source PDFs/PNGs here for reference
-    ├── T-T5G.pdf
-    ├── T-T5I.pdf
-    └── T-T5C.pdf
+project/
+├── index.html          # Self-contained 3D web app (T-T5G, T-T5I, T-T5C)
+├── CLAUDE.md           # This guide (copy to GEMINI.md / .cursor/rules if needed)
+├── DEV_PLAN.md         # Review findings + phased dev plan
+├── .claude/launch.json # Preview server config (python http.server :8765)
+└── blueprints/         # Sales-plan PDFs used by the Blueprint Overlay (git-ignored)
+    ├── T-T5C.pdf          # single-unit sheet, building D15 (plot 215)
+    ├── T-T3H.pdf          # single-unit sheet, building 10B (plot 214) — not modelled yet
+    ├── bldg-211-B2.pdf    # floor plans, building B2 (contains T-T5G, pages 1/5/7)
+    └── bldg-211-C3.pdf    # floor plans, building C3 (contains T-T5I, pages 2/5/6)
 ~~~
 
-> **Tip for other IDEs:**
-> - **Gemini CLI / Antigravity / Gemini Code Assist:** Automatically reads `GEMINI.md`.
-> - **Claude Code:** Copy or symlink `GEMINI.md` to `CLAUDE.md`.
-> - **Cursor:** Reference `@GEMINI.md` in chat or copy into `.cursor/rules/architecture.mdc`.
+The original sales PDFs (Hebrew file names) live one folder up, in `..`.
 
 ---
 
 ## 2. Running Locally
 
-Because the app uses ES Modules (`import * as THREE from 'three'`) via an `<script type="importmap">`, run it through a lightweight local server:
+ES modules + `fetch()` of the blueprint PDFs need an HTTP server (not `file://`):
 
-**Option A — Python (Built-in on macOS / Linux / Windows):**
 ~~~bash
-cd almogim-3d-walkthrough
-python3 -m http.server 8000
-# Open http://localhost:8000/almogim_3d_walkthrough.html
+python -m http.server 8765
+# open http://localhost:8765/
 ~~~
 
-**Option B — Node.js:**
-~~~bash
-npx serve .
-~~~
-
-**Option C — VS Code:**
-Install the **Live Server** extension, right-click `almogim_3d_walkthrough.html`, and select **Open with Live Server**.
-
-### Going 100% Offline (Optional)
-Download `three.module.js` and `OrbitControls.js` (`three@0.187.0`) into a `./vendor/` folder and update the `<script type="importmap">` in `almogim_3d_walkthrough.html`:
-
-~~~json
-{
-  "imports": {
-    "three": "./vendor/three.module.js",
-    "three/addons/": "./vendor/"
-  }
-}
-~~~
+CDN dependencies: three@0.187.0 (jsdelivr importmap), pdfjs-dist@4.10.38 (lazy-loaded only when a PDF overlay is shown), Tailwind CDN, Google Fonts. Vendoring these into `./vendor/` for offline use is still TODO (DEV_PLAN Phase 0).
 
 ---
 
 ## 3. Coordinate System & Architectural Standards
 
-All geometry in `almogim_3d_walkthrough.html` uses **real-world meters**:
+All geometry is in **real-world meters**.
 
-- **Plan-to-3D Mapping:**
-  - `+X` = **East** (right on blueprint)
-  - `+Y` (height) = **Up** (`H = 2.75 m` standard Israeli ceiling height)
-  - `yp` (plan North) maps to Three.js `-Z` via `const pz = (yp) => -yp;`
-  - Therefore: **North = `-Z`**, **South = `+Z`**, **East = `+X`**, **West = `-X`**.
-- **Standard Wall Thicknesses:**
-  - Exterior walls: `0.22 m`
-  - Interior partitions: `0.10 m`
-  - Mamad (reinforced safe room): `0.28 m` (rendered with `isMamad: true` and darker concrete top cap)
-- **Standard Opening Heights:**
-  - Balcony sliding doors: `height: 2.21 m`, `sill: 0.0 m`
-  - Entry door: `width: 1.00 m`, `height: 2.10 m`
-  - Interior doors: `width: 0.72–0.80 m`, `height: 2.10 m`
-  - Standard windows: `height: 1.15 m`, `sill: 1.05 m`
-  - Mamad blast window: `1.00 × 1.00 m`, `sill: 1.10 m`
-  - Mamad blast door: `0.80 × 2.05 m`, outward-swinging
+- `+X` = **East**, `+Y` = **Up** (`H = 2.75 m` ceiling), plan `yp` (North) → Three.js `-Z` via `pz(yp) = -yp`.
+  So **North = −Z, South = +Z, East = +X, West = −X** (assuming plan-up is true north; see `northDeg`).
+- Wall thicknesses: exterior `0.22`, interior `0.10`, Mamad `0.28` (`isMamad: true`).
+- Openings: balcony sliding door `h 2.21, sill 0`; entry door `1.00 × 2.10`; interior doors `0.72–0.80 × 2.10`;
+  windows `h 1.15, sill 1.05`; Mamad blast window `1.00 × 1.00, sill 1.10`; blast door `0.80 × 2.05`.
+
+### Per-apartment transform (`transform` in each `APARTMENTS` entry)
+
+~~~js
+transform: { mirrorX: true, axisW: 13.60, northDeg: 0 }
+~~~
+
+- `mirrorX` reflects the *authored* x coordinates (`x → axisW − x`) at build time. **Every builder must
+  pass x through `px()`** and Y-rotations / door swings through `ry()`; `addBed` swaps `'east'`/`'west'`.
+  Room label/camera coordinates are mapped automatically by `computeView()`.
+  Use it when a type was authored mirrored (T-T5C) or a building contains a mirrored copy of a type.
+- `northDeg` = true north, degrees clockwise from plan-up. Only affects the sun and the compass HUD.
 
 ---
 
-## 4. Codebase Map (`almogim_3d_walkthrough.html`)
-
-The app is intentionally kept in a **single HTML file** for instant preview and zero build steps:
+## 4. Codebase Map (`index.html`)
 
 | Section | Purpose |
 | :--- | :--- |
-| **1. Scene & Renderer** | `THREE.Scene`, `PerspectiveCamera`, `OrbitControls`, ACES Filmic tone mapping, soft shadows |
-| **2. Procedural Textures** | Canvas-generated porcelain tiles, bathroom ceramic, light oak planks, balcony wood decking (no external image URLs) |
-| **3. Lighting & Groups** | `HemisphereLight`, directional `sunLight` (2048px shadow map), scene groups (`archGroup`, `furnitureGroup`, `ceilingGroup`, `measureGroup`) |
-| **4. Builder Helpers** | Reusable parametric functions (see API below) |
-| **5. `APARTMENTS` Registry** | Declarative apartment definitions (`T-T5G`, `T-T5I`, `T-T5C`), each containing metadata, camera presets, room labels, and a `build()` function |
-| **6. Switcher Engine** | `loadApartment(aptId)` clears groups, rebuilds geometry/labels/teleport buttons, and resets lighting |
-| **7. Dynamic Sun** | True compass East → South → West solar arc (`06:00–20:00`) |
-| **8–11. UX Tools** | Dollhouse / Top-Down / First-Person WASD walk, live compass rose HUD, layer toggles, point-to-point Tape Measure |
+| **1. Scene & Renderer** | Scene, perspective camera, `OrbitControls`, tone mapping, shadows; `pz`, `xf`, `px`, `ry` |
+| **2. Procedural Textures** | Canvas-generated porcelain, bath tile, oak, decking |
+| **3. Lighting & Groups** | Hemisphere + sun light; `archGroup`, `furnitureGroup`, `ceilingGroup`, `measureGroup` |
+| **4. Builder Helpers** | `addFloorRect`, `addWall`, `addRailing`, `addLouverWall`, `addCeilingRect`, `addBox`, `addBed`, `addDesk`, `addToilet`, `addVanity`, `addPlanter` |
+| **5. `APARTMENTS` Registry** | Metadata, `transform`, `blueprint`, camera presets, rooms, `build()` |
+| **6. Loader** | `loadApartment()` applies the transform, rebuilds geometry/labels/teleport buttons, loads the overlay |
+| **7. Sun** | Simplified E→S→W arc in true-compass bearings (real solar position = Phase 2) |
+| **8. Cameras** | Dollhouse + Walk (perspective); **Top-Down = orthographic, north-up, rotation locked** |
+| **9. Layers / Sidebar** | Layer toggles, sidebar collapse |
+| **10. Click Tools** | Tape measure + blueprint align (clicks ignored if the pointer moved > 5 px) |
+| **11. Blueprint Overlay** | PDF/image → crimson "ink" texture under/over the model in Top-Down; 2-point alignment; IndexedDB persistence |
+| **12. Animation Loop** | Camera lerp, WASD walk, compass, label projection, render |
 
-### Core Builder Functions
-- `addFloorRect(x1, yp1, x2, yp2, material, y = 0.01)` — Adds a floor slab.
-- `addWall(x1, yp1, x2, yp2, thickness, { openings, isMamad, height })` — Builds walls with true cut-out openings (`window`, `sliding_door`, `blast_window`, `door`, `entry_door`, `blast_door`).
-- `addRailing(x1, yp1, x2, yp2, height = 1.05)` — Aluminum + glass balcony balustrade.
-- `addLouverWall(x1, yp1, x2, yp2)` — Slatted aluminum AC/laundry niche screen (`מסתור כביסה`).
-- `addCeilingRect(x1, yp1, x2, yp2)` — Toggleable roof/soffit slab.
-- Furniture helpers: `addBox(...)`, `addBed(cx, cyp, w, len, headDir)`, `addDesk(cx, cyp, w, d, rotY)`, `addToilet(x, yp, rotY)`, `addVanity(x, yp, w, d, rotY)`, `addPlanter(x, yp)`.
+### Blueprint Overlay
 
----
-
-## 5. Modeling Rules & Lessons Learned (Important for AI Agents)
-
-1. **Always anchor wet rooms to structural spines:** Never leave a Guest WC (`ש.אורחים`) floating. Connect it cleanly to the Living/Dining divider wall, Kitchen wall, and plumbing shaft.
-2. **Avoid double-door corridor airlocks:** When placing a Master Suite entry door across a corridor, verify there is no leftover partition behind it, and extend the bedroom oak flooring cleanly up to the threshold.
-3. **Always verify in Top-Down mode:** After any wall or door edit, compare the Top-Down view directly against the PDF blueprint before tuning furniture.
-4. **Keep the file self-contained:** Do not introduce external image textures or npm build tooling unless explicitly requested.
+- Each apartment has `blueprint: { url, page, xf? }`. The user can load any PDF/image instead; the source, page,
+  opacity and alignment are saved per apartment in IndexedDB (`almogim-walkthrough` / `underlays`). **Reset** clears them.
+- **Align (4 clicks):** blueprint point → same point on the model → second blueprint point → same model point.
+  Solves scale + rotation + translation (rotation snaps to 90° multiples within 2°). Repeat to refine.
+- After aligning, the console prints `[underlay] <apt> xf = {...}`. Paste that object into
+  `blueprint.xf` to make it the shipped default.
 
 ---
 
-## 6. Included Apartments Summary
+## 5. Modeling Rules & Lessons Learned
 
-| Model | Interior | Balcony | Floor(s) | Key Layout Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| **T-T5G** | `127.0 m²` | `25.7 m²` (South L-shape) | Floor 1 (Apt 5) | West bedroom spine (Master → Bed 2 → Bed 3 → Mamad), East Kitchen/Dining/Living (`10.54 m` spine), anchored Guest WC |
-| **T-T5I** | `126.4 m²` | `31.0 m²` (South 11.9 m) | Floor 1 (Apt 3) | South-facing Living + Kitchen, dual South windows in Master Bed, Mamad centered between Bed 2 & Bed 3, built-in hallway closet |
-| **T-T5C** | `128.3 m²` | `43.7 m²` (West 9.32 m) | Floors 2–4 | Huge West balcony, South entry/dining/kitchen, Master Suite with walk-in dressing area, East Mamad, corner Bed 3 |
+1. **Verify every wall/door edit in Top-Down against the Blueprint Overlay** before tuning furniture.
+2. **Check orientation from the sheet's key plan** (צפון = N, דרום = S, מזרח = E, מערב = W), not from memory.
+   T-T5C was originally modelled mirrored (balcony on the West); the real sun balcony faces **East**.
+3. The same apartment type appears in several buildings and may be mirrored or rotated there. Model the type once and
+   express each building's variant with `transform`.
+4. Anchor wet rooms to structural spines; avoid leftover partitions behind doors.
+5. Keep the app a single self-contained file (no build step). The only external assets allowed are the local `blueprints/` files.
 
 ---
 
-## 7. Ready-to-Use Continuation Prompts
+## 6. Included Apartments
 
-### Add a New Apartment Blueprint
+| Model | Interior | Balcony | Floor(s) | Orientation check | Key Layout Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **T-T5G** | 127.0 m² | 25.7 m² South L | Floor 1 (Apt 5) | ⚠ not yet verified (B2 p.1/5/7) | West bedroom spine, East kitchen/dining/living |
+| **T-T5I** | 126.4 m² | 31.0 m² South | Floor 1 (Apt 3), also floors 2–5 | ✅ matches building C3 | South living + kitchen, Mamad between Bed 2 & Bed 3 |
+| **T-T5C** | 128.3 m² | 43.7 m² **East** (9.38 m) | Floors 2–5 (Apts 5/8/11/14) | ✅ fixed via `mirrorX` | East sun balcony, SW kitchen, West Mamad, NW Bed 3 corner window |
+
+---
+
+## 7. Continuation Prompts
+
+### Add a New Apartment
 ~~~text
-Read GEMINI.md and almogim_3d_walkthrough.html.
-I am attaching a new apartment floor plan ([NAME]).
-Step 1: Extract all room dimensions, wall coordinates, Mamad position, and window/door openings into a verified table (do NOT edit the HTML yet).
-Step 2: Once I confirm the dimensions, add it as a new entry in the APARTMENTS object in almogim_3d_walkthrough.html and add a switcher tab button in the top-left HUD.
+Read CLAUDE.md and index.html. Add apartment [NAME] from blueprints/[FILE] page [N].
+Step 1: Extract room dimensions, wall coordinates, Mamad, openings, and the orientation from the key plan into a table (no edits yet).
+Step 2: After I confirm, add it to APARTMENTS (with transform + blueprint), add a switcher tab, and verify in Top-Down with the overlay.
 ~~~
 
-### Fine-Tune a Room or Furniture Layout
+### Fine-Tune a Room
 ~~~text
-Read GEMINI.md and almogim_3d_walkthrough.html.
-In apartment [T-T5G / T-T5I / T-T5C], update [ROOM NAME] to:
-- [e.g., replace the dining table with a 2.20m × 1.00m table]
-- [e.g., add a kitchen island of 1.80m × 0.80m and verify at least 1.00m clearance around it]
-Keep all existing coordinate conventions and single-file structure intact.
-~~~
-
-### Export 3D Model to GLB / Blender
-~~~text
-Read almogim_3d_walkthrough.html.
-Add an "Export .GLB" button to the sidebar using Three.js GLTFExporter (loaded via the existing importmap from three/addons/exporters/GLTFExporter.js) that exports the currently active apartment (archGroup + furnitureGroup) as a downloadable .glb file for Blender or SketchUp.
+Read CLAUDE.md and index.html. In [APT], update [ROOM] to [...]. Pass x through px() and keep the single-file structure.
 ~~~
