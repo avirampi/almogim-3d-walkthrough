@@ -41,6 +41,7 @@ describe('406-unit inventory, air-direction cross-check, explorer & compare logi
       if (u.target) expect(u.price).toBeGreaterThan(0);
 
       if (u.m) {
+        expect(u.fit, `${u.id} should be oriented to its building, not generic 'type'`).not.toBe('type');
         const res = resolveUnitKey(APARTMENTS, u.m);
         expect(res.apt, `${u.id} model ${u.m}`).toBeDefined();
         if (u.m.includes('@')) expect(res.key).toBe(u.m);

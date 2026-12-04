@@ -31,6 +31,7 @@ interface UnitDetailsPanelProps {
   takenSet: Set<string>;
   onSelectUnit: (unit: InventoryUnit) => void;
   onOpenUnit: (unit: InventoryUnit, mode: CameraMode) => void;
+  onOpenFloor: (buildingId: string, floor: number, focusUnitId?: string) => void;
   onClearSelection: () => void;
   onToggleFilterBuilding: (bid: string) => void;
   onToggleCompare: (unitId: string) => void;
@@ -78,6 +79,7 @@ export function UnitDetailsPanel({
   takenSet,
   onSelectUnit,
   onOpenUnit,
+  onOpenFloor,
   onClearSelection,
   onToggleFilterBuilding,
   onToggleCompare,
@@ -289,13 +291,22 @@ export function UnitDetailsPanel({
           <div className="mt-3 space-y-1.5">
             {u.m ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => onOpenUnit(u, 'dollhouse')}
-                  className="btn primary w-full"
-                >
-                  {t(lang, 'open3d')}
-                </button>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenUnit(u, 'dollhouse')}
+                    className="btn primary"
+                  >
+                    {t(lang, 'open3d')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenFloor(u.b, u.floor, u.id)}
+                    className="btn !bg-sky-500/20 !text-sky-200 !border-sky-400/40 hover:!bg-sky-500/30"
+                  >
+                    🏢 {t(lang, 'openFloor3d')}
+                  </button>
+                </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button type="button" onClick={() => onOpenUnit(u, 'topdown')} className="btn">
                     {t(lang, 'planSheet')}
@@ -306,8 +317,17 @@ export function UnitDetailsPanel({
                 </div>
               </>
             ) : (
-              <div className="text-[11px] text-slate-400 leading-snug">
-                No 3D model for {u.type} yet: the developer has not published a plan sheet for this penthouse.
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenFloor(u.b, u.floor, u.id)}
+                  className="btn w-full !bg-sky-500/20 !text-sky-200 !border-sky-400/40 hover:!bg-sky-500/30"
+                >
+                  🏢 {t(lang, 'openFloor3d')}
+                </button>
+                <div className="text-[11px] text-slate-400 leading-snug">
+                  No 3D model for {u.type} yet: the developer has not published a plan sheet for this penthouse.
+                </div>
               </div>
             )}
 
@@ -417,6 +437,21 @@ export function UnitDetailsPanel({
           </div>
 
           <div className="flex gap-1.5 mt-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                onOpenFloor(
+                  b.id,
+                  selectedFloor != null && (unitsOn[`${b.id}|${selectedFloor}`]?.length ?? 0) > 0
+                    ? selectedFloor
+                    : Math.min(b.maxFloor, Math.max(b.minFloor, 2)),
+                  u?.id,
+                )
+              }
+              className="btn flex-1 !py-1.5 !bg-sky-500/20 !text-sky-200 !border-sky-400/40"
+            >
+              🏢 {t(lang, 'openFloor3d')}
+            </button>
             <button
               type="button"
               onClick={() => onToggleFilterBuilding(b.id)}

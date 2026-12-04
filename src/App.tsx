@@ -8,6 +8,7 @@ import { ModeHint } from './components/ModeHint';
 import { NeighborhoodModal } from './components/NeighborhoodModal';
 import { SiteExplorer } from './components/SiteExplorer';
 import { UnitDetailsPanel } from './components/UnitDetailsPanel';
+import { WalkZoomControls } from './components/WalkZoomControls';
 import { WishlistDrawer } from './components/WishlistDrawer';
 import { APARTMENTS } from './data/apartments';
 import { FILTER_DEFAULT, toggleCompareId } from './domain/explorer';
@@ -36,6 +37,7 @@ import {
 } from './domain/winnerState';
 import {
   BLD_BY_ID,
+  DEFAULT_FPS_FOV,
   SORTED_BUILDINGS,
   UNIT_BY_ID,
   UNITS,
@@ -92,6 +94,8 @@ const INITIAL_SNAPSHOT: EngineSnapshot = {
   appMode: 'site',
   camMode: 'dollhouse',
   currentAptKey: 'T-T5G',
+  floorInfo: null,
+  fpsFov: DEFAULT_FPS_FOV,
   clickTool: null,
   hint: null,
   measureReadout: '—',
@@ -280,6 +284,17 @@ export default function App() {
     engineRef.current?.openApartment(u.m, mode, u);
   }, []);
 
+  const openFloorIn3D = useCallback(
+    (buildingId: string, floor: number, focusUnitId?: string, mode: CameraMode = 'dollhouse') => {
+      setMobileSheetOpen(false);
+      setSelectedBuilding(buildingId);
+      setSelectedFloor(floor);
+      history.replaceState(null, '', `#floor/${buildingId}/${floor}`);
+      engineRef.current?.openFloor(buildingId, floor, mode, focusUnitId ?? null);
+    },
+    [],
+  );
+
   const backToSite = useCallback(() => {
     const u = openedUnit;
     const nextUnit = u ?? selUnitRef.current;
@@ -306,6 +321,10 @@ export default function App() {
       onSitePickBuilding: (bid, floor) => {
         selectBuilding(bid, floor);
       },
+      onFloorPickUnit: (unitId) => {
+        const u = UNIT_BY_ID[unitId];
+        if (u?.m) openUnitIn3D(u, 'dollhouse');
+      },
     });
     engine.setCompassElement(compassDialRef.current);
     engineRef.current = engine;
@@ -320,8 +339,15 @@ export default function App() {
       sunTimes,
     };
 
-    const [hashUnit, hashMode] = decodeURIComponent(window.location.hash.slice(1)).split('/');
-    if (!hashUnit || hashUnit === 'site') {
+    const [hashUnit, hashMode, hashThird] = decodeURIComponent(window.location.hash.slice(1)).split('/');
+    if (hashUnit === 'floor' && hashMode && hashThird !== undefined && BLD_BY_ID[hashMode]) {
+      const fl = parseInt(hashThird, 10);
+      if (!Number.isNaN(fl)) {
+        engine.openFloor(hashMode, fl, 'dollhouse', null);
+      } else {
+        engine.enterSite(filtersRef.current, null, null, null);
+      }
+    } else if (!hashUnit || hashUnit === 'site') {
       const initialUnit = hashMode ? (UNIT_BY_ID[hashMode] ?? null) : null;
       if (initialUnit) {
         setSelectedUnit(initialUnit);
@@ -347,7 +373,7 @@ export default function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, [selectUnit, selectBuilding]);
+  }, [selectUnit, selectBuilding, openUnitIn3D]);
 
   useEffect(() => {
     engineRef.current?.setRightPanelOpen(Boolean(selectedUnit || selectedBuilding));
@@ -375,9 +401,12 @@ export default function App() {
   }, [snapshot.appMode, compareOpen, wishlistOpen, surroundingsOpen, selectedUnit, clearSelection, openUnitIn3D]);
 
   const activeRooms = useMemo(() => {
+    if (snapshot.appMode === 'floor' && snapshot.floorInfo) {
+      return engineRef.current?.getView()?.rooms ?? [];
+    }
     const { apt } = resolveUnitKey(APARTMENTS, snapshot.currentAptKey);
     return engineRef.current?.getView()?.rooms ?? apt?.rooms ?? [];
-  }, [snapshot.currentAptKey]);
+  }, [snapshot.appMode, snapshot.currentAptKey, snapshot.floorInfo]);
 
   const comparedUnits = useMemo(
     () => compareIds.map((id) => UNIT_BY_ID[id]).filter((u): u is InventoryUnit => Boolean(u)),
@@ -469,6 +498,7 @@ export default function App() {
             takenSet={takenSet}
             onSelectUnit={(u) => selectUnit(u)}
             onOpenUnit={(u, mode) => openUnitIn3D(u, mode)}
+            onOpenFloor={(bid, fl, focusId) => openFloorIn3D(bid, fl, focusId)}
             onClearSelection={clearSelection}
             onToggleFilterBuilding={(bid) =>
               updateFilters({ ...filters, b: filters.b === bid ? '' : bid })
@@ -491,7 +521,9 @@ export default function App() {
       {!isSiteMode && (
         <>
           <ApartmentHeader
+            appMode={snapshot.appMode}
             currentAptKey={snapshot.currentAptKey}
+            floorInfo={snapshot.floorInfo}
             openedUnit={openedUnit}
             compareCount={compareIds.length}
             onBackToSite={backToSite}
@@ -504,6 +536,11 @@ export default function App() {
               const nextKey = `${snapshot.currentAptKey.split('@')[0]}@${varId}`;
               history.replaceState(null, '', `#${nextKey}`);
               engineRef.current?.loadApartment(nextKey);
+            }}
+            onOpenFloor={(bid, fl, focusId) => openFloorIn3D(bid, fl, focusId)}
+            onPickFloorUnit={(uid) => {
+              const u = UNIT_BY_ID[uid];
+              if (u?.m) openUnitIn3D(u, 'dollhouse');
             }}
             onOpenCompare={() => setCompareOpen(true)}
           />
@@ -529,6 +566,16 @@ export default function App() {
             onResetUnderlay={() => void engineRef.current?.resetUnderlay()}
           />
         </>
+      )}
+
+      {/* Walk Mode Zoom In/Out Controls (wide 70° default, 38°..92°) */}
+      {!isSiteMode && snapshot.camMode === 'fps' && (
+        <WalkZoomControls
+          fov={snapshot.fpsFov}
+          onZoomIn={() => engineRef.current?.adjustFpsZoom(-6)}
+          onZoomOut={() => engineRef.current?.adjustFpsZoom(6)}
+          onReset={() => engineRef.current?.setFpsFov(DEFAULT_FPS_FOV)}
+        />
       )}
 
       {/* Mobile Virtual Joystick (Walk mode on small/touch screens, hidden when sidebar drawer is open) */}

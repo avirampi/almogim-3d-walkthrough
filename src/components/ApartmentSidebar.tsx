@@ -123,10 +123,10 @@ export function ApartmentSidebar({
             </div>
           </div>
 
-          {/* Quick Room Teleport */}
+          {/* Quick Room / Apartment Teleport */}
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              Quick Room Teleport
+              {snapshot.appMode === 'floor' ? 'Jump to Apartment' : 'Quick Room Teleport'}
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {quickRooms.map((r) => (
@@ -214,7 +214,8 @@ export function ApartmentSidebar({
             </div>
           </div>
 
-          {/* Blueprint Overlay */}
+          {/* Blueprint Overlay (single apartment mode) */}
+          {snapshot.appMode === 'apt' && (
           <div className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -306,6 +307,7 @@ export function ApartmentSidebar({
               </button>
             </div>
           </div>
+          )}
         </div>
       </aside>
     </>

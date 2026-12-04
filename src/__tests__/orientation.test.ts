@@ -38,11 +38,15 @@ describe('Coordinate frame & orientation consistency', () => {
     expect(Math.hypot(ex, ez - 1)).toBeLessThan(1e-9);
   });
 
-  it('resolves mirrored and derived types accurately (T-T5C, T-T5A, T-T5E, T-P6.5F)', () => {
-    expect(computeBalconyBearing(APARTMENTS, 'T-T5C')).toBe(90); // East
+  it('resolves mirrored and derived types accurately (T-T5C, T-T5A, T-T5E, T-P6C, T-P6.5F)', () => {
+    expect(computeBalconyBearing(APARTMENTS, 'T-T5C@D15-2-5')).toBe(90); // East
+    expect(computeBalconyBearing(APARTMENTS, 'T-T5C@D13-2-4')).toBe(270); // West (mirrored in D13)
     expect(computeBalconyBearing(APARTMENTS, 'T-T5A@A1-2-4')).toBe(0); // North
     expect(computeBalconyBearing(APARTMENTS, 'T-T5E@A1-2-4')).toBe(180); // South
-    expect(computeBalconyBearing(APARTMENTS, 'T-P6.5F')).toBe(0); // page-left North
+    expect(computeBalconyBearing(APARTMENTS, 'T-P6A@A1-17')).toBe(270); // West
+    expect(computeBalconyBearing(APARTMENTS, 'T-P6C@A1-17')).toBe(270); // West (N↔S mirror of T-P6A)
+    expect(computeBalconyBearing(APARTMENTS, 'T-P6.5F@3C-6')).toBe(270); // West (C3/C14)
+    expect(computeBalconyBearing(APARTMENTS, 'T-P6.5F@11C-5')).toBe(0); // North (C11 rotated 90°)
     expect(resolveUnitKey(APARTMENTS, 'T-T3H@5B-2-4').key).toBe('T-T3H@5B-2-4');
   });
 

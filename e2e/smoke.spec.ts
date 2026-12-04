@@ -71,13 +71,25 @@ test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surrounding
   const sidebar = page.getByLabel('Apartment controls');
   await expect(sidebar.getByText('Direct sun ·')).toBeVisible({ timeout: 5000 });
 
-  // 6. Switch camera modes: Top-Down -> Walk -> Dollhouse -> Back to Site
+  // 6. Switch camera modes: Top-Down -> Walk (verify wider 70° FOV + Zoom In/Out) -> Entire Floor 3D -> Back to Site
   await sidebar.getByRole('button', { name: 'Top-Down' }).click();
   await expect(page.getByText(/Top-Down plan view/i)).toBeVisible();
   await sidebar.getByRole('button', { name: 'Walk' }).click();
   await expect(page.getByText(/Walk Mode:/i)).toBeVisible();
-  await sidebar.getByRole('button', { name: 'Dollhouse' }).click();
 
+  const walkZoom = page.getByRole('group', { name: 'Walk mode zoom controls' });
+  await expect(walkZoom.getByText('70°')).toBeVisible();
+  await walkZoom.getByRole('button', { name: 'Zoom out' }).click();
+  await expect(walkZoom.getByText('76°')).toBeVisible();
+  await walkZoom.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(walkZoom.getByText('70°')).toBeVisible();
+
+  // Toggle Entire Floor 3D right from Apartment Header
+  await page.getByRole('button', { name: /Entire Floor/ }).click();
+  await expect(page.getByText(/Entire Floor \(\d+ apts\):/)).toBeVisible();
+  await expect(page.getByLabel('Select building floor')).toBeVisible();
+
+  await sidebar.getByRole('button', { name: 'Dollhouse' }).click();
   await page.getByRole('button', { name: /← Site/ }).click();
   await expect(explorer.getByText('Shmurat Almogim · Haifa')).toBeVisible();
 

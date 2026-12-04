@@ -57,18 +57,28 @@ test('Mobile (390×844): unobstructed 3D site, Winner tools, Hebrew RTL, bottom 
   await details.getByRole('button', { name: 'Open 3D apartment' }).click();
   await expect(page.getByRole('button', { name: /← Site/ })).toBeVisible();
 
-  // Switch to Walk mode via bottom quick dock -> virtual touch joystick appears!
+  // Switch to Walk mode via bottom quick dock -> virtual touch joystick & zoom controls appear!
   await page.getByRole('button', { name: 'Walk' }).first().click();
   await expect(page.getByRole('application', { name: 'Walk mode movement joystick' })).toBeVisible();
+  const walkZoom = page.getByRole('group', { name: 'Walk mode zoom controls' });
+  await expect(walkZoom.getByText('70°')).toBeVisible();
+  await walkZoom.getByRole('button', { name: 'Zoom out' }).click();
+  await expect(walkZoom.getByText('76°')).toBeVisible();
 
-  // Switch to Top-Down via bottom quick dock -> joystick disappears
+  // Switch to Top-Down via bottom quick dock -> joystick & zoom controls disappear
   await page.getByRole('button', { name: 'Top-Down' }).first().click();
   await expect(page.getByRole('application', { name: 'Walk mode movement joystick' })).toBeHidden();
+  await expect(walkZoom).toBeHidden();
 
-  // Open mobile sidebar drawer and verify Direct sun hours
+  // Open mobile sidebar drawer and verify Direct sun hours in single-apartment mode
   await page.getByLabel('Toggle controls sidebar').click();
   const sidebar = page.getByLabel('Apartment controls');
   await expect(sidebar.getByText('Direct sun ·')).toBeVisible({ timeout: 5000 });
+  await page.getByLabel('Toggle controls sidebar').click();
+
+  // Open Entire Floor 3D right from mobile Apartment Header and verify all apartments on the floor
+  await page.getByRole('button', { name: /Entire Floor/ }).click();
+  await expect(page.getByText(/Entire Floor \(\d+ apts\):/)).toBeVisible();
 
   expect(errors).toEqual([]);
 });

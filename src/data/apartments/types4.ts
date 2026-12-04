@@ -185,10 +185,18 @@ export const APARTMENTS_4: Record<string, ApartmentDef> = {
     transform: { mirrorX: false, axisW: 10.0, northDeg: 0 },
     balconyDir: 270,
     variants: [
-      { id: '10B-0', label: '10B · ground floor', file: '637-ALL_M214_מכר-BS-2-F01-637-214-10B-F00-T-T4K-50.pdf', transform: {} },
-      { id: '9B-0',  label: '9B · ground floor',  file: '637-ALL_M214_מכר-BS-2-F01-637-214-9B-F00-T-T4K-50.pdf',  transform: { northDeg: 90 } },
-      { id: '12B-0', label: '12B · ground floor', file: '637-ALL_M214_מכר-BS-2-F01-637-214-12B-F00-T-T4K-50.pdf', transform: { mirrorX: true, northDeg: 180 } },
-      { id: 'G4K-9B', label: 'T-G4K · 9B lower ground (garden 184.6 m²)', file: '637-ALL_M214_מכר-BS-2-F01-637-214-9B-F0T-T-G4K-50.pdf', transform: { northDeg: 90 } }
+      { id: '2B-0',    label: '2B · ground floor',                         file: '637-ALL_M211_מכר-BS-2-F01-637-211-2B-F0-K-50-1.pdf',     transform: {} },
+      { id: '9B-0',    label: '9B · ground floor',                         file: '637-ALL_M214_מכר-BS-2-F01-637-214-9B-F00-T-T4K-50.pdf',  transform: { northDeg: 90 } },
+      { id: '10B-0',   label: '10B · ground floor',                        file: '637-ALL_M214_מכר-BS-2-F01-637-214-10B-F00-T-T4K-50.pdf', transform: {} },
+      { id: '12B-0',   label: '12B · ground floor',                        file: '637-ALL_M214_מכר-BS-2-F01-637-214-12B-F00-T-T4K-50.pdf', transform: { mirrorX: true, northDeg: 180 } },
+      { id: 'G4K-2B',  label: 'T-G4K · 2B lower ground (garden)',          file: '637-ALL_M211_מכר-BS-2-F01-637-211-2B-F00-k-50.pdf',      transform: {} },
+      { id: 'G4K-4B',  label: 'T-G4K · 4B ground (garden)',                file: 'Shmurat-Almogim-Haifa-T-G4K-Apartment.pdf',              transform: { northDeg: 90 } },
+      { id: 'G4K-5B',  label: 'T-G4K · 5B ground (garden)',                file: 'Shmurat-Almogim-Haifa-T-G4K-Apartment.pdf',              transform: { northDeg: 180 } },
+      { id: 'G4K-6B',  label: 'T-G4K · 6B ground (garden)',                file: '637-ALL_M211_מכר-BS-2-F01-637-211-6B-F0-K-50.pdf',       transform: { mirrorX: true, northDeg: 90 } },
+      { id: 'G4K-8B',  label: 'T-G4K · 8B ground (garden)',                file: 'Shmurat-Almogim-Haifa-T-G4K-Apartment.pdf',              transform: { mirrorX: true } },
+      { id: 'G4K-9B',  label: 'T-G4K · 9B lower ground (garden 184.6 m²)', file: '637-ALL_M214_מכר-BS-2-F01-637-214-9B-F0T-T-G4K-50.pdf',  transform: { northDeg: 90 } },
+      { id: 'G4K-10B', label: 'T-G4K · 10B lower ground (garden)',         file: 'Shmurat-Almogim-Haifa-T-G4K-Apartment.pdf',              transform: {} },
+      { id: 'G4K-12B', label: 'T-G4K · 12B lower ground (garden)',         file: 'Shmurat-Almogim-Haifa-T-G4K-Apartment.pdf',              transform: { mirrorX: true, northDeg: 180 } }
     ],
     center: { x: 4.6, yp: 6.0 },
     dollhouseCam: [14.0, 20.0, 6.0],

@@ -68,9 +68,23 @@ export interface MappedView {
   rooms: RoomMeta[];
 }
 
-export type AppMode = 'site' | 'apt';
+export type AppMode = 'site' | 'apt' | 'floor';
 export type CameraMode = 'dollhouse' | 'topdown' | 'fps';
 export type ClickTool = 'measure' | 'align' | null;
+
+export interface FloorUnitSummary {
+  id: string;
+  apt: number;
+  rooms: number;
+  type: string;
+  hasModel: boolean;
+}
+
+export interface FloorViewInfo {
+  buildingId: string;
+  floor: number;
+  units: FloorUnitSummary[];
+}
 
 export interface SunSpotReport {
   name: string;
@@ -100,6 +114,8 @@ export interface EngineSnapshot {
   appMode: AppMode;
   camMode: CameraMode;
   currentAptKey: string;
+  floorInfo: FloorViewInfo | null;
+  fpsFov: number;
   clickTool: ClickTool;
   hint: string | null;
   measureReadout: string;

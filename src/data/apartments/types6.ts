@@ -8,10 +8,12 @@ export const APARTMENTS_6: Record<string, ApartmentDef> = {
     balconyDir: 270,
     blueprint: { url: 'blueprints/site/637-ALL_M211_מכר-637-211-A1-T-T6D-2-4-50.pdf', page: 1 },
     variants: [
-      { id: 'A1-2-4', label: 'A1 · floors 2–4', file: '637-ALL_M211_מכר-637-211-A1-T-T6D-2-4-50.pdf', transform: {} },
-      { id: 'A1-5-7', label: 'A1 · floors 5–7', file: '637-ALL_M211_מכר-637-211-A1-T-T6D-5-7-50.pdf', transform: {} },
-      { id: 'A7-2-4', label: 'A7 · floors 2–4', file: '637-ALL_M214_מכר-637-214-A7-T-T6D-2-4-50.pdf', transform: {} },
-      { id: 'A7-5-7', label: 'A7 · floors 5–7', file: '637-ALL_M214_מכר-637-214-A7-T-T6D-5-7-50.pdf', transform: {} }
+      { id: 'A1-1',   label: 'A1 · floor 1',    file: '637-ALL_M211_מכר-BS-2-F01-637-211-A1-F1-D-50.pdf',     transform: {} },
+      { id: 'A1-2-4', label: 'A1 · floors 2–4', file: '637-ALL_M211_מכר-637-211-A1-T-T6D-2-4-50.pdf',         transform: {} },
+      { id: 'A1-5-7', label: 'A1 · floors 5–7', file: '637-ALL_M211_מכר-637-211-A1-T-T6D-5-7-50.pdf',         transform: {} },
+      { id: 'A7-1',   label: 'A7 · floor 1',    file: '637-ALL_M214_מכר-BS-2-F01-637-214-A7-F1-T-T6D-50.pdf', transform: {} },
+      { id: 'A7-2-4', label: 'A7 · floors 2–4', file: '637-ALL_M214_מכר-637-214-A7-T-T6D-2-4-50.pdf',         transform: {} },
+      { id: 'A7-5-7', label: 'A7 · floors 5–7', file: '637-ALL_M214_מכר-637-214-A7-T-T6D-5-7-50.pdf',         transform: {} }
     ],
     center: { x: 6.2, yp: 9.9 },
     dollhouseCam: [19.0, 21.0, 3.0],
@@ -225,6 +227,10 @@ export const APARTMENTS_6: Record<string, ApartmentDef> = {
     transform: { mirrorX: false, axisW: 30.40, northDeg: 0 },
     balconyDir: 270,
     blueprint: { url: 'blueprints/site/Shmurat-Almogim-Haifa-T-P6A-Apartment.pdf', page: 1 },
+    variants: [
+      { id: 'A1-17', label: 'A1 · floor 17', file: 'Shmurat-Almogim-Haifa-T-P6A-Apartment.pdf', transform: {} },
+      { id: 'A7-16', label: 'A7 · floor 16', file: 'Shmurat-Almogim-Haifa-T-P6A-Apartment.pdf', transform: {} }
+    ],
     center: { x: 15.2, yp: 7.6 },
     dollhouseCam: [24.0, 26.0, 8.0],
     topdownY: 36,
@@ -427,6 +433,16 @@ export const APARTMENTS_6: Record<string, ApartmentDef> = {
     transform: { mirrorX: false, axisW: 16.80, northDeg: 0 },
     balconyDir: 270,
     blueprint: { url: 'blueprints/site/Shmurat-Almogim-Haifa-T-P6D-Apartment.pdf', page: 1 },
+    variants: [
+      { id: '2B-6',  label: '2B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P6D-Apartment.pdf', transform: {} },
+      { id: '4B-6',  label: '4B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P6D-Apartment.pdf', transform: { northDeg: 90 } },
+      { id: '5B-6',  label: '5B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P6D-Apartment.pdf', transform: { northDeg: 180 } },
+      { id: '6B-6',  label: '6B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P6D-Apartment.pdf', transform: { mirrorX: true, northDeg: 90 } },
+      { id: '8B-6',  label: '8B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P6D-Apartment.pdf', transform: { mirrorX: true } },
+      { id: '9B-6',  label: '9B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P6D-Apartment.pdf', transform: { northDeg: 90 } },
+      { id: '10B-6', label: '10B · floor 6', file: 'Shmurat-Almogim-Haifa-T-P6D-Apartment.pdf', transform: {} },
+      { id: '12B-6', label: '12B · floor 6', file: 'Shmurat-Almogim-Haifa-T-P6D-Apartment.pdf', transform: { mirrorX: true, northDeg: 180 } }
+    ],
     center: { x: 8.4, yp: 8.6 },
     dollhouseCam: [17.0, 20.0, 4.0],
     topdownY: 26,
@@ -611,9 +627,14 @@ export const APARTMENTS_6: Record<string, ApartmentDef> = {
   'T-P6.5F': {
     title: 'Penthouse T-P6.5F · 6.5 Rooms',
     subtitle: '≈153 m² terrace (N + W) + pool · approx. (marketing sheet)',
-    transform: { mirrorX: false, axisW: 23.45, northDeg: 270 },
+    transform: { mirrorX: false, axisW: 23.45, northDeg: 0 },
     balconyDir: 270,
     blueprint: { url: 'blueprints/site/Shmurat-Almogim-Haifa-T-P6.5F-Apartment.pdf', page: 1 },
+    variants: [
+      { id: '3C-6',  label: '3C · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P6.5F-Apartment.pdf', transform: { northDeg: 0 } },
+      { id: 'C14-6', label: 'C14 · floor 6', file: 'Shmurat-Almogim-Haifa-T-P6.5F-Apartment.pdf', transform: { northDeg: 0 } },
+      { id: '11C-5', label: '11C · floor 5', file: 'Shmurat-Almogim-Haifa-T-P6.5F-Apartment.pdf', transform: { northDeg: 270 } }
+    ],
     center: { x: 11.7, yp: 8.2 },
     dollhouseCam: [22.0, 24.0, 6.0],
     topdownY: 30,
@@ -819,6 +840,16 @@ export const APARTMENTS_6: Record<string, ApartmentDef> = {
     transform: { mirrorX: false, axisW: 24.43, northDeg: 0 },
     balconyDir: 270,
     blueprint: { url: 'blueprints/site/Shmurat-Almogim-Haifa-T-P5E-Apartment.pdf', page: 1 },
+    variants: [
+      { id: '2B-6',  label: '2B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P5E-Apartment.pdf', transform: {} },
+      { id: '4B-6',  label: '4B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P5E-Apartment.pdf', transform: { northDeg: 90 } },
+      { id: '5B-6',  label: '5B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P5E-Apartment.pdf', transform: { northDeg: 180 } },
+      { id: '6B-6',  label: '6B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P5E-Apartment.pdf', transform: { mirrorX: true, northDeg: 90 } },
+      { id: '8B-6',  label: '8B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P5E-Apartment.pdf', transform: { mirrorX: true } },
+      { id: '9B-6',  label: '9B · floor 6',  file: 'Shmurat-Almogim-Haifa-T-P5E-Apartment.pdf', transform: { northDeg: 90 } },
+      { id: '10B-6', label: '10B · floor 6', file: 'Shmurat-Almogim-Haifa-T-P5E-Apartment.pdf', transform: {} },
+      { id: '12B-6', label: '12B · floor 6', file: 'Shmurat-Almogim-Haifa-T-P5E-Apartment.pdf', transform: { mirrorX: true, northDeg: 180 } }
+    ],
     center: { x: 12.2, yp: 7.4 },
     dollhouseCam: [20.0, 24.0, 6.0],
     topdownY: 30,

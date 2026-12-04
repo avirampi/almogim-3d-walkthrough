@@ -103,14 +103,17 @@ for m in re.finditer(r"\n  '(T-[^']+)': \{", apt_sources):
         vs.append(dict(id=vid, label=label, b=canon(bm.group(1)) if bm else None,
                        g=label.startswith('T-'), floors=label_floors(label)))
     models[m.group(1)] = vs
-# T-T5E is defined after the object as a copy of T-T5A with its own variants
-t5e = re.search(r"APARTMENTS\['T-T5E'\] = \{.*?variants: \[(.*?)\]\s*\};", apt_sources, re.S)
-models['T-T5E'] = [dict(id=v, label=l, b=canon(re.search(r'([A-D]\d+)', l).group(1)), g=False,
-                        floors=label_floors(l))
-                   for v, l in re.findall(r"id: '([^']+)',\s*label: '([^']+)'", t5e.group(1))]
+# Derived models defined after the object in index.ts (T-T5E = N↔S flip of T-T5A, T-P6C = N↔S flip of T-P6A)
+for derived_key in ('T-T5E', 'T-P6C'):
+    dm = re.search(rf"APARTMENTS\['{re.escape(derived_key)}'\] = \{{.*?variants: \[(.*?)\]\s*\}};", apt_sources, re.S)
+    if dm:
+        models[derived_key] = [
+            dict(id=v, label=l, b=canon(re.search(r'([A-D]\d+)', l).group(1)), g=False, floors=label_floors(l))
+            for v, l in re.findall(r"id: '([^']+)',\s*label: '([^']+)'", dm.group(1))
+        ]
 
 G_TO_T = {'T-G5I': 'T-T5I', 'T-G5.5J': 'T-T5.5J', 'T-G5.5F': 'T-T5.5F', 'T-G4K': 'T-T4K', 'T-G3H': 'T-T3H',
-          'T-G4C': 'T-T4C', 'T-G5.5A': 'T-T5.5A', 'T-G3B': 'T-T3B-D', 'T-P3B': 'T-T3B'}
+          'T-G4C': 'T-T4C', 'T-G5.5A': 'T-T5.5A', 'T-G3B': 'T-T3B-D', 'T-P3B': 'T-T3B', 'T-P6F': 'T-P6.5F'}
 
 # Types modelled from one building's sheet and not (yet) given `variants`
 AUTHORED_IN = {'T-T5I': 'C3', 'T-T5C': 'D15'}
@@ -143,6 +146,7 @@ AIR_NOTES = {
     ('B5', 'T-T5.5F'): 'The air table lists N + W, but the 5B sales sheet (key plan) shows this unit in the NE corner '
                        'with its balcony on the East, i.e. N + E. The 3D model follows the sheet.',
     ('B5', 'T-G5.5F'): 'The air table lists N + W; the 5B sheets put the T5.5F stack in the NE corner (N + E).',
+    ('B5', 'T-P5E'):   'The air table lists N + W, but B5 is rotated 180° from B2 so the main terrace faces East (same as T-T5.5F below).',
 }
 for u in units:
     u['note'] = AIR_NOTES.get((u['b'], u['type']))

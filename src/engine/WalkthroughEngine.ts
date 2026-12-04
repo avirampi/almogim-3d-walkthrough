@@ -27,6 +27,7 @@ import type {
   CameraMode,
   ClickTool,
   EngineSnapshot,
+  FloorViewInfo,
   MappedView,
   PlanTransform,
   RoomMeta,
@@ -35,6 +36,7 @@ import type {
 } from '../types/apartment';
 import type { BuildingDef, ExplorerFilters, InventoryUnit } from '../types/site';
 import { clearGroup, createBuilderApi, pz } from './builders';
+import { buildEntireFloor } from './floorBuilder';
 import { SiteMassingController, type SiteSlabUserData } from './siteBuilder';
 import { SunContextController } from './sunContext';
 import { createMaterialPalette } from './textures';
@@ -67,11 +69,16 @@ const ALIGN_STEPS = [
   'Align 4/4 · Click the SAME point on the 3D model',
 ];
 const UL_W0 = 30;
+const DEFAULT_APT_FOV = 48;
+export const DEFAULT_FPS_FOV = 70;
+export const MIN_FPS_FOV = 38;
+export const MAX_FPS_FOV = 92;
 
 export interface EngineCallbacks {
   onSnapshot: (snap: EngineSnapshot) => void;
   onSitePickUnit: (unitId: string) => void;
   onSitePickBuilding: (bid: string, floor: number | null) => void;
+  onFloorPickUnit?: (unitId: string) => void;
 }
 
 export class WalkthroughEngine {
@@ -124,6 +131,9 @@ export class WalkthroughEngine {
   private appMode: AppMode = 'site';
   private camMode: CameraMode = 'dollhouse';
   private currentAptKey = 'T-T5G';
+  private floorInfo: FloorViewInfo | null = null;
+  private floorPickMeshes: THREE.Mesh[] = [];
+  private fpsFov = DEFAULT_FPS_FOV;
   private view: MappedView | null = null;
   private openedUnit: InventoryUnit | null = null;
   private animGoal: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
@@ -171,6 +181,9 @@ export class WalkthroughEngine {
   private fpsPitch = 0;
   private isDraggingFps = false;
   private activeLookPointerId: number | null = null;
+  private readonly activeTouchPointers = new Map<number, { x: number; y: number }>();
+  private pinchStartDist = 0;
+  private pinchStartFov = DEFAULT_FPS_FOV;
   private lastPointer = { x: 0, y: 0 };
   private downPos: { x: number; y: number } | null = null;
   private hoverPending = false;
@@ -314,6 +327,23 @@ export class WalkthroughEngine {
     this.joyMove.right = THREE.MathUtils.clamp(right, -1, 1);
   }
 
+  /** Set Walk Mode field-of-view (38° zoomed-in .. 92° wide-angle). */
+  setFpsFov(fov: number): void {
+    const next = Math.round(THREE.MathUtils.clamp(fov, MIN_FPS_FOV, MAX_FPS_FOV));
+    if (next === this.fpsFov && this.camera.fov === next) return;
+    this.fpsFov = next;
+    if (this.appMode !== 'site' && this.camMode === 'fps') {
+      this.camera.fov = this.fpsFov;
+      this.camera.updateProjectionMatrix();
+    }
+    this.emit();
+  }
+
+  /** Adjust Walk Mode zoom by delta degrees (negative = zoom in, positive = zoom out / wider). */
+  adjustFpsZoom(deltaDeg: number): void {
+    this.setFpsFov(this.fpsFov + deltaDeg);
+  }
+
   getView(): MappedView | null {
     return this.view;
   }
@@ -335,6 +365,10 @@ export class WalkthroughEngine {
     this.cancelClickTools();
     const firstBuild = this.siteCtrl.slabs.length === 0;
     this.appMode = 'site';
+    this.floorInfo = null;
+    this.floorPickMeshes = [];
+    this.camera.fov = DEFAULT_APT_FOV;
+    this.camera.updateProjectionMatrix();
     this.setSiteRendering(true);
     this.siteCtrl.build(this.renderer.capabilities.getMaxAnisotropy());
     if (firstBuild) this.buildSiteLabels();
@@ -408,6 +442,8 @@ export class WalkthroughEngine {
 
   openApartment(key: string, mode: CameraMode = 'dollhouse', unit: InventoryUnit | null = null): void {
     this.openedUnit = unit;
+    this.floorInfo = null;
+    this.floorPickMeshes = [];
     this.appMode = 'apt';
     this.camMode = 'dollhouse';
     this.setSiteRendering(false);
@@ -416,6 +452,105 @@ export class WalkthroughEngine {
     this.gridHelper.visible = this.layers.grid;
     this.loadApartment(key);
     if (mode !== 'dollhouse') this.setCamMode(mode);
+    if (this.animGoal) {
+      this.camera.position.copy(this.animGoal.pos);
+      this.controls.target.copy(this.animGoal.target);
+      this.animGoal = null;
+    }
+    this.updateUnderlayVisibility();
+    this.emit();
+  }
+
+  /** Open an Entire Floor 3D view showing ALL apartments on `(buildingId, floor)` together around the lobby core. */
+  openFloor(
+    buildingId: string,
+    floor: number,
+    mode: CameraMode = 'dollhouse',
+    focusUnitId: string | null = null,
+  ): void {
+    const unitsOnFloor = (UNITS_ON[`${buildingId}|${floor}`] ?? []).slice().sort((a, b) => a.apt - b.apt);
+    if (unitsOnFloor.length === 0) return;
+    if (this.sunHoursTimer) clearTimeout(this.sunHoursTimer);
+
+    this.cancelClickTools();
+    this.unloadUnderlay();
+    this.appMode = 'floor';
+    this.camMode = 'dollhouse';
+    this.setSiteRendering(false);
+    this.renderer.domElement.style.cursor = '';
+    for (const l of this.bldLabels) l.el.style.display = 'none';
+
+    // Entire floor is always rendered in true North-up coordinates (northDeg = 0)
+    this.xf = { mirrorX: false, axisW: 0, northDeg: 0 };
+
+    clearGroup(this.archGroup);
+    clearGroup(this.furnitureGroup);
+    clearGroup(this.ceilingGroup);
+    this.clearMeasure();
+    this.roomLabels.forEach((l) => l.el.remove());
+    this.roomLabels = [];
+
+    const result = buildEntireFloor(
+      buildingId,
+      unitsOnFloor,
+      { archGroup: this.archGroup, furnitureGroup: this.furnitureGroup, ceilingGroup: this.ceilingGroup },
+      this.mats,
+      focusUnitId,
+    );
+
+    this.view = result.view;
+    this.floorPickMeshes = result.unitPickMeshes;
+    this.floorInfo = { buildingId, floor, units: result.unitsSummary };
+    this.sunHours = null;
+    this.sunHasCtx = false;
+    this.sunCtx.group.visible = false;
+
+    this.furnitureGroup.visible = this.layers.furniture;
+    this.ceilingGroup.visible = this.layers.ceiling;
+    this.gridHelper.visible = this.layers.grid;
+    this.gridHelper.position.set(Math.round(this.view.center.x), 0.025, -Math.round(this.view.center.yp));
+    this.groundMesh.visible = true;
+    this.groundMesh.position.set(this.view.center.x, -0.08, pz(this.view.center.yp));
+    this.sunLight.target.position.set(this.view.center.x, 0, pz(this.view.center.yp));
+
+    // Expand camera & shadow frustum for full multi-apartment floor plate
+    this.camera.far = 350;
+    this.camera.updateProjectionMatrix();
+    this.controls.minDistance = 2;
+    this.controls.maxDistance = 95;
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = 65;
+    fog.far = 260;
+    const sc = this.sunLight.shadow.camera;
+    const sd = 28;
+    sc.left = -sd;
+    sc.right = sd;
+    sc.top = sd;
+    sc.bottom = -sd;
+    sc.far = 90;
+    sc.updateProjectionMatrix();
+
+    this.updateSun();
+
+    // Clickable floating apartment labels over each unit on the floor
+    this.roomLabels = result.labels.map(({ unit, pos }) => {
+      const el = document.createElement('div');
+      el.className = 'room-label';
+      el.style.pointerEvents = 'auto';
+      el.style.cursor = 'pointer';
+      const focused = unit.id === focusUnitId;
+      el.style.borderColor = focused ? 'rgba(251,191,36,0.9)' : 'rgba(56,189,248,0.6)';
+      el.innerHTML = `<b style="color:${focused ? '#fbbf24' : '#38bdf8'}">Apt ${unit.apt}</b> · ${unit.rooms}r<span class="dim">${unit.type} · ${unit.area} m² · click to enter</span>`;
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (this.callbacks.onFloorPickUnit) this.callbacks.onFloorPickUnit(unit.id);
+      });
+      el.style.display = this.layers.labels ? 'block' : 'none';
+      this.labelsLayer.appendChild(el);
+      return { el, pos };
+    });
+
+    this.setCamMode(mode);
     if (this.animGoal) {
       this.camera.position.copy(this.animGoal.pos);
       this.controls.target.copy(this.animGoal.target);
@@ -495,6 +630,8 @@ export class WalkthroughEngine {
     this.groundMesh.visible = !this.sunCtx.group.visible;
 
     if (mode === 'topdown') {
+      this.camera.fov = DEFAULT_APT_FOV;
+      this.camera.updateProjectionMatrix();
       this.useCamera(this.orthoCam);
       this.controls.enabled = true;
       this.controls.enableRotate = false;
@@ -510,6 +647,8 @@ export class WalkthroughEngine {
       this.useCamera(this.camera);
       this.controls.enableRotate = true;
       if (mode === 'dollhouse') {
+        this.camera.fov = DEFAULT_APT_FOV;
+        this.camera.updateProjectionMatrix();
         this.controls.enabled = true;
         this.controls.maxPolarAngle = Math.PI / 2 - 0.02;
         const aspect = (this.container.clientWidth || window.innerWidth) / Math.max(1, this.container.clientHeight || window.innerHeight);
@@ -524,6 +663,8 @@ export class WalkthroughEngine {
       } else if (mode === 'fps') {
         this.controls.enabled = false;
         this.animGoal = null;
+        this.camera.fov = this.fpsFov;
+        this.camera.updateProjectionMatrix();
         this.camera.position.set(...this.view.fpsStart);
         this.fpsYaw = 0;
         this.fpsPitch = -0.05;
@@ -571,11 +712,11 @@ export class WalkthroughEngine {
   setLayer(key: keyof EngineSnapshot['layers'], visible: boolean): void {
     this.layers[key] = visible;
     if (key === 'furniture') this.furnitureGroup.visible = visible;
-    if (key === 'grid') this.gridHelper.visible = visible && this.appMode === 'apt';
+    if (key === 'grid') this.gridHelper.visible = visible && this.appMode !== 'site';
     if (key === 'ceiling') this.ceilingGroup.visible = visible;
     if (key === 'labels') {
       this.roomLabels.forEach((l) => {
-        l.el.style.display = visible && this.appMode === 'apt' ? 'block' : 'none';
+        l.el.style.display = visible && this.appMode !== 'site' ? 'block' : 'none';
       });
     }
     this.emit();
@@ -782,8 +923,11 @@ export class WalkthroughEngine {
     }
     if (this.camMode === 'fps') {
       return isTouch
-        ? 'Walk Mode: Use joystick to move · Drag screen to look around'
-        : 'Walk Mode: WASD / Arrow Keys to move · Drag mouse or touch to look around';
+        ? 'Walk Mode: Joystick to move · Drag to look · Pinch or ± to zoom'
+        : 'Walk Mode: WASD / Arrows to move · Drag to look · Scroll or ± to zoom';
+    }
+    if (this.appMode === 'floor') {
+      return 'Entire Floor 3D · Click any apartment label to enter it · Drag to orbit · Scroll to zoom';
     }
     return null;
   }
@@ -968,7 +1112,13 @@ export class WalkthroughEngine {
       this.underlayMesh.renderOrder = 10;
       this.underlayGroup.add(this.underlayMesh);
       if (!this.ul.xf && this.view) {
-        this.ul.xf = { x: this.view.center.x, z: pz(this.view.center.yp), rot: 0, scale: 1 };
+        // Official developer sheets are drawn north-up, so rotate by -northDeg to align with the plan frame
+        this.ul.xf = {
+          x: this.view.center.x,
+          z: pz(this.view.center.yp),
+          rot: -THREE.MathUtils.degToRad(this.xf.northDeg),
+          scale: 1,
+        };
       }
       this.applyUnderlayXf();
       this.ulLoadedKey = key;
@@ -1135,6 +1285,24 @@ export class WalkthroughEngine {
     const target = e.target as HTMLElement | null;
     if (target?.closest('input, select, textarea, button')) return;
     this.keys[e.code] = true;
+    if (this.appMode !== 'site' && this.camMode === 'fps') {
+      if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
+        e.preventDefault();
+        this.adjustFpsZoom(-5);
+      } else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') {
+        e.preventDefault();
+        this.adjustFpsZoom(5);
+      } else if (e.key === '0') {
+        this.setFpsFov(DEFAULT_FPS_FOV);
+      }
+    }
+  };
+
+  private readonly onWheel = (e: WheelEvent) => {
+    if (this.appMode !== 'site' && this.camMode === 'fps') {
+      e.preventDefault();
+      this.adjustFpsZoom(Math.sign(e.deltaY) * 3);
+    }
   };
 
   private readonly onKeyUp = (e: KeyboardEvent) => {
@@ -1147,35 +1315,60 @@ export class WalkthroughEngine {
     this.joyMove.right = 0;
     this.isDraggingFps = false;
     this.activeLookPointerId = null;
+    this.activeTouchPointers.clear();
+    this.pinchStartDist = 0;
   };
 
   private readonly onPointerDown = (e: PointerEvent) => {
     this.downPos = { x: e.clientX, y: e.clientY };
     if (this.clickTool) return;
-    if (this.appMode === 'apt' && this.camMode === 'fps' && this.activeLookPointerId === null) {
-      this.isDraggingFps = true;
-      this.activeLookPointerId = e.pointerId;
-      this.lastPointer = { x: e.clientX, y: e.clientY };
+    if (this.appMode !== 'site' && this.camMode === 'fps') {
+      if (e.pointerType === 'touch') {
+        this.activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this.activeTouchPointers.size === 2) {
+          const pts = [...this.activeTouchPointers.values()];
+          this.pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          this.pinchStartFov = this.fpsFov;
+          this.isDraggingFps = false;
+          this.activeLookPointerId = null;
+          return;
+        }
+      }
+      if (this.activeLookPointerId === null) {
+        this.isDraggingFps = true;
+        this.activeLookPointerId = e.pointerId;
+        this.lastPointer = { x: e.clientX, y: e.clientY };
+      }
     }
   };
 
   private readonly onWindowPointerMove = (e: PointerEvent) => {
-    if (
-      this.appMode === 'apt' &&
-      this.camMode === 'fps' &&
-      this.isDraggingFps &&
-      e.pointerId === this.activeLookPointerId
-    ) {
-      const dx = e.clientX - this.lastPointer.x;
-      const dy = e.clientY - this.lastPointer.y;
-      this.lastPointer = { x: e.clientX, y: e.clientY };
-      this.fpsYaw -= dx * 0.0045;
-      this.fpsPitch = Math.max(-1.1, Math.min(1.1, this.fpsPitch - dy * 0.0045));
-      this.updateFpsRotation();
+    if (this.appMode !== 'site' && this.camMode === 'fps') {
+      if (this.activeTouchPointers.has(e.pointerId)) {
+        this.activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (this.activeTouchPointers.size === 2 && this.pinchStartDist > 10) {
+          const pts = [...this.activeTouchPointers.values()];
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          // Pinch apart (dist > start) -> zoom in (smaller FOV); pinch together -> zoom out (wider FOV)
+          const ratio = this.pinchStartDist / Math.max(10, dist);
+          this.setFpsFov(this.pinchStartFov * ratio);
+          return;
+        }
+      }
+      if (this.isDraggingFps && e.pointerId === this.activeLookPointerId) {
+        const dx = e.clientX - this.lastPointer.x;
+        const dy = e.clientY - this.lastPointer.y;
+        this.lastPointer = { x: e.clientX, y: e.clientY };
+        this.fpsYaw -= dx * 0.0045;
+        this.fpsPitch = Math.max(-1.1, Math.min(1.1, this.fpsPitch - dy * 0.0045));
+        this.updateFpsRotation();
+      }
     }
   };
 
   private readonly onWindowPointerUp = (e: PointerEvent) => {
+    this.activeTouchPointers.delete(e.pointerId);
+    if (this.activeTouchPointers.size < 2) this.pinchStartDist = 0;
     if (e.pointerId === this.activeLookPointerId) {
       this.isDraggingFps = false;
       this.activeLookPointerId = null;
@@ -1193,6 +1386,20 @@ export class WalkthroughEngine {
       if (fu.length === 1) this.callbacks.onSitePickUnit(fu[0].id);
       else this.callbacks.onSitePickBuilding(s.b, s.f);
       return;
+    }
+    if (this.appMode === 'floor' && !this.clickTool && this.camMode !== 'fps') {
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      this.pointerNDC.set(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      this.raycaster.setFromCamera(this.pointerNDC, this.activeCam);
+      const hits = this.raycaster.intersectObjects(this.floorPickMeshes, false);
+      const uid = hits[0]?.object.userData?.floorUnitId as string | undefined;
+      if (uid && this.callbacks.onFloorPickUnit) {
+        this.callbacks.onFloorPickUnit(uid);
+        return;
+      }
     }
     if (!this.clickTool) return;
     const hit = this.pickFloor(e);
@@ -1247,6 +1454,7 @@ export class WalkthroughEngine {
     this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
     this.renderer.domElement.addEventListener('click', this.onCanvasClick);
     this.renderer.domElement.addEventListener('pointermove', this.onCanvasPointerMove);
+    this.renderer.domElement.addEventListener('wheel', this.onWheel, { passive: false });
   }
 
   private projectToScreen(vec3: THREE.Vector3): { x: number; y: number; visible: boolean } {
@@ -1271,7 +1479,7 @@ export class WalkthroughEngine {
       if (this.camera.position.distanceTo(this.animGoal.pos) < 0.05) this.animGoal = null;
     }
 
-    if (this.appMode === 'apt' && this.camMode === 'fps') {
+    if (this.appMode !== 'site' && this.camMode === 'fps') {
       const speed = 3.2 * dt;
       const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
       forward.y = 0;
@@ -1325,7 +1533,7 @@ export class WalkthroughEngine {
       }
     }
 
-    if (this.measureBadgeEl && this.measureMidpoint && this.appMode === 'apt') {
+    if (this.measureBadgeEl && this.measureMidpoint && this.appMode !== 'site') {
       const p = this.projectToScreen(this.measureMidpoint);
       this.measureBadgeEl.style.left = `${p.x}px`;
       this.measureBadgeEl.style.top = `${p.y}px`;
@@ -1340,6 +1548,8 @@ export class WalkthroughEngine {
       appMode: this.appMode,
       camMode: this.camMode,
       currentAptKey: this.currentAptKey,
+      floorInfo: this.floorInfo,
+      fpsFov: this.fpsFov,
       clickTool: this.clickTool,
       hint: this.hint,
       measureReadout: this.measureReadout,
@@ -1359,6 +1569,8 @@ export class WalkthroughEngine {
       appMode: this.appMode,
       camMode: this.camMode,
       currentAptKey: this.currentAptKey,
+      floorInfo: this.floorInfo,
+      fpsFov: this.fpsFov,
       clickTool: this.clickTool,
       hint: this.hint,
       measureReadout: this.measureReadout,
@@ -1387,6 +1599,7 @@ export class WalkthroughEngine {
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
     this.renderer.domElement.removeEventListener('click', this.onCanvasClick);
     this.renderer.domElement.removeEventListener('pointermove', this.onCanvasPointerMove);
+    this.renderer.domElement.removeEventListener('wheel', this.onWheel);
 
     clearGroup(this.archGroup);
     clearGroup(this.furnitureGroup);
