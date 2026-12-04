@@ -4,13 +4,21 @@ interface CompassHudProps {
   dialRef: RefObject<HTMLDivElement | null>;
   siteMode: boolean;
   fpsMobile?: boolean;
+  hideOnMobile?: boolean;
 }
 
-export function CompassHud({ dialRef, siteMode, fpsMobile = false }: CompassHudProps) {
+export function CompassHud({
+  dialRef,
+  siteMode,
+  fpsMobile = false,
+  hideOnMobile = false,
+}: CompassHudProps) {
   return (
     <div
       id="compass-hud"
-      className={`fixed z-20 flex flex-col items-center gap-1.5 pointer-events-none transition-all duration-200 ${
+      className={`fixed z-20 flex-col items-center gap-1.5 pointer-events-none transition-all duration-200 ${
+        hideOnMobile ? 'hidden md:flex' : 'flex'
+      } ${
         fpsMobile
           ? 'right-3 bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4rem))] md:right-auto md:left-4 md:bottom-4'
           : siteMode

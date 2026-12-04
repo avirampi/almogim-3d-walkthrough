@@ -397,10 +397,12 @@ export class WalkthroughEngine {
   }
 
   flyOverview(): void {
+    const aspect = (this.container.clientWidth || window.innerWidth) / Math.max(1, this.container.clientHeight || window.innerHeight);
+    const portraitScale = aspect < 1 ? Math.min(1.85, 1 / Math.max(aspect, 0.5)) : 1;
     this.flyTo(
       new THREE.Vector3(SITE_CENTER.x, 0, SITE_CENTER.z),
       new THREE.Vector3(70, 200, 210).normalize(),
-      330,
+      330 * portraitScale,
     );
   }
 
@@ -510,10 +512,15 @@ export class WalkthroughEngine {
       if (mode === 'dollhouse') {
         this.controls.enabled = true;
         this.controls.maxPolarAngle = Math.PI / 2 - 0.02;
-        this.animGoal = {
-          pos: new THREE.Vector3(...this.view.dollhouseCam),
-          target: new THREE.Vector3(cx, 0.5, cz),
-        };
+        const aspect = (this.container.clientWidth || window.innerWidth) / Math.max(1, this.container.clientHeight || window.innerHeight);
+        const basePos = new THREE.Vector3(...this.view.dollhouseCam);
+        const target = new THREE.Vector3(cx, 0.5, cz);
+        if (aspect < 1) {
+          // Pull back on narrow portrait phones so the whole apartment fits horizontally
+          const scale = Math.min(1.85, 1 / Math.max(aspect, 0.52));
+          basePos.sub(target).multiplyScalar(scale).add(target);
+        }
+        this.animGoal = { pos: basePos, target };
       } else if (mode === 'fps') {
         this.controls.enabled = false;
         this.animGoal = null;
@@ -747,12 +754,13 @@ export class WalkthroughEngine {
   private updateOrthoFrustum(): void {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    const aspect = w / h;
-    const half = this.orthoSpan / 2;
-    this.orthoCam.left = -half * aspect;
-    this.orthoCam.right = half * aspect;
-    this.orthoCam.top = half;
-    this.orthoCam.bottom = -half;
+    const aspect = w / Math.max(1, h);
+    // Keep the full apartment width visible on narrow portrait phones (aspect < 1)
+    const halfH = aspect < 1 ? (this.orthoSpan / 2) / Math.max(aspect, 0.52) : this.orthoSpan / 2;
+    this.orthoCam.left = -halfH * aspect;
+    this.orthoCam.right = halfH * aspect;
+    this.orthoCam.top = halfH;
+    this.orthoCam.bottom = -halfH;
     this.orthoCam.updateProjectionMatrix();
   }
 
@@ -860,11 +868,19 @@ export class WalkthroughEngine {
 
   private flyTo(target: THREE.Vector3, dir: THREE.Vector3, dist: number): void {
     const pos = target.clone().addScaledVector(dir, dist);
-    const leftPx = window.innerWidth > 900 ? 400 : 0;
-    const rightPx = !this.rightPanelOpen || window.innerWidth <= 900 ? 0 : 355;
-    const worldPerPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / window.innerHeight;
-    const right = new THREE.Vector3().crossVectors(dir.clone().negate(), new THREE.Vector3(0, 1, 0)).normalize();
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const leftPx = w > 900 ? 400 : 0;
+    const rightPx = !this.rightPanelOpen || w <= 900 ? 0 : 355;
+    const worldPerPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / Math.max(1, h);
+    const viewDir = dir.clone().negate();
+    const right = new THREE.Vector3().crossVectors(viewDir, new THREE.Vector3(0, 1, 0)).normalize();
     const shift = right.multiplyScalar(-((leftPx - rightPx) / 2) * worldPerPx);
+    // On mobile portrait, shift target down when the bottom details sheet is open so the building sits cleanly in the top half
+    if (w < 768 && this.rightPanelOpen) {
+      const camUp = new THREE.Vector3().crossVectors(right, viewDir).normalize();
+      shift.addScaledVector(camUp, -h * 0.22 * worldPerPx);
+    }
     this.animGoal = { pos: pos.add(shift), target: target.clone().add(shift) };
   }
 

@@ -116,6 +116,23 @@ canvas {
   opacity: 0.45;
 }
 
+@media (max-width: 767px) {
+  .room-label {
+    padding: 2px 5px;
+    border-radius: 6px;
+    font-size: 9px;
+    line-height: 1.2;
+  }
+  .room-label .dim {
+    font-size: 8px;
+  }
+  .bld-label {
+    font-size: 10px;
+    padding: 1.5px 6px;
+    border-radius: 6px;
+  }
+}
+
 .sun-preset {
   font-size: 10px;
   padding: 3px 0;

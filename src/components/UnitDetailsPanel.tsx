@@ -72,7 +72,7 @@ export function UnitDetailsPanel({
     <aside
       aria-label="Selected apartment and building details"
       className="glass fixed z-20 overflow-y-auto custom-scroll p-3.5 space-y-3
-        inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[68dvh]
+        inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[56dvh]
         md:inset-x-auto md:bottom-auto md:top-3 md:right-3 md:w-[340px] md:max-h-[calc(100dvh-1.5rem)]"
     >
       {/* Mobile grab indicator */}

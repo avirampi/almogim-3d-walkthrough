@@ -44,6 +44,16 @@ interface SiteExplorerProps {
   onSunHour: (h: number) => void;
 }
 
+const SUN_ICON = (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="4" />
+    <path
+      strokeLinecap="round"
+      d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"
+    />
+  </svg>
+);
+
 const AIR_DIRS: CardinalDir[] = ['N', 'E', 'S', 'W'];
 const KINDS: [UnitKind, string][] = [
   ['regular', 'Regular'],
@@ -134,11 +144,11 @@ export function SiteExplorer({
               onClick={() => setShowSiteSun((v) => !v)}
               title="Toggle 3D site sunlight simulator"
               aria-label="Toggle site sunlight"
-              className={`btn !py-1.5 !px-2.5 min-h-[36px] ${
-                showSiteSun ? '!bg-amber-400/20 !text-amber-300 !border-amber-400/40' : ''
+              className={`btn !py-1.5 !px-2.5 min-h-[36px] inline-flex items-center justify-center ${
+                showSiteSun ? '!bg-amber-400/20 !text-amber-300 !border-amber-400/40' : 'text-amber-300'
               }`}
             >
-              ☀
+              {SUN_ICON}
             </button>
             <button
               type="button"
@@ -240,11 +250,11 @@ export function SiteExplorer({
                 type="button"
                 onClick={() => setShowSiteSun((v) => !v)}
                 title="Toggle 3D site sunlight simulator"
-                className={`hidden md:inline-flex btn !py-1.5 !px-2 ${
-                  showSiteSun ? '!bg-amber-400/20 !text-amber-300 !border-amber-400/40' : ''
+                className={`hidden md:inline-flex items-center justify-center btn !py-1.5 !px-2 ${
+                  showSiteSun ? '!bg-amber-400/20 !text-amber-300 !border-amber-400/40' : 'text-amber-300'
                 }`}
               >
-                ☀
+                {SUN_ICON}
               </button>
               <button
                 type="button"
@@ -332,7 +342,7 @@ export function SiteExplorer({
         <div
           className={`${
             mobileFiltersOpen ? 'block' : 'hidden md:block'
-          } px-3.5 py-2.5 space-y-2 border-b border-white/10 text-xs overflow-y-auto max-h-[45dvh] md:max-h-none`}
+          } shrink-0 px-3.5 py-2.5 space-y-2 border-b border-white/10 text-xs overflow-y-auto custom-scroll max-h-[42dvh] md:max-h-none`}
         >
           <div className="flex items-center gap-2">
             <span className="w-14 shrink-0 text-slate-400">Rooms</span>

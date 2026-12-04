@@ -1,10 +1,11 @@
-import { useState } from 'react';
 import type { CameraMode, EngineSnapshot, RoomMeta } from '../types/apartment';
 import { SunPanel } from './SunPanel';
 
 interface ApartmentSidebarProps {
   snapshot: EngineSnapshot;
   rooms: RoomMeta[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onSetCamMode: (mode: CameraMode) => void;
   onTeleport: (room: RoomMeta) => void;
   onSunDate: (iso: string) => void;
@@ -30,6 +31,8 @@ const CAM_MODES: { id: CameraMode; label: string }[] = [
 export function ApartmentSidebar({
   snapshot,
   rooms,
+  open,
+  onOpenChange,
   onSetCamMode,
   onTeleport,
   onSunDate,
@@ -45,7 +48,6 @@ export function ApartmentSidebar({
   onToggleAlign,
   onResetUnderlay,
 }: ApartmentSidebarProps) {
-  const [open, setOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
   const quickRooms = rooms.filter((r) => r.quick);
 
   return (
@@ -53,7 +55,7 @@ export function ApartmentSidebar({
       <button
         type="button"
         aria-label="Toggle controls sidebar"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => onOpenChange(!open)}
         className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-2.5 sm:right-3 z-30 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-white/15 text-white p-2.5 rounded-xl shadow-xl transition cursor-pointer"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
@@ -62,30 +64,32 @@ export function ApartmentSidebar({
       </button>
 
       {/* Mobile quick camera switcher dock at the bottom (no need to open sidebar just to switch modes) */}
-      <div className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20">
-        <div className="glass p-1 flex items-center gap-1">
-          {CAM_MODES.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => onSetCamMode(m.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer min-h-[38px] ${
-                snapshot.camMode === m.id
-                  ? 'bg-sky-500 text-white shadow'
-                  : 'text-slate-200 hover:bg-white/10'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
+      {!open && (
+        <div className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20">
+          <div className="glass p-1 flex items-center gap-1 whitespace-nowrap">
+            {CAM_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onSetCamMode(m.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer min-h-[38px] whitespace-nowrap ${
+                  snapshot.camMode === m.id
+                    ? 'bg-sky-500 text-white shadow'
+                    : 'text-slate-200 hover:bg-white/10'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Mobile tap-outside backdrop when sidebar drawer is open */}
       {open && (
         <div
           className="md:hidden fixed inset-0 z-20 bg-slate-950/45 backdrop-blur-[2px]"
-          onClick={() => setOpen(false)}
+          onClick={() => onOpenChange(false)}
         />
       )}
 

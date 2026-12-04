@@ -86,6 +86,9 @@ export default function App() {
   const [compareIds, setCompareIds] = useState<string[]>(loadStoredCompare);
   const [compareOpen, setCompareOpen] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+  );
 
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
@@ -131,6 +134,7 @@ export default function App() {
     setSelectedBuilding(u.b);
     setSelectedFloor(u.floor);
     history.replaceState(null, '', `#site/${u.id}`);
+    engineRef.current?.setRightPanelOpen(true);
     if (opts.fly !== false) engineRef.current?.flyToBuilding(u.b, u.floor);
   }, []);
 
@@ -139,6 +143,7 @@ export default function App() {
     setSelectedBuilding(bid);
     setSelectedFloor(floor);
     history.replaceState(null, '', '#site');
+    engineRef.current?.setRightPanelOpen(true);
     engineRef.current?.flyToBuilding(bid, floor);
   }, []);
 
@@ -354,6 +359,8 @@ export default function App() {
           <ApartmentSidebar
             snapshot={snapshot}
             rooms={activeRooms}
+            open={sidebarOpen}
+            onOpenChange={setSidebarOpen}
             onSetCamMode={(m) => engineRef.current?.setCamMode(m)}
             onTeleport={(r) => engineRef.current?.teleportToRoom(r)}
             onSunDate={(iso) => engineRef.current?.setSunDate(iso)}
@@ -372,8 +379,8 @@ export default function App() {
         </>
       )}
 
-      {/* Mobile Virtual Joystick (Walk mode on small/touch screens) */}
-      {!isSiteMode && snapshot.camMode === 'fps' && (
+      {/* Mobile Virtual Joystick (Walk mode on small/touch screens, hidden when sidebar drawer is open) */}
+      {!isSiteMode && snapshot.camMode === 'fps' && !sidebarOpen && (
         <MobileJoystick onMove={(f, r) => engineRef.current?.setMoveInput(f, r)} />
       )}
 
@@ -382,8 +389,15 @@ export default function App() {
         dialRef={compassDialRef}
         siteMode={isSiteMode}
         fpsMobile={!isSiteMode && snapshot.camMode === 'fps'}
+        hideOnMobile={
+          isSiteMode ? mobileSheetOpen || Boolean(selectedUnit || selectedBuilding) : sidebarOpen
+        }
       />
-      <ModeHint text={snapshot.hint} siteMode={isSiteMode} />
+      <ModeHint
+        text={snapshot.hint}
+        siteMode={isSiteMode}
+        hideOnMobile={sidebarOpen || (!isSiteMode && snapshot.camMode === 'fps')}
+      />
 
       {/* Side-by-Side Compare Modal */}
       <CompareDrawer
