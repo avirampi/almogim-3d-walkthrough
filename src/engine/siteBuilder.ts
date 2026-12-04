@@ -109,6 +109,64 @@ function createProceduralSiteTexture(buildings: BuildingDef[], siteMap: SiteMapM
     ctx.fill();
   }
 
+  // Haifa geographic context edge banners (Sea West, Carmel East, Matam North, Hwy 4 South)
+  const drawBanner = (
+    x: number,
+    y: number,
+    angleRad: number,
+    text: string,
+    bg: string,
+    fg: string,
+  ) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angleRad);
+    ctx.font = 'bold 26px Inter, system-ui, sans-serif';
+    const tw = ctx.measureText(text).width;
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(-tw / 2 - 22, -22, tw + 44, 44, 22);
+    ctx.fill();
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 0, 1);
+    ctx.restore();
+  };
+
+  drawBanner(
+    W / 2,
+    56,
+    0,
+    '↑ NORTH · MATAM HI-TECH · HOF HACARMEL STATION',
+    'rgba(15, 23, 42, 0.72)',
+    '#f8fafc',
+  );
+  drawBanner(
+    W / 2,
+    H - 56,
+    0,
+    '↓ SOUTH · HIGHWAY 4 · TIRAT CARMEL',
+    'rgba(15, 23, 42, 0.72)',
+    '#fde68a',
+  );
+  drawBanner(
+    56,
+    H / 2,
+    -Math.PI / 2,
+    '← WEST · MEDITERRANEAN SEA · SUNSET & BREEZE',
+    'rgba(14, 116, 144, 0.82)',
+    '#e0f2fe',
+  );
+  drawBanner(
+    W - 56,
+    H / 2,
+    Math.PI / 2,
+    'EAST · MOUNT CARMEL RIDGE · MORNING SUN →',
+    'rgba(22, 101, 52, 0.82)',
+    '#dcfce7',
+  );
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

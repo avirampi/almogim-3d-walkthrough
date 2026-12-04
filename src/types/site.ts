@@ -17,6 +17,7 @@ export type RawUnitTuple = [
   m: string | null,
   fit: UnitFit,
   note: string | null,
+  park?: number | null,
 ];
 
 export interface InventoryUnit {
@@ -29,6 +30,7 @@ export interface InventoryUnit {
   area: number;
   bal: number;
   store: number | null;
+  park: number | null;
   target: boolean;
   price: number | null;
   air: string;
@@ -57,6 +59,7 @@ export interface SiteMapMeta {
 }
 
 export type SortKey =
+  | 'score-desc'
   | 'rooms-desc'
   | 'rooms-asc'
   | 'bldg'

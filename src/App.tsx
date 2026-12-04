@@ -5,12 +5,35 @@ import { CompareDrawer } from './components/CompareDrawer';
 import { CompassHud } from './components/CompassHud';
 import { MobileJoystick } from './components/MobileJoystick';
 import { ModeHint } from './components/ModeHint';
+import { NeighborhoodModal } from './components/NeighborhoodModal';
 import { SiteExplorer } from './components/SiteExplorer';
 import { UnitDetailsPanel } from './components/UnitDetailsPanel';
+import { WishlistDrawer } from './components/WishlistDrawer';
 import { APARTMENTS } from './data/apartments';
 import { FILTER_DEFAULT, toggleCompareId } from './domain/explorer';
+import { DEFAULT_FINANCE, type FinanceProfile } from './domain/finance';
+import type { Lang } from './domain/i18n';
 import { computeBalconyBearing, resolveUnitKey } from './domain/orientation';
 import { localISO, sunPosition, sunTimes } from './domain/solar';
+import {
+  analyzeUnitView,
+  computeMatchScore,
+  computeUnitBadges,
+  DEFAULT_WEIGHTS,
+  type PreferenceWeights,
+  type SmartBadge,
+  type ViewAnalysis,
+} from './domain/viewAnalysis';
+import {
+  addToWishlist,
+  DEFAULT_LOTTERY_POSITION,
+  moveWishlistEntry,
+  parseWinnerPlan,
+  removeFromWishlist,
+  toggleTakenId,
+  updateWishlistEntry,
+  type WishlistEntry,
+} from './domain/winnerState';
 import {
   BLD_BY_ID,
   SORTED_BUILDINGS,
@@ -24,13 +47,15 @@ import type { ExplorerFilters, InventoryUnit } from './types/site';
 
 const FILTERS_STORAGE_KEY = 'almogim-filters';
 const COMPARE_STORAGE_KEY = 'almogim-compare';
+const WINNER_STORAGE_KEY = 'almogim-winner-v1';
+const LANG_STORAGE_KEY = 'almogim-lang';
 
-function loadStoredFilters(): ExplorerFilters {
+function loadJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(FILTERS_STORAGE_KEY);
-    return raw ? { ...FILTER_DEFAULT, ...JSON.parse(raw) } : { ...FILTER_DEFAULT };
+    const raw = localStorage.getItem(key);
+    return raw ? ({ ...fallback, ...JSON.parse(raw) } as T) : fallback;
   } catch {
-    return { ...FILTER_DEFAULT };
+    return fallback;
   }
 }
 
@@ -39,11 +64,29 @@ function loadStoredCompare(): string[] {
     const raw = localStorage.getItem(COMPARE_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string' && Boolean(UNIT_BY_ID[id])) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string' && Boolean(UNIT_BY_ID[id]))
+      : [];
   } catch {
     return [];
   }
 }
+
+interface StoredWinner {
+  lotteryPosition: number;
+  takenIds: string[];
+  wishlist: WishlistEntry[];
+  finance: FinanceProfile;
+  weights: PreferenceWeights;
+}
+
+const DEFAULT_WINNER: StoredWinner = {
+  lotteryPosition: DEFAULT_LOTTERY_POSITION,
+  takenIds: [],
+  wishlist: [],
+  finance: DEFAULT_FINANCE,
+  weights: DEFAULT_WEIGHTS,
+};
 
 const INITIAL_SNAPSHOT: EngineSnapshot = {
   appMode: 'site',
@@ -71,23 +114,98 @@ const INITIAL_SNAPSHOT: EngineSnapshot = {
   layers: { furniture: true, labels: true, grid: false, ceiling: false },
 };
 
+// Static precomputed geometry/view analysis (runs once in < 5 ms for all 406 units)
+const VIEWS_BY_ID: Record<string, ViewAnalysis> = Object.fromEntries(
+  UNITS.map((u) => [u.id, analyzeUnitView(u, APARTMENTS, SORTED_BUILDINGS, BLD_BY_ID)]),
+);
+const TARGET_PPMS = UNITS.map((u) => u.ppm)
+  .filter((p): p is number => p != null)
+  .sort((a, b) => a - b);
+const MIN_PPM = TARGET_PPMS[0] ?? 13000;
+const MAX_PPM = TARGET_PPMS[TARGET_PPMS.length - 1] ?? 18000;
+const P25_PPM = TARGET_PPMS[Math.floor(TARGET_PPMS.length * 0.25)] ?? 15000;
+const BADGES_BY_ID: Record<string, SmartBadge[]> = Object.fromEntries(
+  UNITS.map((u) => [u.id, computeUnitBadges(u, VIEWS_BY_ID[u.id], P25_PPM)]),
+);
+const VALID_UNIT_IDS = new Set(UNITS.map((u) => u.id));
+
 export default function App() {
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
   const labelsHostRef = useRef<HTMLDivElement | null>(null);
   const compassDialRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<WalkthroughEngine | null>(null);
 
+  const [lang, setLang] = useState<Lang>(() => {
+    try {
+      return localStorage.getItem(LANG_STORAGE_KEY) === 'he' ? 'he' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
   const [snapshot, setSnapshot] = useState<EngineSnapshot>(INITIAL_SNAPSHOT);
-  const [filters, setFilters] = useState<ExplorerFilters>(loadStoredFilters);
+  const [filters, setFilters] = useState<ExplorerFilters>(() =>
+    loadJson(FILTERS_STORAGE_KEY, { ...FILTER_DEFAULT }),
+  );
+  const [winner, setWinner] = useState<StoredWinner>(() => {
+    const loaded = loadJson(WINNER_STORAGE_KEY, DEFAULT_WINNER);
+    return {
+      ...DEFAULT_WINNER,
+      ...loaded,
+      finance: { ...DEFAULT_FINANCE, ...(loaded.finance ?? {}) },
+      weights: { ...DEFAULT_WEIGHTS, ...(loaded.weights ?? {}) },
+    };
+  });
+  const [hideTaken, setHideTaken] = useState(false);
+  const [fitsBudgetOnly, setFitsBudgetOnly] = useState(false);
+
   const [selectedUnit, setSelectedUnit] = useState<InventoryUnit | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
   const [selectedFloor, setSelectedFloor] = useState<number | null>(null);
   const [openedUnit, setOpenedUnit] = useState<InventoryUnit | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>(loadStoredCompare);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [wishlistOpen, setWishlistOpen] = useState(false);
+  const [surroundingsOpen, setSurroundingsOpen] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+  );
+
+  // Sync HTML dir/lang for RTL Hebrew support
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // ignore
+    }
+  }, [lang]);
+
+  const updateWinner = useCallback((updater: (prev: StoredWinner) => StoredWinner) => {
+    setWinner((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem(WINNER_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const takenSet = useMemo(() => new Set(winner.takenIds), [winner.takenIds]);
+  const wishlistIds = useMemo(() => new Set(winner.wishlist.map((w) => w.id)), [winner.wishlist]);
+
+  const scoresById = useMemo(
+    () =>
+      Object.fromEntries(
+        UNITS.map((u) => [
+          u.id,
+          computeMatchScore(u, VIEWS_BY_ID[u.id], winner.finance, winner.weights, MIN_PPM, MAX_PPM),
+        ]),
+      ),
+    [winner.finance, winner.weights],
   );
 
   const filtersRef = useRef(filters);
@@ -104,7 +222,7 @@ export default function App() {
     try {
       localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(next));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
   }, []);
 
@@ -192,7 +310,6 @@ export default function App() {
     engine.setCompassElement(compassDialRef.current);
     engineRef.current = engine;
 
-    // Expose debug/test handle on window
     (window as unknown as Record<string, unknown>).almogim = {
       UNITS,
       BUILDINGS: SORTED_BUILDINGS,
@@ -203,7 +320,6 @@ export default function App() {
       sunTimes,
     };
 
-    // Route from URL hash (#site, #site/B2-14, #T-T3H@5B-2-4/topdown)
     const [hashUnit, hashMode] = decodeURIComponent(window.location.hash.slice(1)).split('/');
     if (!hashUnit || hashUnit === 'site') {
       const initialUnit = hashMode ? (UNIT_BY_ID[hashMode] ?? null) : null;
@@ -233,7 +349,6 @@ export default function App() {
     };
   }, [selectUnit, selectBuilding]);
 
-  // Keep Three.js site visuals synced with filter & selection state
   useEffect(() => {
     engineRef.current?.setRightPanelOpen(Boolean(selectedUnit || selectedBuilding));
     if (snapshot.appMode === 'site') {
@@ -241,7 +356,6 @@ export default function App() {
     }
   }, [filters, selectedUnit, selectedBuilding, selectedFloor, snapshot.appMode]);
 
-  // Global keyboard shortcuts in Site mode (Escape clears selection, Enter opens 3D)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (snapshot.appMode !== 'site') return;
@@ -249,14 +363,16 @@ export default function App() {
       if (target?.closest('select, input, button, textarea')) return;
       if (e.key === 'Escape') {
         if (compareOpen) setCompareOpen(false);
+        else if (wishlistOpen) setWishlistOpen(false);
+        else if (surroundingsOpen) setSurroundingsOpen(false);
         else clearSelection();
-      } else if (e.key === 'Enter' && selectedUnit?.m && !compareOpen) {
+      } else if (e.key === 'Enter' && selectedUnit?.m && !compareOpen && !wishlistOpen && !surroundingsOpen) {
         openUnitIn3D(selectedUnit);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [snapshot.appMode, compareOpen, selectedUnit, clearSelection, openUnitIn3D]);
+  }, [snapshot.appMode, compareOpen, wishlistOpen, surroundingsOpen, selectedUnit, clearSelection, openUnitIn3D]);
 
   const activeRooms = useMemo(() => {
     const { apt } = resolveUnitKey(APARTMENTS, snapshot.currentAptKey);
@@ -275,7 +391,7 @@ export default function App() {
       {/* 3D WebGL Viewport */}
       <div ref={canvasHostRef} id="canvas-container" className="fixed inset-0 w-full h-full" />
 
-      {/* Projected 3D Labels (Room Labels, Measure Badges, Building Chips) */}
+      {/* Projected 3D Labels */}
       <div
         ref={labelsHostRef}
         id="labels-layer"
@@ -286,10 +402,21 @@ export default function App() {
       {isSiteMode && (
         <>
           <SiteExplorer
+            lang={lang}
+            onToggleLang={() => setLang((l) => (l === 'he' ? 'en' : 'he'))}
             units={UNITS}
             buildings={SORTED_BUILDINGS}
             bldById={BLD_BY_ID}
             filters={filters}
+            hideTaken={hideTaken}
+            fitsBudgetOnly={fitsBudgetOnly}
+            takenSet={takenSet}
+            wishlistIds={wishlistIds}
+            scoresById={scoresById}
+            badgesById={BADGES_BY_ID}
+            lotteryPosition={winner.lotteryPosition}
+            finance={winner.finance}
+            weights={winner.weights}
             selectedUnit={selectedUnit}
             selectedBuilding={selectedBuilding}
             compareIds={compareIds}
@@ -297,9 +424,16 @@ export default function App() {
             mobileSheetOpen={mobileSheetOpen}
             onMobileSheetChange={setMobileSheetOpen}
             onFiltersChange={updateFilters}
-            onResetFilters={() =>
-              updateFilters({ ...FILTER_DEFAULT, sort: filters.sort, group: filters.group })
-            }
+            onHideTakenChange={setHideTaken}
+            onFitsBudgetOnlyChange={setFitsBudgetOnly}
+            onLotteryPositionChange={(pos) => updateWinner((w) => ({ ...w, lotteryPosition: pos }))}
+            onFinanceChange={(f) => updateWinner((w) => ({ ...w, finance: f }))}
+            onWeightsChange={(wt) => updateWinner((w) => ({ ...w, weights: wt }))}
+            onResetFilters={() => {
+              updateFilters({ ...FILTER_DEFAULT, sort: filters.sort, group: filters.group });
+              setHideTaken(false);
+              setFitsBudgetOnly(false);
+            }}
             onSelectUnit={(u) => selectUnit(u)}
             onOpenUnit={(u) => openUnitIn3D(u)}
             onSelectBuilding={(bid) => selectBuilding(bid, null)}
@@ -311,11 +445,14 @@ export default function App() {
               }
             }}
             onOpenCompare={() => setCompareOpen(true)}
+            onOpenWishlist={() => setWishlistOpen(true)}
+            onOpenSurroundings={() => setSurroundingsOpen(true)}
             onSunDate={(iso) => engineRef.current?.setSunDate(iso)}
             onSunHour={(h) => engineRef.current?.setSunHour(h)}
           />
 
           <UnitDetailsPanel
+            lang={lang}
             selectedUnit={selectedUnit}
             selectedBuilding={selectedBuilding}
             selectedFloor={selectedFloor}
@@ -323,7 +460,13 @@ export default function App() {
             units={UNITS}
             unitsOn={UNITS_ON}
             filters={filters}
+            finance={winner.finance}
+            viewsById={VIEWS_BY_ID}
+            scoresById={scoresById}
+            badgesById={BADGES_BY_ID}
             compareIds={compareIds}
+            wishlistIds={wishlistIds}
+            takenSet={takenSet}
             onSelectUnit={(u) => selectUnit(u)}
             onOpenUnit={(u, mode) => openUnitIn3D(u, mode)}
             onClearSelection={clearSelection}
@@ -331,6 +474,15 @@ export default function App() {
               updateFilters({ ...filters, b: filters.b === bid ? '' : bid })
             }
             onToggleCompare={handleToggleCompare}
+            onToggleWishlist={(id) =>
+              updateWinner((w) => ({
+                ...w,
+                wishlist: w.wishlist.some((x) => x.id === id)
+                  ? removeFromWishlist(w.wishlist, id)
+                  : addToWishlist(w.wishlist, id),
+              }))
+            }
+            onToggleTaken={(id) => updateWinner((w) => ({ ...w, takenIds: toggleTakenId(w.takenIds, id) }))}
           />
         </>
       )}
@@ -403,11 +555,49 @@ export default function App() {
       <CompareDrawer
         open={compareOpen}
         units={comparedUnits}
+        finance={winner.finance}
+        viewsById={VIEWS_BY_ID}
+        scoresById={scoresById}
         onClose={() => setCompareOpen(false)}
         onRemove={handleToggleCompare}
         onClearAll={handleClearCompare}
         onOpenUnit={(u, mode) => openUnitIn3D(u, mode)}
       />
+
+      {/* Choosing-Day Ranked Priority Wishlist Modal */}
+      <WishlistDrawer
+        open={wishlistOpen}
+        lang={lang}
+        lotteryPosition={winner.lotteryPosition}
+        entries={winner.wishlist}
+        takenSet={takenSet}
+        unitById={UNIT_BY_ID}
+        viewsById={VIEWS_BY_ID}
+        scoresById={scoresById}
+        finance={winner.finance}
+        onClose={() => setWishlistOpen(false)}
+        onMove={(id, delta) => updateWinner((w) => ({ ...w, wishlist: moveWishlistEntry(w.wishlist, id, delta) }))}
+        onUpdate={(id, patch) =>
+          updateWinner((w) => ({ ...w, wishlist: updateWishlistEntry(w.wishlist, id, patch) }))
+        }
+        onRemove={(id) => updateWinner((w) => ({ ...w, wishlist: removeFromWishlist(w.wishlist, id) }))}
+        onToggleTaken={(id) => updateWinner((w) => ({ ...w, takenIds: toggleTakenId(w.takenIds, id) }))}
+        onImportPlan={(raw) => {
+          const parsed = parseWinnerPlan(raw, VALID_UNIT_IDS);
+          if (!parsed) return false;
+          updateWinner((w) => ({
+            ...w,
+            lotteryPosition: parsed.lotteryPosition,
+            takenIds: parsed.takenIds,
+            wishlist: parsed.wishlist,
+          }));
+          return true;
+        }}
+        onOpenUnit={(u, mode) => openUnitIn3D(u, mode)}
+      />
+
+      {/* Haifa Surroundings, Map & Target-Price Guide Modal */}
+      <NeighborhoodModal open={surroundingsOpen} lang={lang} onClose={() => setSurroundingsOpen(false)} />
     </div>
   );
 }

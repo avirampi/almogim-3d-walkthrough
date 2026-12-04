@@ -1,12 +1,17 @@
 import { APARTMENTS } from '../data/apartments';
 import { floorName, fmtILS, MAX_COMPARE_UNITS, outdoorLabel, roomColor } from '../domain/explorer';
+import { evaluateUnitFinance, type FinanceProfile } from '../domain/finance';
 import { compass8Label, computeBalconyBearing } from '../domain/orientation';
+import type { ViewAnalysis } from '../domain/viewAnalysis';
 import type { CameraMode } from '../types/apartment';
 import type { CardinalDir, InventoryUnit } from '../types/site';
 
 interface CompareDrawerProps {
   open: boolean;
   units: InventoryUnit[];
+  finance: FinanceProfile;
+  viewsById: Record<string, ViewAnalysis>;
+  scoresById: Record<string, number>;
   onClose: () => void;
   onRemove: (unitId: string) => void;
   onClearAll: () => void;
@@ -18,6 +23,9 @@ const AIR_DIRS: CardinalDir[] = ['N', 'E', 'S', 'W'];
 export function CompareDrawer({
   open,
   units,
+  finance,
+  viewsById,
+  scoresById,
   onClose,
   onRemove,
   onClearAll,
@@ -101,6 +109,14 @@ export function CompareDrawer({
               </thead>
               <tbody className="divide-y divide-white/5">
                 <tr>
+                  <td className="py-2.5 pr-3 text-slate-400">Match score</td>
+                  {units.map((u) => (
+                    <td key={u.id} className="py-2.5 px-3 font-bold text-emerald-300">
+                      {scoresById[u.id] ?? 0}%
+                    </td>
+                  ))}
+                </tr>
+                <tr>
                   <td className="py-2.5 pr-3 text-slate-400">Rooms</td>
                   {units.map((u) => (
                     <td key={u.id} className="py-2.5 px-3 font-bold" style={{ color: roomColor(u.rooms) }}>
@@ -141,6 +157,33 @@ export function CompareDrawer({
                       {u.store != null ? `${u.store} m²` : '—'}
                     </td>
                   ))}
+                </tr>
+                <tr>
+                  <td className="py-2.5 pr-3 text-slate-400">Parking</td>
+                  {units.map((u) => (
+                    <td key={u.id} className="py-2.5 px-3 text-slate-200">
+                      {u.park != null ? `🅿 ${u.park}` : '—'}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="py-2.5 pr-3 text-slate-400">View / Facing</td>
+                  {units.map((u) => {
+                    const v = viewsById[u.id];
+                    return (
+                      <td key={u.id} className="py-2.5 px-3">
+                        {v?.openView ? (
+                          <span className="text-emerald-300 font-semibold">👁 Open view</span>
+                        ) : v?.facingBuildingId ? (
+                          <span className="text-amber-200">
+                            {v.facingBuildingId} · {v.facingDistanceM} m
+                          </span>
+                        ) : (
+                          <span className="text-slate-500">—</span>
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr>
                   <td className="py-2.5 pr-3 text-slate-400">Air directions</td>
@@ -187,6 +230,28 @@ export function CompareDrawer({
                       {u.ppm != null ? fmtILS(u.ppm) : <span className="text-slate-500 font-normal">—</span>}
                     </td>
                   ))}
+                </tr>
+                <tr>
+                  <td className="py-2.5 pr-3 text-slate-400">Est. mortgage</td>
+                  {units.map((u) => {
+                    const fin = evaluateUnitFinance(u, finance);
+                    return (
+                      <td
+                        key={u.id}
+                        className={`py-2.5 px-3 font-semibold ${
+                          !fin
+                            ? 'text-slate-500 font-normal'
+                            : fin.fit === 'fit'
+                              ? 'text-emerald-300'
+                              : fin.fit === 'tight'
+                                ? 'text-amber-300'
+                                : 'text-rose-300'
+                        }`}
+                      >
+                        {fin ? `${fmtILS(fin.monthlyPayment)}/mo` : '—'}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr>
                   <td className="py-3 pr-3 text-slate-400">Inspect in 3D</td>

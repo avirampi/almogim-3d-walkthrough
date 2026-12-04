@@ -33,6 +33,11 @@ describe('406-unit inventory, air-direction cross-check, explorer & compare logi
       expect(u.area).toBeGreaterThan(0);
       expect(u.bal).toBeGreaterThanOrEqual(0);
       expect(u.air).toMatch(/^[NESW]+$/);
+      if (u.park != null) {
+        expect(Number.isInteger(u.park)).toBe(true);
+        expect(u.park).toBeGreaterThanOrEqual(1);
+        expect(u.park).toBeLessThanOrEqual(3);
+      }
       if (u.target) expect(u.price).toBeGreaterThan(0);
 
       if (u.m) {

@@ -50,7 +50,7 @@ export const outdoorLabel = (u: InventoryUnit): string =>
   u.kind === 'garden' ? 'Garden' : u.kind === 'penthouse' ? 'Terrace' : 'Balcony';
 
 export function hydrateUnits(raw: RawUnitTuple[]): InventoryUnit[] {
-  return raw.map(([b, apt, floor, type, rooms, area, bal, store, target, price, air, m, fit, note]) => ({
+  return raw.map(([b, apt, floor, type, rooms, area, bal, store, target, price, air, m, fit, note, park]) => ({
     id: `${b}-${apt}`,
     b,
     apt,
@@ -60,6 +60,7 @@ export function hydrateUnits(raw: RawUnitTuple[]): InventoryUnit[] {
     area,
     bal,
     store,
+    park: park ?? null,
     target,
     price,
     air: air ?? '',
@@ -100,6 +101,7 @@ export const byPlace = (a: InventoryUnit, b: InventoryUnit): number =>
   bOrder(a.b) - bOrder(b.b) || a.floor - b.floor || a.apt - b.apt;
 
 export const SORTS: Record<SortKey, (a: InventoryUnit, b: InventoryUnit) => number> = {
+  'score-desc': (a, b) => b.rooms - a.rooms || b.area - a.area || byPlace(a, b), // overridden with live scores when sorting by score
   'rooms-desc': (a, b) => b.rooms - a.rooms || b.area - a.area || byPlace(a, b),
   'rooms-asc': (a, b) => a.rooms - b.rooms || a.area - b.area || byPlace(a, b),
   bldg: byPlace,

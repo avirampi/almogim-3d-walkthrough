@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
 import {
-  floorName,
   floorShort,
+  fmtILS,
   fmtM,
   groupUnits,
   isFiltered,
   matchesFilters,
-  outdoorLabel,
   roomColor,
   SORTS,
 } from '../domain/explorer';
+import { evaluateUnitFinance, type FinanceProfile } from '../domain/finance';
+import { localizeFloor, localizeOutdoor, sqmUnit, t, type Lang } from '../domain/i18n';
+import type { PreferenceWeights, SmartBadge } from '../domain/viewAnalysis';
 import type { EngineSnapshot } from '../types/apartment';
 import type {
   BuildingDef,
@@ -20,13 +22,25 @@ import type {
   SortKey,
   UnitKind,
 } from '../types/site';
+import { BudgetPanel } from './BudgetPanel';
 import { SunPanel } from './SunPanel';
 
 interface SiteExplorerProps {
+  lang: Lang;
+  onToggleLang: () => void;
   units: InventoryUnit[];
   buildings: BuildingDef[];
   bldById: Record<string, BuildingDef>;
   filters: ExplorerFilters;
+  hideTaken: boolean;
+  fitsBudgetOnly: boolean;
+  takenSet: Set<string>;
+  wishlistIds: Set<string>;
+  scoresById: Record<string, number>;
+  badgesById: Record<string, SmartBadge[]>;
+  lotteryPosition: number;
+  finance: FinanceProfile;
+  weights: PreferenceWeights;
   selectedUnit: InventoryUnit | null;
   selectedBuilding: string | null;
   compareIds: string[];
@@ -34,12 +48,19 @@ interface SiteExplorerProps {
   mobileSheetOpen: boolean;
   onMobileSheetChange: (open: boolean) => void;
   onFiltersChange: (next: ExplorerFilters) => void;
+  onHideTakenChange: (v: boolean) => void;
+  onFitsBudgetOnlyChange: (v: boolean) => void;
+  onLotteryPositionChange: (pos: number) => void;
+  onFinanceChange: (next: FinanceProfile) => void;
+  onWeightsChange: (next: PreferenceWeights) => void;
   onResetFilters: () => void;
   onSelectUnit: (unit: InventoryUnit) => void;
   onOpenUnit: (unit: InventoryUnit) => void;
   onSelectBuilding: (bid: string) => void;
   onOpenModels: () => void;
   onOpenCompare: () => void;
+  onOpenWishlist: () => void;
+  onOpenSurroundings: () => void;
   onSunDate: (iso: string) => void;
   onSunHour: (h: number) => void;
 }
@@ -54,19 +75,32 @@ const SUN_ICON = (
   </svg>
 );
 
+const BADGE_TONE: Record<SmartBadge['tone'], string> = {
+  emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/25',
+  sky: 'bg-sky-500/15 text-sky-300 border-sky-400/25',
+  amber: 'bg-amber-500/15 text-amber-300 border-amber-400/25',
+  violet: 'bg-violet-500/15 text-violet-300 border-violet-400/25',
+};
+
 const AIR_DIRS: CardinalDir[] = ['N', 'E', 'S', 'W'];
-const KINDS: [UnitKind, string][] = [
-  ['regular', 'Regular'],
-  ['garden', 'Garden'],
-  ['penthouse', 'Penthouse'],
-];
 const FLOORS = Array.from({ length: 19 }, (_, i) => i - 1);
 
 export function SiteExplorer({
+  lang,
+  onToggleLang,
   units,
   buildings,
   bldById,
   filters,
+  hideTaken,
+  fitsBudgetOnly,
+  takenSet,
+  wishlistIds,
+  scoresById,
+  badgesById,
+  lotteryPosition,
+  finance,
+  weights,
   selectedUnit,
   selectedBuilding,
   compareIds,
@@ -74,27 +108,50 @@ export function SiteExplorer({
   mobileSheetOpen,
   onMobileSheetChange,
   onFiltersChange,
+  onHideTakenChange,
+  onFitsBudgetOnlyChange,
+  onLotteryPositionChange,
+  onFinanceChange,
+  onWeightsChange,
   onResetFilters,
   onSelectUnit,
   onOpenUnit,
   onSelectBuilding,
   onOpenModels,
   onOpenCompare,
+  onOpenWishlist,
+  onOpenSurroundings,
   onSunDate,
   onSunHour,
 }: SiteExplorerProps) {
   const [tab, setTab] = useState<'units' | 'buildings'>('units');
   const [showSiteSun, setShowSiteSun] = useState(false);
+  const [showBudget, setShowBudget] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const roomValues = useMemo(() => [...new Set(units.map((u) => u.rooms))].sort((a, b) => a - b), [units]);
-  const targetCount = useMemo(() => units.filter((u) => u.target).length, [units]);
-  const activeFilterFlag = isFiltered(filters);
-
-  const filtered = useMemo(
-    () => units.filter((u) => matchesFilters(u, filters)).sort(SORTS[filters.sort]),
-    [units, filters],
+  const targetUnits = useMemo(() => units.filter((u) => u.target), [units]);
+  const availableTargetCount = useMemo(
+    () => targetUnits.filter((u) => !takenSet.has(u.id)).length,
+    [targetUnits, takenSet],
   );
+  const activeFilterFlag = isFiltered(filters) || hideTaken || fitsBudgetOnly;
+
+  const filtered = useMemo(() => {
+    const base = units.filter((u) => {
+      if (!matchesFilters(u, filters)) return false;
+      if (hideTaken && takenSet.has(u.id)) return false;
+      if (fitsBudgetOnly) {
+        const fin = evaluateUnitFinance(u, finance);
+        if (!fin || fin.fit === 'over') return false;
+      }
+      return true;
+    });
+    if (filters.sort === 'score-desc') {
+      return base.sort((a, b) => (scoresById[b.id] ?? 0) - (scoresById[a.id] ?? 0) || SORTS['rooms-desc'](a, b));
+    }
+    return base.sort(SORTS[filters.sort]);
+  }, [units, filters, hideTaken, takenSet, fitsBudgetOnly, finance, scoresById]);
 
   const groups = useMemo(
     () => groupUnits(filtered, filters.group, filters.sort, bldById),
@@ -126,6 +183,11 @@ export function SiteExplorer({
   };
 
   const hasSelection = Boolean(selectedUnit || selectedBuilding);
+  const kinds: [UnitKind, string][] = [
+    ['regular', t(lang, 'regular')],
+    ['garden', t(lang, 'garden')],
+    ['penthouse', t(lang, 'penthouse')],
+  ];
 
   return (
     <>
@@ -133,18 +195,35 @@ export function SiteExplorer({
       <div className="md:hidden fixed top-[max(0.75rem,env(safe-area-inset-top))] inset-x-3 z-20 flex flex-col gap-2 pointer-events-none">
         <div className="glass px-3 py-2 flex items-center justify-between gap-2 pointer-events-auto">
           <div className="min-w-0">
-            <h1 className="text-xs font-bold tracking-tight truncate">Shmurat Almogim · Haifa</h1>
+            <h1 className="text-xs font-bold tracking-tight truncate">{t(lang, 'appTitle')}</h1>
             <div className="text-[11px] text-slate-400 truncate">
-              {filtered.length} of {units.length} apartments · {buildings.length} buildings
+              {filtered.length} {t(lang, 'of')} {units.length} · #{lotteryPosition}/325
             </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={onToggleLang}
+              aria-label="Switch language"
+              className="btn !py-1.5 !px-2 min-h-[36px] text-[11px] font-bold"
+            >
+              {lang === 'he' ? 'EN' : 'עב'}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSurroundings}
+              aria-label={t(lang, 'surroundings')}
+              title={t(lang, 'surroundings')}
+              className="btn !py-1.5 !px-2 min-h-[36px] text-xs"
+            >
+              🗺
+            </button>
             <button
               type="button"
               onClick={() => setShowSiteSun((v) => !v)}
               title="Toggle 3D site sunlight simulator"
               aria-label="Toggle site sunlight"
-              className={`btn !py-1.5 !px-2.5 min-h-[36px] inline-flex items-center justify-center ${
+              className={`btn !py-1.5 !px-2 min-h-[36px] inline-flex items-center justify-center ${
                 showSiteSun ? '!bg-amber-400/20 !text-amber-300 !border-amber-400/40' : 'text-amber-300'
               }`}
             >
@@ -182,34 +261,40 @@ export function SiteExplorer({
           aria-label="Mobile quick actions"
           className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-3 z-20"
         >
-          <div className="glass p-1.5 grid grid-cols-3 gap-1.5">
+          <div className="glass p-1.5 grid grid-cols-4 gap-1">
             <button
               type="button"
               onClick={() => openMobileList(false)}
-              className="btn primary !py-2.5 min-h-[42px] text-xs truncate"
+              className="btn primary !py-2.5 !px-1.5 min-h-[42px] text-[11px] truncate"
             >
-              List ({filtered.length})
+              {t(lang, 'list')} ({filtered.length})
             </button>
             <button
               type="button"
               onClick={() => openMobileList(true)}
-              className={`btn !py-2.5 min-h-[42px] text-xs relative ${
+              className={`btn !py-2.5 !px-1.5 min-h-[42px] text-[11px] truncate ${
                 activeFilterFlag ? '!border-amber-400/60 !text-amber-200' : ''
               }`}
             >
-              Filters
-              {activeFilterFlag && (
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 ml-1.5 align-middle" />
-              )}
+              {t(lang, 'filters')}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenWishlist}
+              className={`btn !py-2.5 !px-1.5 min-h-[42px] text-[11px] truncate ${
+                wishlistIds.size > 0 ? '!bg-amber-400/20 !text-amber-200 !border-amber-400/40' : ''
+              }`}
+            >
+              ★ ({wishlistIds.size})
             </button>
             <button
               type="button"
               onClick={onOpenCompare}
-              className={`btn !py-2.5 min-h-[42px] text-xs ${
+              className={`btn !py-2.5 !px-1.5 min-h-[42px] text-[11px] truncate ${
                 compareIds.length > 0 ? '!bg-sky-500/25 !text-sky-200 !border-sky-400/40' : ''
               }`}
             >
-              Compare ({compareIds.length})
+              {t(lang, 'compare')} ({compareIds.length})
             </button>
           </div>
         </nav>
@@ -228,7 +313,7 @@ export function SiteExplorer({
         aria-label="Site and Units Explorer"
         className={`glass fixed z-30 md:z-20 flex flex-col overflow-hidden transition-transform duration-200
           inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[84dvh]
-          md:inset-x-auto md:top-3 md:left-3 md:bottom-3 md:max-h-none md:w-[380px] md:translate-y-0 md:pointer-events-auto
+          md:inset-x-auto md:top-3 md:left-3 md:bottom-3 md:max-h-none md:w-[392px] md:translate-y-0 md:pointer-events-auto
           ${mobileSheetOpen ? 'translate-y-0 pointer-events-auto' : 'translate-y-[115%] pointer-events-none md:flex'}`}
       >
         {/* Mobile grab handle */}
@@ -237,15 +322,24 @@ export function SiteExplorer({
         </div>
 
         {/* Header */}
-        <div className="p-3.5 pb-2.5 border-b border-white/10">
+        <div className="p-3.5 pb-2.5 border-b border-white/10 shrink-0">
           <div className="flex items-start justify-between gap-2">
-            <div>
-              <h1 className="text-sm font-bold tracking-tight">Shmurat Almogim · Haifa</h1>
-              <div className="text-[11px] text-slate-400">
-                {units.length} apartments · {buildings.length} buildings · {targetCount} at target price
+            <div className="min-w-0">
+              <h1 className="text-sm font-bold tracking-tight truncate">{t(lang, 'appTitle')}</h1>
+              <div className="text-[11px] text-slate-400 truncate">
+                {t(lang, 'lotterySub')} · #{lotteryPosition}/325 · {availableTargetCount}{' '}
+                {lang === 'he' ? 'פנויות' : 'free'}
               </div>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={onToggleLang}
+                title="Switch Hebrew / English"
+                className="hidden md:inline-flex btn !py-1.5 !px-2 text-[11px] font-bold"
+              >
+                {lang === 'he' ? 'EN' : 'עב'}
+              </button>
               <button
                 type="button"
                 onClick={() => setShowSiteSun((v) => !v)}
@@ -260,9 +354,9 @@ export function SiteExplorer({
                 type="button"
                 onClick={onOpenModels}
                 title="Open the 3D apartment models"
-                className="hidden md:inline-flex btn shrink-0 !py-1.5"
+                className="hidden md:inline-flex btn shrink-0 !py-1.5 text-xs"
               >
-                3D models ▸
+                {t(lang, 'models3d')} ▸
               </button>
               <button
                 type="button"
@@ -274,6 +368,56 @@ export function SiteExplorer({
               </button>
             </div>
           </div>
+
+          {/* Quick Winner Tools Strip: Budget/Queue, Wishlist, Surroundings */}
+          <div className="grid grid-cols-3 gap-1.5 mt-2.5">
+            <button
+              type="button"
+              onClick={() => setShowBudget((v) => !v)}
+              className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer truncate ${
+                showBudget
+                  ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40'
+                  : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
+              }`}
+            >
+              💰 {t(lang, 'budget')}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenWishlist}
+              className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer truncate ${
+                wishlistIds.size > 0
+                  ? 'bg-amber-400/20 text-amber-200 border-amber-400/40 hover:bg-amber-400/30'
+                  : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
+              }`}
+            >
+              ★ {t(lang, 'wishlist')} ({wishlistIds.size})
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSurroundings}
+              className="px-2 py-1.5 rounded-lg text-[11px] font-semibold border bg-white/5 text-slate-200 border-white/10 hover:bg-white/10 transition cursor-pointer truncate"
+            >
+              🗺 {t(lang, 'surroundings')}
+            </button>
+          </div>
+
+          {/* Collapsible Budget & Queue Panel */}
+          {showBudget && (
+            <div className="mt-2.5">
+              <BudgetPanel
+                lang={lang}
+                lotteryPosition={lotteryPosition}
+                availableTargetCount={availableTargetCount}
+                takenCount={takenSet.size}
+                finance={finance}
+                weights={weights}
+                onLotteryPositionChange={onLotteryPositionChange}
+                onFinanceChange={onFinanceChange}
+                onWeightsChange={onWeightsChange}
+              />
+            </div>
+          )}
 
           {/* Desktop collapsible Sun slider inside panel */}
           {showSiteSun && (
@@ -292,7 +436,7 @@ export function SiteExplorer({
           )}
 
           {/* Tabs + Compare pill + Mobile filter accordion button */}
-          <div className="flex items-center gap-1.5 mt-3">
+          <div className="flex items-center gap-1.5 mt-2.5">
             <div className="flex flex-1 gap-1 bg-white/5 p-1 rounded-lg">
               <button
                 type="button"
@@ -301,7 +445,7 @@ export function SiteExplorer({
                   tab === 'units' ? 'bg-slate-200 text-slate-900' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                Apartments
+                {t(lang, 'apartments')}
               </button>
               <button
                 type="button"
@@ -310,7 +454,7 @@ export function SiteExplorer({
                   tab === 'buildings' ? 'bg-slate-200 text-slate-900' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                Buildings
+                {t(lang, 'buildings')}
               </button>
             </div>
             <button
@@ -322,7 +466,7 @@ export function SiteExplorer({
                   : 'bg-white/5 text-slate-300 border-white/10'
               }`}
             >
-              {mobileFiltersOpen ? 'Hide filters' : 'Filters'}
+              {mobileFiltersOpen ? t(lang, 'hideFilters') : t(lang, 'filters')}
             </button>
             <button
               type="button"
@@ -333,19 +477,19 @@ export function SiteExplorer({
                   : 'bg-white/5 text-slate-400 border-white/10 hover:text-slate-200'
               }`}
             >
-              Compare ({compareIds.length})
+              {t(lang, 'compare')} ({compareIds.length})
             </button>
           </div>
         </div>
 
-        {/* Filters (always visible on desktop; collapsible on mobile so list stays easy to scroll) */}
+        {/* Filters */}
         <div
           className={`${
             mobileFiltersOpen ? 'block' : 'hidden md:block'
-          } shrink-0 px-3.5 py-2.5 space-y-2 border-b border-white/10 text-xs overflow-y-auto custom-scroll max-h-[42dvh] md:max-h-none`}
+          } shrink-0 px-3.5 py-2.5 space-y-2 border-b border-white/10 text-xs overflow-y-auto custom-scroll max-h-[40dvh] md:max-h-[36dvh]`}
         >
           <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">Rooms</span>
+            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'rooms')}</span>
             <div className="flex flex-wrap gap-1">
               {roomValues.map((r) => (
                 <button
@@ -355,7 +499,7 @@ export function SiteExplorer({
                   className={`chip ${filters.rooms.includes(r) ? 'on' : ''}`}
                 >
                   <span
-                    className="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle"
+                    className="inline-block w-1.5 h-1.5 rounded-full me-1 align-middle"
                     style={{ background: roomColor(r) }}
                   />
                   {r}
@@ -365,24 +509,24 @@ export function SiteExplorer({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">Building</span>
+            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'building')}</span>
             <select
               aria-label="Filter by building"
               value={filters.b}
               onChange={(e) => onFiltersChange({ ...filters, b: e.target.value })}
               className="sel flex-1"
             >
-              <option value="">All buildings</option>
+              <option value="">{t(lang, 'allBuildings')}</option>
               {buildings.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.id} · plot {b.plot}
+                  {b.id} · {t(lang, 'plot')} {b.plot}
                 </option>
               ))}
             </select>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">Floor</span>
+            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'floor')}</span>
             <select
               aria-label="Minimum floor"
               value={filters.fmin}
@@ -394,11 +538,11 @@ export function SiteExplorer({
             >
               {FLOORS.map((f) => (
                 <option key={f} value={f}>
-                  {floorName(f)}
+                  {localizeFloor(lang, f)}
                 </option>
               ))}
             </select>
-            <span className="text-slate-500">to</span>
+            <span className="text-slate-500">{t(lang, 'to')}</span>
             <select
               aria-label="Maximum floor"
               value={filters.fmax}
@@ -410,16 +554,14 @@ export function SiteExplorer({
             >
               {FLOORS.map((f) => (
                 <option key={f} value={f}>
-                  {floorName(f)}
+                  {localizeFloor(lang, f)}
                 </option>
               ))}
             </select>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400" title="Show apartments open to ALL selected directions">
-              Air
-            </span>
+            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'air')}</span>
             <div className="flex gap-1">
               {AIR_DIRS.map((d) => (
                 <button
@@ -435,9 +577,9 @@ export function SiteExplorer({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">Kind</span>
+            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'kind')}</span>
             <div className="flex flex-wrap gap-1">
-              {KINDS.map(([k, label]) => (
+              {kinds.map(([k, label]) => (
                 <button
                   key={k}
                   type="button"
@@ -450,25 +592,52 @@ export function SiteExplorer({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer">
-            <span className="w-14 shrink-0" />
-            <input
-              type="checkbox"
-              checked={filters.target}
-              onChange={(e) => onFiltersChange({ ...filters, target: e.target.checked })}
-              className="accent-amber-400 w-3.5 h-3.5"
-            />
-            Target price only <span className="text-slate-500">(מחיר מטרה)</span>
-          </label>
+          <div className="space-y-1 pt-0.5">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <span className="w-14 shrink-0" />
+              <input
+                type="checkbox"
+                checked={filters.target}
+                onChange={(e) => onFiltersChange({ ...filters, target: e.target.checked })}
+                className="accent-amber-400 w-3.5 h-3.5"
+              />
+              {t(lang, 'targetOnly')}
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <span className="w-14 shrink-0" />
+              <input
+                type="checkbox"
+                checked={fitsBudgetOnly}
+                onChange={(e) => onFitsBudgetOnlyChange(e.target.checked)}
+                className="accent-emerald-400 w-3.5 h-3.5"
+              />
+              {t(lang, 'fitsBudgetOnly')}
+            </label>
+            {takenSet.size > 0 && (
+              <label className="flex items-center gap-2 cursor-pointer">
+                <span className="w-14 shrink-0" />
+                <input
+                  type="checkbox"
+                  checked={hideTaken}
+                  onChange={(e) => onHideTakenChange(e.target.checked)}
+                  className="accent-rose-400 w-3.5 h-3.5"
+                />
+                {t(lang, 'hideTaken')} ({takenSet.size})
+              </label>
+            )}
+          </div>
 
           <div className="flex items-center gap-2 pt-1 border-t border-white/5">
-            <span className="w-14 shrink-0 text-slate-400 pt-1">Sort</span>
+            <span className="w-14 shrink-0 text-slate-400 pt-1">{t(lang, 'sort')}</span>
             <select
               aria-label="Sort apartments"
               value={filters.sort}
               onChange={(e) => onFiltersChange({ ...filters, sort: e.target.value as SortKey })}
               className="sel flex-1 mt-1"
             >
+              <option value="score-desc">
+                {lang === 'he' ? 'ציון התאמה אישי · הגבוה ביותר' : 'Personal match score · best first'}
+              </option>
               <option value="rooms-desc">Rooms · most first</option>
               <option value="rooms-asc">Rooms · fewest first</option>
               <option value="bldg">Building → floor → apt</option>
@@ -482,7 +651,7 @@ export function SiteExplorer({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">Group</span>
+            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'group')}</span>
             <select
               aria-label="Group apartments"
               value={filters.group}
@@ -500,16 +669,16 @@ export function SiteExplorer({
         </div>
 
         {/* Count bar */}
-        <div className="flex items-center justify-between px-3.5 py-1.5 text-[11px] text-slate-400">
+        <div className="flex items-center justify-between px-3.5 py-1.5 text-[11px] text-slate-400 shrink-0">
           <span>
-            {filtered.length} of {units.length} apartments
+            {filtered.length} {t(lang, 'of')} {units.length} {t(lang, 'apartments').toLowerCase()}
           </span>
           <button
             type="button"
             onClick={onResetFilters}
             className="hover:text-white underline-offset-2 hover:underline cursor-pointer"
           >
-            Reset filters
+            {t(lang, 'resetFilters')}
           </button>
         </div>
 
@@ -534,7 +703,7 @@ export function SiteExplorer({
                     <div className="text-[13px] font-bold">
                       {b.id}{' '}
                       <span className="text-slate-400 font-normal text-[11px]">
-                        plot {b.plot} · floors {floorShort(b.minFloor)}–{b.maxFloor}
+                        {t(lang, 'plot')} {b.plot} · {t(lang, 'floor')} {floorShort(b.minFloor)}–{b.maxFloor}
                       </span>
                     </div>
                     <div className="text-[11px]">
@@ -542,7 +711,9 @@ export function SiteExplorer({
                       <span className="text-slate-400"> / {us.length}</span>
                     </div>
                   </div>
-                  <div className="text-[11px] text-slate-400 mb-1.5">{rooms} rooms</div>
+                  <div className="text-[11px] text-slate-400 mb-1.5">
+                    {rooms} {t(lang, 'rooms')}
+                  </div>
                   <div className="flex h-[7px] rounded overflow-hidden bg-white/5">
                     {roomValues.map((r) => {
                       const n = us.filter((u) => u.rooms === r).length;
@@ -559,19 +730,25 @@ export function SiteExplorer({
               );
             })
           ) : filtered.length === 0 ? (
-            <div className="text-center text-xs text-slate-400 py-10">No apartment matches these filters.</div>
+            <div className="text-center text-xs text-slate-400 py-10">{t(lang, 'noMatches')}</div>
           ) : (
             groups.map((grp) => (
               <div key={grp.key}>
                 {grp.label && (
                   <div className="sticky top-0 z-[1] bg-slate-900/95 text-[11px] font-bold tracking-wide text-slate-300 px-2.5 pt-2.5 pb-1 flex justify-between">
-                    {grp.label}
+                    {lang === 'he' ? grp.label.replace(/\brooms\b/g, 'חדרים').replace(/^Building /, 'בניין ') : grp.label}
                     <span className="text-slate-500 font-semibold">{grp.units.length}</span>
                   </div>
                 )}
                 {grp.units.map((u) => {
                   const isSel = selectedUnit?.id === u.id;
                   const isCompared = compareIds.includes(u.id);
+                  const isWish = wishlistIds.has(u.id);
+                  const isTaken = takenSet.has(u.id);
+                  const fin = evaluateUnitFinance(u, finance);
+                  const score = scoresById[u.id] ?? 0;
+                  const badges = (badgesById[u.id] ?? []).slice(0, 2);
+
                   return (
                     <div
                       key={u.id}
@@ -580,32 +757,70 @@ export function SiteExplorer({
                       onDoubleClick={() => onOpenUnit(u)}
                       className={`grid grid-cols-[5px_1fr_auto] gap-2.5 items-center px-2.5 py-2 md:py-1.5 rounded-xl cursor-pointer transition ${
                         isSel ? 'bg-amber-400/15 ring-1 ring-amber-400/55' : 'hover:bg-white/5'
-                      }`}
+                      } ${isTaken ? 'opacity-45' : ''}`}
                     >
                       <div className="self-stretch rounded" style={{ background: roomColor(u.rooms) }} />
                       <div className="min-w-0">
-                        <div className="text-[13px] font-semibold truncate flex items-center gap-1.5">
-                          <span>
-                            {u.b} · Apt {u.apt}
-                            <span className="text-slate-400 font-normal"> · {floorName(u.floor)}</span>
+                        <div className="text-[13px] font-semibold truncate flex items-center gap-1">
+                          <span className={isTaken ? 'line-through' : ''}>
+                            {u.b} · {t(lang, 'apt')} {u.apt}
+                            <span className="text-slate-400 font-normal"> · {localizeFloor(lang, u.floor)}</span>
                           </span>
+                          {isTaken && (
+                            <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-rose-500/25 text-rose-300">
+                              {t(lang, 'takenBadge')}
+                            </span>
+                          )}
+                          {isWish && <span className="text-amber-300 text-[11px]">★</span>}
                           {isCompared && (
-                            <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-300">
+                            <span className="text-[9px] font-bold uppercase px-1 py-0.5 rounded bg-sky-500/25 text-sky-300">
                               cmp
                             </span>
                           )}
                         </div>
                         <div className="text-[11px] text-slate-400 truncate">
-                          {u.type} · {u.area} m² + {u.bal} m² {outdoorLabel(u).toLowerCase()}
+                          {u.type} · {u.area} {sqmUnit(lang)} + {u.bal} {sqmUnit(lang)}{' '}
+                          {localizeOutdoor(lang, u.kind).toLowerCase()}
+                          {u.park ? ` · 🅿${u.park}` : ''}
                         </div>
+                        {badges.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {badges.map((bg) => (
+                              <span
+                                key={bg.key}
+                                className={`text-[9.5px] px-1.5 py-0.2 rounded border ${BADGE_TONE[bg.tone]}`}
+                              >
+                                {t(lang, bg.key)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      <div className="text-right">
-                        <div className="text-[12px] font-bold" style={{ color: roomColor(u.rooms) }}>
-                          {u.rooms} rooms
+                      <div className="text-end">
+                        <div className="flex items-center justify-end gap-1">
+                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-white/10 text-emerald-300">
+                            {score}%
+                          </span>
+                          <span className="text-[12px] font-bold" style={{ color: roomColor(u.rooms) }}>
+                            {u.rooms}r
+                          </span>
                         </div>
                         <div className={`text-[11px] ${u.price ? 'text-slate-200' : 'text-slate-500'}`}>
-                          {u.price ? fmtM(u.price) : 'no target price'}
+                          {u.price ? fmtM(u.price) : t(lang, 'noTargetPrice')}
                         </div>
+                        {fin && (
+                          <div
+                            className={`text-[10px] ${
+                              fin.fit === 'fit'
+                                ? 'text-emerald-300'
+                                : fin.fit === 'tight'
+                                  ? 'text-amber-300'
+                                  : 'text-rose-300'
+                            }`}
+                          >
+                            ~{fmtILS(fin.monthlyPayment)}/mo
+                          </div>
+                        )}
                         <div className="mt-0.5 whitespace-nowrap">
                           {AIR_DIRS.map((d) => (
                             <span key={d} className={`dir ${u.air.includes(d) ? 'on' : ''}`}>

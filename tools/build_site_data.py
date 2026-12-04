@@ -43,11 +43,12 @@ with pdfplumber.open(INVENTORY) as pdf:
                 units.append(dict(
                     b=c[16], plot=int(c[15]), apt=int(c[14]), type=c[12].replace(' ', ''),
                     floor=int(c[11]), rooms=num(c[10]), area=num(c[9]), bal=num(c[8]), store=num(c[7]),
+                    park=int(c[6]) if c[6].isdigit() else None,
                     target=c[5] == 'ןכ', price=int(c[4].replace(',', '')) if c[4] else None))
 # C14 apt 4 straddles a page break in the source and is lost by the table extractor.
 if not any(u['b'] == 'C14' and u['apt'] == 4 for u in units):
     units.append(dict(b='C14', plot=215, apt=4, type='T-T5.5J', floor=1, rooms=5.5, area=133.4, bal=34.9,
-                      store=None, target=False, price=None))
+                      store=None, park=2, target=False, price=None))
 
 by = collections.defaultdict(dict)
 for u in units: by[u['b']][u['apt']] = u
@@ -257,7 +258,7 @@ for name, (lx, ly) in LABEL_PX.items():
 # Where the site-map image lies in site metres (x East, y North), for the 3D ground texture
 site_map = dict(file='blueprints/site/' + SITEMAP.name, w=round(W_ / PX_PER_M, 2), h=round(H_ / PX_PER_M, 2),
                 cx=round((W_ / 2 - ORIGIN[0]) / PX_PER_M, 2), cy=round(-(H_ / 2 - ORIGIN[1]) / PX_PER_M, 2))
-KEYS = ['b', 'apt', 'floor', 'type', 'rooms', 'area', 'bal', 'store', 'target', 'price', 'air', 'm', 'fit', 'note']
+KEYS = ['b', 'apt', 'floor', 'type', 'rooms', 'area', 'bal', 'store', 'target', 'price', 'air', 'm', 'fit', 'note', 'park']
 rows = sorted(units, key=lambda u: (u['b'][0], int(u['b'][1:]), u['apt']))
 unit_lines = ',\n'.join('  ' + json.dumps([u.get(k) for k in KEYS], ensure_ascii=False) for u in rows)
 bld_lines = ',\n'.join('  ' + json.dumps(b, ensure_ascii=False) for b in buildings)
