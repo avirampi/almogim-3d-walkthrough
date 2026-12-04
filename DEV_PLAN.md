@@ -114,5 +114,20 @@ Ordered by value to the apartment decision. Each phase ships on its own.
     - a conflict for B5 T5.5F. The 5B sheet shows the unit in the NE corner, while the table says N + W. The model follows the sheet, and the unit is flagged in the UI.
   - *Open:* 43 units link only to their type (no sheet for that building: T5I in C11/C14, T5C in D13, the penthouses, T4K in B2/B4–B8). P5G, P5H, P6C and P6F have no model (no sheets published).
 
+- **2026-12-04 — Phase 2 (real sun) done:** fixes I6 and most of I7.
+  - Solar altitude/azimuth for Haifa come from almanac formulas (≈0.3°). Local time follows Asia/Jerusalem with DST. Checked values: noon altitude 33.8° on 21 Dec and 80.7° on 21 Jun; on 21 Jun sunrise is 05:3x and sunset 19:5x.
+  - The sidebar has a date picker with 21 Dec / 20 Mar / 21 Jun / Today presets, and shows sunrise, sunset and the sun's bearing. The sun goes down at night, and the site view uses the same sun.
+  - In the apartment view, the unit is placed at its floor height, with the other 14 buildings extruded around it. These cast shadows, and are hidden in Top-Down.
+  - "Direct sun" readout for the balcony and living room: hours, a timeline bar for the chosen day, and a 21 Dec / 20 Mar / 21 Jun table.
+  - *Limits:* the unit's position along its facade is ±10 m and the ground is flat. Shading by the other wings of the unit's own building is not modelled. Units without a building sheet (`fit: 'type'`) get no neighbours.
+  - *Next:* compare panel (Phase 4.1) with sun hours per shortlisted unit, and sun hours in the site unit list.
+
+- **2026-12-04 — Production Architecture Conversion (v2.0) & Quality Gates:**
+  - Migrated from the 6,800-line single-file `index.html` into a modular **Vite 6 + TypeScript (strict) + React 19 + Tailwind CSS v4 + Three.js** codebase (`src/domain/`, `src/engine/`, `src/data/`, `src/components/`) with zero CDN dependencies.
+  - Fixed critical Phase 2 sign bugs in `sunDirection` (`az + northDeg`) and `ctxGroup` rotation (`-northDeg`), the 1-hour `fmtHM` rounding bug, `T-P6D`'s open terrace ceiling slab, and all **17 same-Y floor Z-fighting overlaps** (I2) plus `T-T5I` metadata.
+  - Added **Side-by-Side Apartment Compare Drawer** (up to 4 shortlisted units, persisted in `localStorage`) and **collapsible Site Sunlight simulator** in the 3D Site Explorer.
+  - Added procedural ground/plot fallback so the app runs cleanly on GitHub Pages without git-ignored sales PDFs.
+  - Added **ESLint 9**, **Prettier**, **Vitest** (solar, orientation round-trip, all 20 models live build + 0 Z-fighting + 348 wall openings, 406-unit inventory), **Playwright** headless Chromium E2E test, and **GitHub Actions CI/CD** deploying to GitHub Pages.
+
 ## 5. Suggested next step
-Do Phase 0 and Phase 1.1–1.3 together. The transform, the T-T5C flip and the blueprint underlay are one coherent change, and they make every later edit verifiable against the real plans.
+Add `variants` for the already-downloaded `T-T5I` (3C/11C/C14) and `T-T5C` (D13/D15) sheets (`+17` units upgraded from `type` → `exact`/`building`), add walk-mode wall collision (I4), and add live direct-sun hours into the Compare drawer.
