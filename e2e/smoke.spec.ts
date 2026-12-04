@@ -35,7 +35,14 @@ test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surrounding
   await expect(explorer.getByLabel('Time of day')).toBeVisible();
   await explorer.getByRole('button', { name: '21 Jun' }).click();
 
-  // 5. Filter apartments, add to Wishlist, mark Taken, & shortlist 2 units for Compare
+  // 5. Verify cascading Building dropdown: selecting 6 rooms + Target price narrows buildings to A1 & A7 only!
+  const bldgSelect = explorer.getByLabel('Filter by building');
+  await expect(bldgSelect.locator('option')).toHaveCount(16); // All + 15 buildings
+  await explorer.getByRole('button', { name: '6', exact: true }).click();
+  await expect(bldgSelect.locator('option')).toHaveCount(12); // All + 11 buildings with 6-room apts (excludes C11, C14, D13, D15)
+  await explorer.getByRole('button', { name: '6', exact: true }).click(); // clear 6-room filter
+
+  // Filter 5-room apartments, add to Wishlist, mark Taken, & shortlist 2 units for Compare
   await explorer.getByRole('button', { name: '5', exact: true }).click();
   await explorer.locator('[data-unit]').first().click();
 

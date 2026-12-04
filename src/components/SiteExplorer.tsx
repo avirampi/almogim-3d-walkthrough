@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   floorShort,
   fmtILS,
   fmtM,
+  getAvailableBuildingCounts,
+  getAvailableFloors,
   groupUnits,
   isFiltered,
   matchesFilters,
@@ -137,21 +139,46 @@ export function SiteExplorer({
   );
   const activeFilterFlag = isFiltered(filters) || hideTaken || fitsBudgetOnly;
 
-  const filtered = useMemo(() => {
-    const base = units.filter((u) => {
-      if (!matchesFilters(u, filters)) return false;
+  const extraPredicate = useCallback(
+    (u: InventoryUnit) => {
       if (hideTaken && takenSet.has(u.id)) return false;
       if (fitsBudgetOnly) {
         const fin = evaluateUnitFinance(u, finance);
         if (!fin || fin.fit === 'over') return false;
       }
       return true;
-    });
+    },
+    [hideTaken, takenSet, fitsBudgetOnly, finance],
+  );
+
+  // Cascading dropdown options: narrow Building & Floor selectors to options available under the other active filters
+  const availableCountByBldg = useMemo(
+    () => getAvailableBuildingCounts(units, filters, extraPredicate),
+    [units, filters, extraPredicate],
+  );
+  const availableBuildings = useMemo(
+    () => buildings.filter((b) => (availableCountByBldg[b.id] ?? 0) > 0),
+    [buildings, availableCountByBldg],
+  );
+  const availableFloors = useMemo(() => {
+    const fl = getAvailableFloors(units, filters, extraPredicate);
+    return fl.length > 0 ? fl : FLOORS;
+  }, [units, filters, extraPredicate]);
+
+  // If the currently selected building no longer has any matching units after another filter changed, auto-reset it to All
+  useEffect(() => {
+    if (filters.b && !(availableCountByBldg[filters.b] > 0)) {
+      onFiltersChange({ ...filters, b: '' });
+    }
+  }, [filters, availableCountByBldg, onFiltersChange]);
+
+  const filtered = useMemo(() => {
+    const base = units.filter((u) => matchesFilters(u, filters) && extraPredicate(u));
     if (filters.sort === 'score-desc') {
       return base.sort((a, b) => (scoresById[b.id] ?? 0) - (scoresById[a.id] ?? 0) || SORTS['rooms-desc'](a, b));
     }
     return base.sort(SORTS[filters.sort]);
-  }, [units, filters, hideTaken, takenSet, fitsBudgetOnly, finance, scoresById]);
+  }, [units, filters, extraPredicate, scoresById]);
 
   const groups = useMemo(
     () => groupUnits(filtered, filters.group, filters.sort, bldById),
@@ -516,10 +543,13 @@ export function SiteExplorer({
               onChange={(e) => onFiltersChange({ ...filters, b: e.target.value })}
               className="sel flex-1"
             >
-              <option value="">{t(lang, 'allBuildings')}</option>
-              {buildings.map((b) => (
+              <option value="">
+                {t(lang, 'allBuildings')}
+                {availableBuildings.length < buildings.length ? ` (${availableBuildings.length})` : ''}
+              </option>
+              {availableBuildings.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.id} · {t(lang, 'plot')} {b.plot}
+                  {b.id} · {t(lang, 'plot')} {b.plot} ({availableCountByBldg[b.id]})
                 </option>
               ))}
             </select>
@@ -529,14 +559,14 @@ export function SiteExplorer({
             <span className="w-14 shrink-0 text-slate-400">{t(lang, 'floor')}</span>
             <select
               aria-label="Minimum floor"
-              value={filters.fmin}
+              value={Math.max(filters.fmin, availableFloors[0])}
               onChange={(e) => {
                 const v = Number(e.target.value);
                 onFiltersChange({ ...filters, fmin: Math.min(v, filters.fmax), fmax: Math.max(v, filters.fmax) });
               }}
               className="sel flex-1"
             >
-              {FLOORS.map((f) => (
+              {availableFloors.map((f) => (
                 <option key={f} value={f}>
                   {localizeFloor(lang, f)}
                 </option>
@@ -545,14 +575,14 @@ export function SiteExplorer({
             <span className="text-slate-500">{t(lang, 'to')}</span>
             <select
               aria-label="Maximum floor"
-              value={filters.fmax}
+              value={Math.min(filters.fmax, availableFloors[availableFloors.length - 1])}
               onChange={(e) => {
                 const v = Number(e.target.value);
                 onFiltersChange({ ...filters, fmin: Math.min(filters.fmin, v), fmax: Math.max(filters.fmin, v) });
               }}
               className="sel flex-1"
             >
-              {FLOORS.map((f) => (
+              {availableFloors.map((f) => (
                 <option key={f} value={f}>
                   {localizeFloor(lang, f)}
                 </option>
@@ -685,7 +715,7 @@ export function SiteExplorer({
         {/* Scrollable List */}
         <div className="flex-1 overflow-y-auto custom-scroll px-1.5 pb-2">
           {tab === 'buildings' ? (
-            buildings.map((b) => {
+            (activeFilterFlag ? availableBuildings : buildings).map((b) => {
               const us = units.filter((u) => u.b === b.id);
               const rooms = [...new Set(us.map((u) => u.rooms))].sort((a, c) => a - c).join(' · ');
               const hitCount = countsByBldg[b.id] ?? 0;

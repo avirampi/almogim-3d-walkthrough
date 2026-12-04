@@ -3,6 +3,8 @@ import { APARTMENTS } from '../data/apartments';
 import { BUILDINGS, UNITS_RAW } from '../data/siteData';
 import {
   FILTER_DEFAULT,
+  getAvailableBuildingCounts,
+  getAvailableFloors,
   groupUnits,
   hydrateUnits,
   matchesFilters,
@@ -87,6 +89,19 @@ describe('406-unit inventory, air-direction cross-check, explorer & compare logi
       const total = grouped.reduce((sum, item) => sum + item.units.length, 0);
       expect(total).toBe(406);
     }
+
+    // Cascading filter dropdowns: 6-room units exist only in A1, A7, B-buildings, and C3 (never in C11, C14, D13, D15)
+    const sixRoomBldgs = getAvailableBuildingCounts(units, { ...FILTER_DEFAULT, rooms: [6] });
+    expect(sixRoomBldgs['A1']).toBeGreaterThan(0);
+    expect(sixRoomBldgs['A7']).toBeGreaterThan(0);
+    expect(sixRoomBldgs['D13']).toBeUndefined();
+    expect(sixRoomBldgs['D15']).toBeUndefined();
+    // 6-room Target Price units exist ONLY in towers A1 & A7
+    const sixRoomTargetBldgs = getAvailableBuildingCounts(units, { ...FILTER_DEFAULT, rooms: [6], target: true });
+    expect(Object.keys(sixRoomTargetBldgs).sort()).toEqual(['A1', 'A7']);
+
+    // Cascading floor options: 6-room units in B2 exist ONLY on floor 6 (penthouse)
+    expect(getAvailableFloors(units, { ...FILTER_DEFAULT, rooms: [6], b: 'B2' })).toEqual([6]);
   });
 
   it('manages the side-by-side compare shortlist up to MAX_COMPARE_UNITS', () => {

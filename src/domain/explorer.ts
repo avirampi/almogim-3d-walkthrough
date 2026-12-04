@@ -94,6 +94,44 @@ export function matchesFilters(u: InventoryUnit, f: ExplorerFilters): boolean {
   return true;
 }
 
+/**
+ * Counts how many units in each building match all active filters EXCEPT `filters.b`.
+ * Used to dynamically narrow the Building dropdown (e.g. picking 6 rooms shows only buildings that have 6-room units).
+ */
+export function getAvailableBuildingCounts(
+  units: InventoryUnit[],
+  f: ExplorerFilters,
+  extraPredicate?: (u: InventoryUnit) => boolean,
+): Record<string, number> {
+  const withoutB: ExplorerFilters = { ...f, b: '' };
+  const counts: Record<string, number> = {};
+  for (const u of units) {
+    if (!matchesFilters(u, withoutB)) continue;
+    if (extraPredicate && !extraPredicate(u)) continue;
+    counts[u.b] = (counts[u.b] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/**
+ * Returns sorted unique floors that match all active filters EXCEPT `fmin` / `fmax`.
+ * Used to dynamically narrow the Floor min/max dropdowns to floors that actually exist for the current selection.
+ */
+export function getAvailableFloors(
+  units: InventoryUnit[],
+  f: ExplorerFilters,
+  extraPredicate?: (u: InventoryUnit) => boolean,
+): number[] {
+  const withoutFloor: ExplorerFilters = { ...f, fmin: -1, fmax: 17 };
+  const set = new Set<number>();
+  for (const u of units) {
+    if (!matchesFilters(u, withoutFloor)) continue;
+    if (extraPredicate && !extraPredicate(u)) continue;
+    set.add(u.floor);
+  }
+  return [...set].sort((a, b) => a - b);
+}
+
 const cmpNull = (a: number | null, b: number | null): number =>
   a == null ? (b == null ? 0 : 1) : b == null ? -1 : a - b;
 
