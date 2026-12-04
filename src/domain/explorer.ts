@@ -1,0 +1,211 @@
+import type {
+  BuildingDef,
+  ExplorerFilters,
+  GroupKey,
+  InventoryUnit,
+  RawUnitTuple,
+  SortKey,
+} from '../types/site';
+
+export const FLOOR_H = 3.15;
+
+export const ROOM_COLORS: Record<number, string> = {
+  3: '#38bdf8',
+  4: '#34d399',
+  4.5: '#a3e635',
+  5: '#fbbf24',
+  5.5: '#fb923c',
+  6: '#f472b6',
+  6.5: '#c084fc',
+};
+
+export const FILTER_DEFAULT: ExplorerFilters = {
+  rooms: [],
+  b: '',
+  fmin: -1,
+  fmax: 17,
+  air: [],
+  kind: [],
+  target: false,
+  sort: 'rooms-desc',
+  group: 'rooms',
+};
+
+export const MAX_COMPARE_UNITS = 4;
+
+export const roomColor = (r: number): string => ROOM_COLORS[r] ?? '#94a3b8';
+export const bOrder = (id: string): number => id.charCodeAt(0) * 100 + parseInt(id.slice(1), 10);
+export const baseFloor = (b: BuildingDef): number => Math.min(b.minFloor, 0);
+export const bldHeight = (b: BuildingDef): number => (b.maxFloor - baseFloor(b) + 1) * FLOOR_H;
+
+export const floorName = (f: number): string =>
+  f === -1 ? 'Lower ground' : f === 0 ? 'Ground floor' : `Floor ${f}`;
+
+export const floorShort = (f: number): string => (f === -1 ? 'LG' : f === 0 ? 'G' : String(f));
+
+export const fmtM = (p: number): string => `₪${(p / 1e6).toFixed(2)}M`;
+export const fmtILS = (p: number): string => '₪' + Math.round(p).toLocaleString('en-US');
+
+export const outdoorLabel = (u: InventoryUnit): string =>
+  u.kind === 'garden' ? 'Garden' : u.kind === 'penthouse' ? 'Terrace' : 'Balcony';
+
+export function hydrateUnits(raw: RawUnitTuple[]): InventoryUnit[] {
+  return raw.map(([b, apt, floor, type, rooms, area, bal, store, target, price, air, m, fit, note]) => ({
+    id: `${b}-${apt}`,
+    b,
+    apt,
+    floor,
+    type,
+    rooms,
+    area,
+    bal,
+    store,
+    target,
+    price,
+    air: air ?? '',
+    m,
+    fit,
+    note,
+    kind: type.startsWith('T-G') ? 'garden' : type.startsWith('T-P') ? 'penthouse' : 'regular',
+    ppm: price && area ? price / area : null,
+  }));
+}
+
+export function isFiltered(f: ExplorerFilters): boolean {
+  return Boolean(
+    f.rooms.length ||
+      f.b ||
+      f.fmin > -1 ||
+      f.fmax < 17 ||
+      f.air.length ||
+      f.kind.length ||
+      f.target,
+  );
+}
+
+export function matchesFilters(u: InventoryUnit, f: ExplorerFilters): boolean {
+  if (f.rooms.length && !f.rooms.includes(u.rooms)) return false;
+  if (f.b && u.b !== f.b) return false;
+  if (u.floor < f.fmin || u.floor > f.fmax) return false;
+  if (f.air.some((d) => !u.air.includes(d))) return false;
+  if (f.kind.length && !f.kind.includes(u.kind)) return false;
+  if (f.target && !u.target) return false;
+  return true;
+}
+
+const cmpNull = (a: number | null, b: number | null): number =>
+  a == null ? (b == null ? 0 : 1) : b == null ? -1 : a - b;
+
+export const byPlace = (a: InventoryUnit, b: InventoryUnit): number =>
+  bOrder(a.b) - bOrder(b.b) || a.floor - b.floor || a.apt - b.apt;
+
+export const SORTS: Record<SortKey, (a: InventoryUnit, b: InventoryUnit) => number> = {
+  'rooms-desc': (a, b) => b.rooms - a.rooms || b.area - a.area || byPlace(a, b),
+  'rooms-asc': (a, b) => a.rooms - b.rooms || a.area - b.area || byPlace(a, b),
+  bldg: byPlace,
+  'floor-desc': (a, b) => b.floor - a.floor || byPlace(a, b),
+  'floor-asc': (a, b) => a.floor - b.floor || byPlace(a, b),
+  'area-desc': (a, b) => b.area - a.area || byPlace(a, b),
+  'bal-desc': (a, b) => b.bal - a.bal || byPlace(a, b),
+  'price-asc': (a, b) => cmpNull(a.price, b.price) || byPlace(a, b),
+  'ppm-asc': (a, b) => cmpNull(a.ppm, b.ppm) || byPlace(a, b),
+};
+
+export interface UnitGroup {
+  key: string;
+  label: string;
+  units: InventoryUnit[];
+}
+
+export function groupUnits(
+  units: InventoryUnit[],
+  groupBy: GroupKey,
+  sort: SortKey,
+  buildingsById: Record<string, BuildingDef>,
+): UnitGroup[] {
+  if (groupBy === 'none') {
+    return [{ key: 'all', label: '', units }];
+  }
+
+  const buckets = new Map<string, InventoryUnit[]>();
+  const keyOf = (u: InventoryUnit): string => {
+    switch (groupBy) {
+      case 'rooms':
+        return String(u.rooms);
+      case 'b':
+        return u.b;
+      case 'bf':
+        return `${u.b}|${u.floor}`;
+      case 'floor':
+        return String(u.floor);
+      case 'type':
+        return u.type;
+    }
+  };
+
+  for (const u of units) {
+    const k = keyOf(u);
+    const list = buckets.get(k);
+    if (list) list.push(u);
+    else buckets.set(k, [u]);
+  }
+
+  const keys = [...buckets.keys()].sort((a, b) => {
+    switch (groupBy) {
+      case 'rooms':
+        return sort === 'rooms-asc' ? Number(a) - Number(b) : Number(b) - Number(a);
+      case 'b':
+        return bOrder(a) - bOrder(b);
+      case 'bf': {
+        const [ab, af] = a.split('|');
+        const [bb, bf] = b.split('|');
+        return bOrder(ab) - bOrder(bb) || Number(af) - Number(bf);
+      }
+      case 'floor':
+        return sort === 'floor-asc' ? Number(a) - Number(b) : Number(b) - Number(a);
+      case 'type': {
+        const ra = buckets.get(a)?.[0]?.rooms ?? 0;
+        const rb = buckets.get(b)?.[0]?.rooms ?? 0;
+        return rb - ra || a.localeCompare(b);
+      }
+    }
+  });
+
+  const labelOf = (k: string): string => {
+    switch (groupBy) {
+      case 'rooms':
+        return `${k} rooms`;
+      case 'b':
+        return `Building ${k} · plot ${buildingsById[k]?.plot ?? ''}`;
+      case 'bf': {
+        const [b, f] = k.split('|');
+        return `${b} · ${floorName(Number(f))}`;
+      }
+      case 'floor':
+        return floorName(Number(k));
+      case 'type':
+        return `${k} · ${buckets.get(k)?.[0]?.rooms ?? ''} rooms`;
+    }
+  };
+
+  return keys.map((k) => ({
+    key: k,
+    label: labelOf(k),
+    units: buckets.get(k) ?? [],
+  }));
+}
+
+export function toggleCompareId(list: string[], unitId: string): string[] {
+  if (list.includes(unitId)) return list.filter((id) => id !== unitId);
+  if (list.length >= MAX_COMPARE_UNITS) return [...list.slice(1), unitId];
+  return [...list, unitId];
+}
+
+export function computeSiteCenter(buildings: BuildingDef[]): { x: number; z: number } {
+  const xs = buildings.flatMap((b) => b.poly.map((p) => p[0]));
+  const ys = buildings.flatMap((b) => b.poly.map((p) => p[1]));
+  return {
+    x: (Math.min(...xs) + Math.max(...xs)) / 2,
+    z: -(Math.min(...ys) + Math.max(...ys)) / 2,
+  };
+}
