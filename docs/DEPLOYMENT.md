@@ -1,10 +1,32 @@
 # Deployment Guide
 
-This project builds to a static single-page bundle (`dist/`) with relative asset paths (`base: './'` in `vite.config.ts`), so it can be hosted from any root domain or GitHub Pages project subpath without extra configuration.
+This project builds to a static single-page bundle (`dist/`) with relative asset paths (`base: './'` in `vite.config.ts`), so it can be hosted from any root domain, Cloudflare Pages, or GitHub Pages project subpath without extra configuration.
 
 ---
 
-## 1. GitHub Pages (Recommended — Automated via CI)
+## 1. Private Reviewer Deployment: Cloudflare Pages + Zero Trust Access (Recommended)
+
+Use this setup when you want **invite-only, user-based access** where you explicitly grant or revoke login permissions per reviewer email (free for up to 50 users, zero auth code in the app, entire site protected at the edge before HTML/JS loads).
+
+1. **Connect GitHub to Cloudflare Pages:**
+   - Open **Cloudflare Dashboard → Workers & Pages → `almogim-3d-walkthrough` → Settings → Builds & deployments → Connect to Git**.
+   - Select `avirampi/almogim-3d-walkthrough`, branch `main`.
+   - Set **Build command:** `npm run build`, **Build output directory:** `dist`, and environment variable `NODE_VERSION=22`.
+   - Every push to `main` deploys to `https://almogim-3d-walkthrough.pages.dev`.
+2. **Enable Cloudflare Zero Trust (one-time, Free plan):**
+   - Visit `https://one.dash.cloudflare.com/`, choose a team name, and select the **Free** plan (\$0/month, up to 50 users).
+3. **Create a Reusable Access Policy & Protect the App:**
+   - In **Zero Trust → Access → Policies**, create a reusable **Allow** policy listing your email + authorized reviewer emails (or `@company.com` domain).
+   - In **Zero Trust → Access → Applications → Add an application → Self-hosted**:
+     - Domain: `almogim-3d-walkthrough.pages.dev` (and optionally `*.almogim-3d-walkthrough.pages.dev` to gate preview deployments too).
+     - Attach the reusable Allow policy.
+     - Authentication: **One-time PIN** (no password setup needed for reviewers; optionally add Google/GitHub).
+4. **Manage Reviewer Permissions Anytime:**
+   - Add or remove reviewer emails in the reusable policy — changes take effect immediately, and **Zero Trust → Logs → Access** shows who signed in.
+
+---
+
+## 2. Public Portfolio Demo: GitHub Pages (Automated via CI)
 
 The repository includes [.github/workflows/ci.yml](../.github/workflows/ci.yml), which tests, builds, and deploys `dist/` automatically on every push to `main`.
 
@@ -17,7 +39,7 @@ The repository includes [.github/workflows/ci.yml](../.github/workflows/ci.yml),
 
 ---
 
-## 2. Vercel / Netlify
+## 3. Vercel / Netlify
 
 Both platforms detect Vite automatically:
 
@@ -29,7 +51,7 @@ Both platforms detect Vite automatically:
 
 ---
 
-## 3. Local Production Preview
+## 4. Local Production Preview
 
 ```bash
 npm run build
@@ -39,7 +61,7 @@ npm run preview
 
 ---
 
-## 4. Local Blueprint PDFs vs. Public Demo
+## 5. Local Blueprint PDFs vs. Public Demo
 
 - `blueprints/*.pdf` and `blueprints/site/*.pdf` are git-ignored so copyrighted developer sales PDFs are never committed to a public repository.
 - In public deployments, the **3D Site Explorer** automatically uses its procedural plot & metric-grid ground texture, and the **Blueprint Overlay** prompts users to upload any local PDF or image directly in the browser (stored only in their browser's IndexedDB).
