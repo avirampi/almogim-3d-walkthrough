@@ -1,4 +1,24 @@
+# Environment & local secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# Developer sales PDFs (copyrighted / local only)
 blueprints/*.pdf
 blueprints/*.png
-.DS_Store
 blueprints/site/*.pdf
+
+# Dependencies, build artifacts & test output
+node_modules/
+dist/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# OS & Python cache
+.DS_Store
+__pycache__/
+*.pyc
