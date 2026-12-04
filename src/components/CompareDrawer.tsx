@@ -34,11 +34,11 @@ export function CompareDrawer({
     <div
       role="dialog"
       aria-label="Compare shortlisted apartments"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-2 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="glass w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden"
+        className="glass w-full max-w-4xl max-h-[88dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
@@ -64,7 +64,7 @@ export function CompareDrawer({
           </div>
         </div>
 
-        <div className="p-5 overflow-auto custom-scroll">
+        <div className="p-3.5 sm:p-5 overflow-auto custom-scroll">
           {units.length === 0 ? (
             <div className="text-center py-12 text-slate-400 text-sm">
               No apartments shortlisted yet. Select any apartment in the Site Explorer and click{' '}

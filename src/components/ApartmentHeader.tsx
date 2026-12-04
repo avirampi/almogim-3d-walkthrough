@@ -48,22 +48,22 @@ export function ApartmentHeader({
   const unitPrefix = unit ? `${unit.b} · Apt ${unit.apt} · ${floorName(unit.floor)} · ` : '';
 
   return (
-    <div className="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-4.5rem)]">
+    <div className="fixed top-[max(0.75rem,env(safe-area-inset-top))] left-2.5 sm:left-3 z-20 flex flex-col gap-1.5 sm:gap-2 max-w-[calc(100vw-4.25rem)]">
       <div className="flex flex-wrap items-center gap-1 bg-slate-900/85 backdrop-blur-md border border-white/15 p-1 rounded-xl shadow-xl self-start">
         <button
           type="button"
           onClick={onBackToSite}
           title="Back to the site: all buildings and apartments"
-          className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition cursor-pointer"
+          className="shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300 transition cursor-pointer"
         >
-          ← Site &amp; units
+          ← Site<span className="hidden sm:inline"> &amp; units</span>
         </button>
 
         <select
           aria-label="Apartment type"
           value={baseId}
           onChange={(e) => onSelectType(e.target.value)}
-          className="bg-slate-800 border border-white/15 text-slate-100 text-xs font-semibold rounded-lg px-2 py-1.5 outline-none"
+          className="bg-slate-800 border border-white/15 text-slate-100 text-[11px] sm:text-xs font-semibold rounded-lg px-1.5 sm:px-2 py-1.5 outline-none max-w-[130px] sm:max-w-none"
         >
           {groupedTypes.map((g) => (
             <optgroup key={g.rooms} label={`${g.rooms} rooms`}>
@@ -81,7 +81,7 @@ export function ApartmentHeader({
             aria-label="Building and floors variant"
             value={variant.id}
             onChange={(e) => onSelectVariant(e.target.value)}
-            className="bg-slate-800 border border-white/15 text-slate-200 text-xs rounded-lg px-2 py-1.5 outline-none"
+            className="bg-slate-800 border border-white/15 text-slate-200 text-[11px] sm:text-xs rounded-lg px-1.5 sm:px-2 py-1.5 outline-none max-w-[135px] sm:max-w-none"
           >
             {apt.variants.map((v) => (
               <option key={v.id} value={v.id}>
@@ -95,20 +95,20 @@ export function ApartmentHeader({
           <button
             type="button"
             onClick={onOpenCompare}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/30 hover:bg-sky-500/30 transition cursor-pointer"
+            className="px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/30 hover:bg-sky-500/30 transition cursor-pointer"
           >
             Compare ({compareCount})
           </button>
         )}
       </div>
 
-      <div className="flex items-center gap-2.5 bg-slate-900/80 backdrop-blur-md border border-white/15 text-white px-3.5 py-2 rounded-xl shadow-xl">
-        <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0" />
+      <div className="flex items-center gap-2 sm:gap-2.5 bg-slate-900/80 backdrop-blur-md border border-white/15 text-white px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl shadow-xl">
+        <div className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] shrink-0" />
         <div className="min-w-0">
           <div className="text-xs sm:text-sm font-semibold tracking-tight truncate">
             {unit ? `${unit.b} · Apt ${unit.apt} — ${apt.title}` : apt.title}
           </div>
-          <div className="text-[11px] text-slate-300 truncate">
+          <div className="hidden sm:block text-[11px] text-slate-300 truncate">
             {unitPrefix}
             {apt.subtitle}
             {planSuffix}

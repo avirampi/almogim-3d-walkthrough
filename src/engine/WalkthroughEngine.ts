@@ -166,9 +166,11 @@ export class WalkthroughEngine {
   private bldLabels: { b: BuildingDef; el: HTMLDivElement; pos: THREE.Vector3 }[] = [];
 
   private readonly keys: Record<string, boolean> = {};
+  private readonly joyMove = { forward: 0, right: 0 };
   private fpsYaw = 0;
   private fpsPitch = 0;
   private isDraggingFps = false;
+  private activeLookPointerId: number | null = null;
   private lastPointer = { x: 0, y: 0 };
   private downPos: { x: number; y: number } | null = null;
   private hoverPending = false;
@@ -304,6 +306,12 @@ export class WalkthroughEngine {
 
   setRightPanelOpen(open: boolean): void {
     this.rightPanelOpen = open;
+  }
+
+  /** Set analog movement vector for mobile virtual joystick in Walk mode (range [-1, 1]). */
+  setMoveInput(forward: number, right: number): void {
+    this.joyMove.forward = THREE.MathUtils.clamp(forward, -1, 1);
+    this.joyMove.right = THREE.MathUtils.clamp(right, -1, 1);
   }
 
   getView(): MappedView | null {
@@ -753,12 +761,21 @@ export class WalkthroughEngine {
   }
 
   private modeHintText(): string | null {
-    if (this.appMode === 'site') return SITE_HINT;
+    const isTouch =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 || 'ontouchstart' in window || navigator.maxTouchPoints > 0);
+    if (this.appMode === 'site') {
+      return isTouch ? 'Tap a building · 1 finger to orbit · 2 fingers to zoom/pan' : SITE_HINT;
+    }
     if (this.camMode === 'topdown') {
-      return 'Top-Down plan view (orthographic, north up) · Drag to pan, scroll to zoom';
+      return isTouch
+        ? 'Top-Down plan view (north up) · Drag to pan · Pinch to zoom'
+        : 'Top-Down plan view (orthographic, north up) · Drag to pan, scroll to zoom';
     }
     if (this.camMode === 'fps') {
-      return 'Walk Mode: WASD / Arrow Keys to move · Drag mouse or touch to look around';
+      return isTouch
+        ? 'Walk Mode: Use joystick to move · Drag screen to look around'
+        : 'Walk Mode: WASD / Arrow Keys to move · Drag mouse or touch to look around';
     }
     return null;
   }
@@ -1110,20 +1127,29 @@ export class WalkthroughEngine {
 
   private readonly onBlur = () => {
     for (const k of Object.keys(this.keys)) this.keys[k] = false;
+    this.joyMove.forward = 0;
+    this.joyMove.right = 0;
     this.isDraggingFps = false;
+    this.activeLookPointerId = null;
   };
 
   private readonly onPointerDown = (e: PointerEvent) => {
     this.downPos = { x: e.clientX, y: e.clientY };
     if (this.clickTool) return;
-    if (this.appMode === 'apt' && this.camMode === 'fps') {
+    if (this.appMode === 'apt' && this.camMode === 'fps' && this.activeLookPointerId === null) {
       this.isDraggingFps = true;
+      this.activeLookPointerId = e.pointerId;
       this.lastPointer = { x: e.clientX, y: e.clientY };
     }
   };
 
   private readonly onWindowPointerMove = (e: PointerEvent) => {
-    if (this.appMode === 'apt' && this.camMode === 'fps' && this.isDraggingFps) {
+    if (
+      this.appMode === 'apt' &&
+      this.camMode === 'fps' &&
+      this.isDraggingFps &&
+      e.pointerId === this.activeLookPointerId
+    ) {
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer = { x: e.clientX, y: e.clientY };
@@ -1133,8 +1159,11 @@ export class WalkthroughEngine {
     }
   };
 
-  private readonly onWindowPointerUp = () => {
-    this.isDraggingFps = false;
+  private readonly onWindowPointerUp = (e: PointerEvent) => {
+    if (e.pointerId === this.activeLookPointerId) {
+      this.isDraggingFps = false;
+      this.activeLookPointerId = null;
+    }
   };
 
   private readonly onCanvasClick = (e: MouseEvent) => {
@@ -1197,6 +1226,7 @@ export class WalkthroughEngine {
     window.addEventListener('blur', this.onBlur);
     window.addEventListener('pointermove', this.onWindowPointerMove);
     window.addEventListener('pointerup', this.onWindowPointerUp);
+    window.addEventListener('pointercancel', this.onWindowPointerUp);
     window.addEventListener('resize', this.onResize);
     this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
     this.renderer.domElement.addEventListener('click', this.onCanvasClick);
@@ -1205,9 +1235,11 @@ export class WalkthroughEngine {
 
   private projectToScreen(vec3: THREE.Vector3): { x: number; y: number; visible: boolean } {
     this.tmpVec.copy(vec3).project(this.activeCam);
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
     return {
-      x: (this.tmpVec.x * 0.5 + 0.5) * window.innerWidth,
-      y: (-this.tmpVec.y * 0.5 + 0.5) * window.innerHeight,
+      x: (this.tmpVec.x * 0.5 + 0.5) * w,
+      y: (-this.tmpVec.y * 0.5 + 0.5) * h,
       visible: this.tmpVec.z < 1,
     };
   }
@@ -1232,10 +1264,16 @@ export class WalkthroughEngine {
       right.y = 0;
       right.normalize();
 
-      if (this.keys.KeyW || this.keys.ArrowUp) this.camera.position.addScaledVector(forward, speed);
-      if (this.keys.KeyS || this.keys.ArrowDown) this.camera.position.addScaledVector(forward, -speed);
-      if (this.keys.KeyA || this.keys.ArrowLeft) this.camera.position.addScaledVector(right, -speed);
-      if (this.keys.KeyD || this.keys.ArrowRight) this.camera.position.addScaledVector(right, speed);
+      const moveF =
+        (this.keys.KeyW || this.keys.ArrowUp ? 1 : 0) -
+        (this.keys.KeyS || this.keys.ArrowDown ? 1 : 0) +
+        this.joyMove.forward;
+      const moveR =
+        (this.keys.KeyD || this.keys.ArrowRight ? 1 : 0) -
+        (this.keys.KeyA || this.keys.ArrowLeft ? 1 : 0) +
+        this.joyMove.right;
+      if (moveF !== 0) this.camera.position.addScaledVector(forward, speed * THREE.MathUtils.clamp(moveF, -1, 1));
+      if (moveR !== 0) this.camera.position.addScaledVector(right, speed * THREE.MathUtils.clamp(moveR, -1, 1));
       this.camera.position.y = 1.6;
     } else {
       this.controls.update();
@@ -1328,6 +1366,7 @@ export class WalkthroughEngine {
     window.removeEventListener('blur', this.onBlur);
     window.removeEventListener('pointermove', this.onWindowPointerMove);
     window.removeEventListener('pointerup', this.onWindowPointerUp);
+    window.removeEventListener('pointercancel', this.onWindowPointerUp);
     window.removeEventListener('resize', this.onResize);
     this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
     this.renderer.domElement.removeEventListener('click', this.onCanvasClick);

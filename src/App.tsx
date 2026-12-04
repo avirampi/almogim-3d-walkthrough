@@ -3,6 +3,7 @@ import { ApartmentHeader } from './components/ApartmentHeader';
 import { ApartmentSidebar } from './components/ApartmentSidebar';
 import { CompareDrawer } from './components/CompareDrawer';
 import { CompassHud } from './components/CompassHud';
+import { MobileJoystick } from './components/MobileJoystick';
 import { ModeHint } from './components/ModeHint';
 import { SiteExplorer } from './components/SiteExplorer';
 import { UnitDetailsPanel } from './components/UnitDetailsPanel';
@@ -84,6 +85,7 @@ export default function App() {
   const [openedUnit, setOpenedUnit] = useState<InventoryUnit | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>(loadStoredCompare);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
 
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
@@ -149,6 +151,7 @@ export default function App() {
 
   const openUnitIn3D = useCallback((u: InventoryUnit, mode: CameraMode = 'dollhouse') => {
     if (!u.m) return;
+    setMobileSheetOpen(false);
     setOpenedUnit(u);
     history.replaceState(null, '', `#${u.m}`);
     engineRef.current?.openApartment(u.m, mode, u);
@@ -286,6 +289,8 @@ export default function App() {
             selectedBuilding={selectedBuilding}
             compareIds={compareIds}
             snapshot={snapshot}
+            mobileSheetOpen={mobileSheetOpen}
+            onMobileSheetChange={setMobileSheetOpen}
             onFiltersChange={updateFilters}
             onResetFilters={() =>
               updateFilters({ ...FILTER_DEFAULT, sort: filters.sort, group: filters.group })
@@ -367,8 +372,17 @@ export default function App() {
         </>
       )}
 
+      {/* Mobile Virtual Joystick (Walk mode on small/touch screens) */}
+      {!isSiteMode && snapshot.camMode === 'fps' && (
+        <MobileJoystick onMove={(f, r) => engineRef.current?.setMoveInput(f, r)} />
+      )}
+
       {/* Persistent HUDs */}
-      <CompassHud dialRef={compassDialRef} siteMode={isSiteMode} />
+      <CompassHud
+        dialRef={compassDialRef}
+        siteMode={isSiteMode}
+        fpsMobile={!isSiteMode && snapshot.camMode === 'fps'}
+      />
       <ModeHint text={snapshot.hint} siteMode={isSiteMode} />
 
       {/* Side-by-Side Compare Modal */}

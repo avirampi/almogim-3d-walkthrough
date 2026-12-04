@@ -45,7 +45,7 @@ export function ApartmentSidebar({
   onToggleAlign,
   onResetUnderlay,
 }: ApartmentSidebarProps) {
-  const [open, setOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth > 640 : true));
+  const [open, setOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
   const quickRooms = rooms.filter((r) => r.quick);
 
   return (
@@ -54,16 +54,44 @@ export function ApartmentSidebar({
         type="button"
         aria-label="Toggle controls sidebar"
         onClick={() => setOpen((v) => !v)}
-        className="fixed top-3 right-3 z-30 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-white/15 text-white p-2.5 rounded-xl shadow-xl transition cursor-pointer"
+        className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-2.5 sm:right-3 z-30 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-white/15 text-white p-2.5 rounded-xl shadow-xl transition cursor-pointer"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
 
+      {/* Mobile quick camera switcher dock at the bottom (no need to open sidebar just to switch modes) */}
+      <div className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20">
+        <div className="glass p-1 flex items-center gap-1">
+          {CAM_MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => onSetCamMode(m.id)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer min-h-[38px] ${
+                snapshot.camMode === m.id
+                  ? 'bg-sky-500 text-white shadow'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Mobile tap-outside backdrop when sidebar drawer is open */}
+      {open && (
+        <div
+          className="md:hidden fixed inset-0 z-20 bg-slate-950/45 backdrop-blur-[2px]"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
       <aside
         aria-label="Apartment controls"
-        className={`fixed top-16 right-3 bottom-3 w-72 max-w-[calc(100vw-1.5rem)] z-20 bg-slate-900/85 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl text-slate-100 flex flex-col overflow-hidden transition-all duration-300 ${
+        className={`fixed top-[calc(max(0.75rem,env(safe-area-inset-top))+3.25rem)] right-2.5 sm:right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] w-72 max-w-[calc(100vw-1.25rem)] z-30 md:z-20 bg-slate-900/90 md:bg-slate-900/85 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl text-slate-100 flex flex-col overflow-hidden transition-all duration-300 ${
           open ? 'translate-x-0 opacity-100 pointer-events-auto' : 'translate-x-[120%] opacity-0 pointer-events-none'
         }`}
       >
