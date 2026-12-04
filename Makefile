@@ -2,17 +2,16 @@
 
 NPM ?= npm
 NPX ?= npx
+NODE ?= node
 PYTHON ?= python
 
 .PHONY: help install dev build preview typecheck lint format format-check test test-watch test-e2e e2e-install validate check-all data-gen clean
 
 help: ## Show available targets
-	@echo "Shmurat Almogim 3D Walkthrough — Make targets:"
-	@echo ""
-	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+	@$(NODE) -e "const fs=require('fs');const lines=fs.readFileSync('Makefile','utf8').split(/\r?\n/);console.log('Shmurat Almogim 3D Walkthrough — Make targets:\n');for(const l of lines){const m=l.match(/^([a-zA-Z0-9_-]+):.*?##\s*(.*)$$/);if(m)console.log('  '+m[1].padEnd(16)+' '+m[2]);}"
 
 install: ## Install npm dependencies
-	$(NPM) ci || $(NPM) install
+	$(NPM) install
 
 dev: ## Start Vite dev server with HMR (http://localhost:5173)
 	$(NPM) run dev
@@ -57,4 +56,4 @@ data-gen: ## Regenerate src/data/siteData.ts from local blueprints/site/ PDFs
 	$(NPM) run test
 
 clean: ## Remove build artifacts and test reports
-	rm -rf dist playwright-report test-results tsconfig.tsbuildinfo
+	@$(NODE) -e "const fs=require('fs');for(const p of ['dist','playwright-report','test-results','tsconfig.tsbuildinfo'])fs.rmSync(p,{recursive:true,force:true});console.log('Cleaned build & test artifacts.');"
