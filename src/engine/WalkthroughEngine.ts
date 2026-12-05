@@ -34,9 +34,11 @@ import type {
   SunHoursReport,
   UnderlayUiState,
 } from '../types/apartment';
+import type { SiteRoadLabelDef } from '../data/neighborhoodData';
 import type { BuildingDef, ExplorerFilters, InventoryUnit } from '../types/site';
 import { clearGroup, createBuilderApi, pz } from './builders';
 import { buildEntireFloor } from './floorBuilder';
+import type { SiteMapLayer } from './mapTileLayers';
 import { SiteMassingController, type SiteSlabUserData } from './siteBuilder';
 import { DynamicSkyController } from './skyEnvironment';
 import { SunContextController } from './sunContext';
@@ -62,7 +64,8 @@ for (const u of UNITS) {
 }
 export const SITE_CENTER = computeSiteCenter(SORTED_BUILDINGS);
 
-const SITE_HINT = 'Click a building or an apartment · drag to orbit · right-drag to pan · scroll to zoom';
+const SITE_HINT_EN = 'Click a building or an apartment · drag to orbit · right-drag to pan · scroll to zoom';
+const SITE_HINT_HE = 'לחצו על בניין או דירה · גרירה לסיבוב · כפתור ימני להזזה · גלגלת לזום';
 const ALIGN_STEPS = [
   'Align 1/4 · Click a sharp corner on the crimson BLUEPRINT lines',
   'Align 2/4 · Click the SAME corner on the 3D model',
@@ -175,7 +178,10 @@ export class WalkthroughEngine {
   };
 
   private roomLabels: { el: HTMLDivElement; pos: THREE.Vector3 }[] = [];
-  private bldLabels: { b: BuildingDef; el: HTMLDivElement; pos: THREE.Vector3 }[] = [];
+  private bldLabels: { b: BuildingDef; el: HTMLDivElement; pos: THREE.Vector3; w: number; h: number }[] = [];
+  private roadLabels: { def: SiteRoadLabelDef; el: HTMLDivElement; pos: THREE.Vector3; w: number; h: number }[] = [];
+  private showRoadLabels = true;
+  private lang: 'en' | 'he' = 'en';
 
   private readonly keys: Record<string, boolean> = {};
   private readonly joyMove = { forward: 0, right: 0 };
@@ -195,7 +201,7 @@ export class WalkthroughEngine {
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointerNDC = new THREE.Vector2();
   private readonly floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.02);
-  private readonly clock = new THREE.Clock();
+  private lastFrameMs = typeof performance !== 'undefined' ? performance.now() : 0;
   private readonly tmpVec = new THREE.Vector3();
   private readonly tmpDir = new THREE.Vector3();
   private rafId = 0;
@@ -223,7 +229,7 @@ export class WalkthroughEngine {
     this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.96;
     container.appendChild(this.renderer.domElement);
@@ -362,6 +368,37 @@ export class WalkthroughEngine {
     this.emit();
   }
 
+  /** Toggle 3D parking cars and underground garage portals on/off. */
+  setShowParking(visible: boolean): void {
+    this.siteCtrl.setShowParking(visible);
+    this.emit();
+  }
+
+  /** Toggle floating road, street, parking & coastal landmark labels on/off. */
+  setShowRoadLabels(visible: boolean): void {
+    this.showRoadLabels = visible;
+    if (!visible) {
+      for (const r of this.roadLabels) r.el.style.display = 'none';
+    }
+    this.emit();
+  }
+
+  /** Switch 3D site base map layer (Landscape, Satellite, Hybrid, Street Map, Plot Plan). */
+  setMapLayer(layer: SiteMapLayer): void {
+    this.siteCtrl.setMapLayer(layer);
+    this.emit();
+  }
+
+  /** Sync active UI language ('en' | 'he') into 3D road, parking & coastal landmark labels + hints. */
+  setLang(lang: 'en' | 'he'): void {
+    this.lang = lang;
+    this.updateRoadLabelContent();
+    if (!this.clickTool) {
+      this.hint = this.modeHintText();
+      this.emit();
+    }
+  }
+
   getView(): MappedView | null {
     return this.view;
   }
@@ -396,7 +433,7 @@ export class WalkthroughEngine {
     this.controls.enableRotate = true;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
     this.renderer.domElement.style.cursor = '';
-    this.hint = SITE_HINT;
+    this.hint = this.modeHintText();
 
     this.updateSiteState(filters, selectedUnit, selectedBuilding, selectedFloor);
     this.updateSun();
@@ -467,6 +504,7 @@ export class WalkthroughEngine {
     this.setSiteRendering(false);
     this.renderer.domElement.style.cursor = '';
     for (const l of this.bldLabels) l.el.style.display = 'none';
+    for (const r of this.roadLabels) r.el.style.display = 'none';
     this.gridHelper.visible = this.layers.grid;
     this.loadApartment(key);
     if (mode !== 'dollhouse') this.setCamMode(mode);
@@ -497,6 +535,7 @@ export class WalkthroughEngine {
     this.setSiteRendering(false);
     this.renderer.domElement.style.cursor = '';
     for (const l of this.bldLabels) l.el.style.display = 'none';
+    for (const r of this.roadLabels) r.el.style.display = 'none';
 
     // Entire floor is always rendered in true North-up coordinates (northDeg = 0)
     this.xf = { mirrorX: false, axisW: 0, northDeg: 0 };
@@ -935,21 +974,39 @@ export class WalkthroughEngine {
     const isTouch =
       typeof window !== 'undefined' &&
       (window.innerWidth < 768 || 'ontouchstart' in window || navigator.maxTouchPoints > 0);
+    const he = this.lang === 'he';
     if (this.appMode === 'site') {
-      return isTouch ? 'Tap a building · 1 finger to orbit · 2 fingers to zoom/pan' : SITE_HINT;
+      if (isTouch) {
+        return he
+          ? 'לחצו על בניין · אצבע לסיבוב · 2 אצבעות לזום/הזזה'
+          : 'Tap a building · 1 finger to orbit · 2 fingers to zoom/pan';
+      }
+      return he ? SITE_HINT_HE : SITE_HINT_EN;
     }
     if (this.camMode === 'topdown') {
-      return isTouch
-        ? 'Top-Down plan view (north up) · Drag to pan · Pinch to zoom'
+      if (isTouch) {
+        return he
+          ? 'מבט-על (צפון למעלה) · גרירה להזזה · צביטה לזום'
+          : 'Top-Down plan view (north up) · Drag to pan · Pinch to zoom';
+      }
+      return he
+        ? 'מבט-על (אורתוגרפי, צפון למעלה) · גרירה להזזה · גלגלת לזום'
         : 'Top-Down plan view (orthographic, north up) · Drag to pan, scroll to zoom';
     }
     if (this.camMode === 'fps') {
-      return isTouch
-        ? 'Walk Mode: Joystick to move · Drag to look · Pinch or ± to zoom'
+      if (isTouch) {
+        return he
+          ? 'מצב הליכה: ג׳ויסטיק לתנועה · גרירה למבט · צביטה או ± לזום'
+          : 'Walk Mode: Joystick to move · Drag to look · Pinch or ± to zoom';
+      }
+      return he
+        ? 'מצב הליכה: WASD / חצים לתנועה · גרירה למבט · גלגלת או ± לזום'
         : 'Walk Mode: WASD / Arrows to move · Drag to look · Scroll or ± to zoom';
     }
     if (this.appMode === 'floor') {
-      return 'Entire Floor 3D · Click any apartment label to enter it · Drag to orbit · Scroll to zoom';
+      return he
+        ? 'קומה שלמה בתלת-ממד · לחצו על תווית דירה לכניסה · גרירה לסיבוב · גלגלת לזום'
+        : 'Entire Floor 3D · Click any apartment label to enter it · Drag to orbit · Scroll to zoom';
     }
     return null;
   }
@@ -990,13 +1047,15 @@ export class WalkthroughEngine {
       this.gridHelper.visible = false;
       this.underlayGroup.visible = false;
     }
-    this.camera.far = on ? 5500 : this.aptDefaults.far;
+    // Raise camera.near in site mode (2.0 vs 0.08) for ~28× better depth-buffer precision (zero coastal Z-fighting!)
+    this.camera.near = on ? 2.0 : 0.08;
+    this.camera.far = on ? 6800 : this.aptDefaults.far;
     this.camera.updateProjectionMatrix();
-    this.controls.minDistance = on ? 8 : this.aptDefaults.minDist;
-    this.controls.maxDistance = on ? 720 : this.aptDefaults.maxDist;
+    this.controls.minDistance = on ? 12 : this.aptDefaults.minDist;
+    this.controls.maxDistance = on ? 1650 : this.aptDefaults.maxDist;
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = on ? 650 : this.aptDefaults.fogNear;
-    fog.far = on ? 2250 : this.aptDefaults.fogFar;
+    fog.near = on ? 1400 : this.aptDefaults.fogNear;
+    fog.far = on ? 4600 : this.aptDefaults.fogFar;
     const sc = this.sunLight.shadow.camera;
     const s = on ? 220 : this.aptDefaults.shadow;
     sc.left = -s;
@@ -1016,8 +1075,32 @@ export class WalkthroughEngine {
         if (this.appMode === 'site') this.callbacks.onSitePickBuilding(b.id, null);
       });
       this.labelsLayer.appendChild(el);
-      return { b, el, pos };
+      return { b, el, pos, w: 62, h: 22 };
     });
+
+    this.roadLabels = this.siteCtrl.roadLabels.map(({ def, pos }) => {
+      const el = document.createElement('div');
+      el.className = `site-road-label kind-${def.kind}`;
+      el.dataset.roadId = def.id;
+      this.labelsLayer.appendChild(el);
+      return { def, el, pos, w: 120, h: 22 };
+    });
+    this.updateRoadLabelContent();
+  }
+
+  private updateRoadLabelContent(): void {
+    for (const r of this.roadLabels) {
+      const text = this.lang === 'he' ? r.def.he : r.def.en;
+      if (r.def.routeNum) {
+        const blue = r.def.routeNum === '2' ? ' blue' : '';
+        r.el.innerHTML = `<span class="road-shield${blue}">${r.def.routeNum}</span><span>${text}</span>`;
+      } else {
+        r.el.textContent = text;
+      }
+      // Cache measured dimensions once per language switch (zero per-frame layout thrashing!)
+      r.w = r.el.offsetWidth || Math.max(88, text.length * 7.2 + (r.def.routeNum ? 38 : 20));
+      r.h = r.el.offsetHeight || 22;
+    }
   }
 
   private updateSiteLabelContent(): void {
@@ -1029,6 +1112,8 @@ export class WalkthroughEngine {
       l.el.title = `Building ${l.b.id} · plot ${l.b.plot} · ${n} matching apartments`;
       l.el.classList.toggle('on', this.selectedBuilding === l.b.id);
       l.el.classList.toggle('none', filtered && !n);
+      l.w = l.el.offsetWidth || 62;
+      l.h = l.el.offsetHeight || 22;
     }
   }
 
@@ -1439,7 +1524,7 @@ export class WalkthroughEngine {
       const s = this.pickSlab(e);
       this.renderer.domElement.style.cursor = s ? 'pointer' : '';
       const nextHint = !s
-        ? SITE_HINT
+        ? this.modeHintText()
         : (() => {
             const fu = (UNITS_ON[`${s.b}|${s.f}`] ?? []).slice().sort((a, b) => a.apt - b.apt);
             return (
@@ -1493,7 +1578,9 @@ export class WalkthroughEngine {
   private readonly animate = () => {
     if (this.disposed) return;
     this.rafId = requestAnimationFrame(this.animate);
-    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : this.lastFrameMs + 16;
+    const dt = Math.min(Math.max((nowMs - this.lastFrameMs) / 1000, 0), 0.05);
+    this.lastFrameMs = nowMs;
 
     if (this.animGoal && (this.appMode === 'site' || this.camMode !== 'fps')) {
       this.camera.position.lerp(this.animGoal.pos, 0.09);
@@ -1537,11 +1624,96 @@ export class WalkthroughEngine {
 
     if (this.appMode === 'site') {
       this.siteCtrl.update(dt);
-      for (const l of this.bldLabels) {
+      const camPos = this.activeCam.position;
+      const vw = this.container.clientWidth || window.innerWidth;
+      const vh = this.container.clientHeight || window.innerHeight;
+      // Keep labels strictly inside the unobstructed 3D canvas area (never behind left sidebar, right panel, or clipped at edges!)
+      const minX = vw >= 768 ? 414 : 10;
+      const maxX = this.rightPanelOpen && vw >= 900 ? vw - 368 : vw - 10;
+      const minY = vw >= 768 ? 14 : 62;
+      const maxY = vh - 52;
+      const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
+      const overlapsPlaced = (x1: number, y1: number, x2: number, y2: number, pad = 5): boolean => {
+        for (const r of placed) {
+          if (x1 - pad < r.x2 && x2 + pad > r.x1 && y1 - pad < r.y2 && y2 + pad > r.y1) return true;
+        }
+        return false;
+      };
+
+      const siteDist = Math.hypot(camPos.x - SITE_CENTER.x, camPos.y, camPos.z - SITE_CENTER.z);
+      // 1. Place highest-priority golden building badges (selected first; fade out neatly when zoomed > 860m out to coast)
+      const orderedBlds = this.selectedBuilding
+        ? [...this.bldLabels].sort((a, b) => (a.b.id === this.selectedBuilding ? -1 : b.b.id === this.selectedBuilding ? 1 : 0))
+        : this.bldLabels;
+
+      for (const l of orderedBlds) {
+        if (siteDist > 860 && l.b.id !== this.selectedBuilding) {
+          l.el.style.display = 'none';
+          continue;
+        }
         const p = this.projectToScreen(l.pos);
-        l.el.style.display = p.visible ? '' : 'none';
+        const w = l.w;
+        const h = l.h;
+        const x1 = p.x - w / 2;
+        const x2 = p.x + w / 2;
+        const y1 = p.y - h;
+        const y2 = p.y;
+        const inSafeView = p.visible && x1 >= minX && x2 <= maxX && y1 >= minY && y2 <= maxY;
+        if (!inSafeView || (siteDist > 420 && overlapsPlaced(x1, y1, x2, y2, 3))) {
+          l.el.style.display = 'none';
+          continue;
+        }
+        l.el.style.display = '';
         l.el.style.left = `${p.x}px`;
         l.el.style.top = `${p.y}px`;
+        placed.push({ x1, y1, x2, y2 });
+      }
+
+      // 2. Place road, highway, landmark & parking labels in strict priority order with collision culling
+      const kindRank: Record<SiteRoadLabelDef['kind'], number> = {
+        highway: 0,
+        landmark: 1,
+        street: 2,
+        parking: 3,
+      };
+      if (!this.showRoadLabels) {
+        for (const r of this.roadLabels) r.el.style.display = 'none';
+      } else {
+        const showParking = this.siteCtrl.getShowParking();
+        const orderedRoads = [...this.roadLabels].sort((a, b) => kindRank[a.def.kind] - kindRank[b.def.kind]);
+        for (const r of orderedRoads) {
+          if (r.def.kind === 'parking' && !showParking) {
+            r.el.style.display = 'none';
+            continue;
+          }
+          const dist = camPos.distanceTo(r.pos);
+          const minD = r.def.minDist ?? 0;
+          const maxD = r.def.maxDist ?? 2200;
+          if (dist < minD || dist > maxD) {
+            r.el.style.display = 'none';
+            continue;
+          }
+          const p = this.projectToScreen(r.pos);
+          if (!p.visible) {
+            r.el.style.display = 'none';
+            continue;
+          }
+          const w = r.w;
+          const h = r.h;
+          const x1 = p.x - w / 2;
+          const x2 = p.x + w / 2;
+          const y1 = p.y - h / 2;
+          const y2 = p.y + h / 2;
+          const inSafeView = x1 >= minX && x2 <= maxX && y1 >= minY && y2 <= maxY;
+          if (!inSafeView || overlapsPlaced(x1, y1, x2, y2, 6)) {
+            r.el.style.display = 'none';
+            continue;
+          }
+          r.el.style.display = '';
+          r.el.style.left = `${p.x}px`;
+          r.el.style.top = `${p.y}px`;
+          placed.push({ x1, y1, x2, y2 });
+        }
       }
     } else if (this.layers.labels) {
       for (const item of this.roomLabels) {
@@ -1574,6 +1746,9 @@ export class WalkthroughEngine {
       floorInfo: this.floorInfo,
       fpsFov: this.fpsFov,
       showNeighbors: this.siteCtrl.getShowNeighbors(),
+      showParking: this.siteCtrl.getShowParking(),
+      showRoadLabels: this.showRoadLabels,
+      mapLayer: this.siteCtrl.getMapLayer(),
       clickTool: this.clickTool,
       hint: this.hint,
       measureReadout: this.measureReadout,
@@ -1596,6 +1771,9 @@ export class WalkthroughEngine {
       floorInfo: this.floorInfo,
       fpsFov: this.fpsFov,
       showNeighbors: this.siteCtrl.getShowNeighbors(),
+      showParking: this.siteCtrl.getShowParking(),
+      showRoadLabels: this.showRoadLabels,
+      mapLayer: this.siteCtrl.getMapLayer(),
       clickTool: this.clickTool,
       hint: this.hint,
       measureReadout: this.measureReadout,
@@ -1634,6 +1812,7 @@ export class WalkthroughEngine {
     this.unloadUnderlay();
     this.roomLabels.forEach((l) => l.el.remove());
     this.bldLabels.forEach((l) => l.el.remove());
+    this.roadLabels.forEach((r) => r.el.remove());
     this.measureBadgeEl?.remove();
     this.siteCtrl.dispose();
     this.sunCtx.dispose();

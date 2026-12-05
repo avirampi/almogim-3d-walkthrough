@@ -13,7 +13,7 @@ test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surrounding
 
   // 1. Site Explorer loads with 406 units, queue #249/325 & WebGL canvas
   const explorer = page.getByRole('region', { name: 'Site and Units Explorer' });
-  await expect(explorer.getByText('Shmurat Almogim · Haifa')).toBeVisible();
+  await expect(explorer.getByText('Shmurat Almogim')).toBeVisible();
   await expect(explorer.getByText('406 of 406 apartments')).toBeVisible();
   await expect(explorer.getByText(/#249\/325/)).toBeVisible();
   await expect(page.locator('#canvas-container canvas')).toBeVisible();
@@ -21,7 +21,7 @@ test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surrounding
   // 2. Toggle Hebrew RTL and back to English LTR
   await explorer.getByTitle('Switch Hebrew / English').click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(explorer.getByText('שמורת אלמוגים · חיפה')).toBeVisible();
+  await expect(explorer.getByText('שמורת אלמוגים')).toBeVisible();
   await explorer.getByTitle('Switch Hebrew / English').click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
@@ -98,7 +98,47 @@ test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surrounding
 
   await sidebar.getByRole('button', { name: 'Dollhouse' }).click();
   await page.getByRole('button', { name: /← Site/ }).click();
-  await expect(explorer.getByText('Shmurat Almogim · Haifa')).toBeVisible();
+  await expect(explorer.getByText('Shmurat Almogim')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test('Desktop: Map Layers switcher (Satellite, Hybrid, Street Map, Plot Plan) and 3D overlays work with zero errors', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+  });
+
+  await page.goto('/');
+  await expect(page.locator('#canvas-container canvas')).toBeVisible();
+
+  const layersBtn = page.getByTestId('map-layers-btn');
+  await expect(layersBtn).toBeVisible();
+  await layersBtn.click();
+
+  const layersPanel = page.getByTestId('map-layers-panel');
+  await expect(layersPanel).toBeVisible();
+  await layersPanel.locator('[data-layer="satellite"]').click();
+  await expect(layersBtn).toContainText('Satellite');
+  await layersPanel.locator('[data-layer="hybrid"]').click();
+  await expect(layersBtn).toContainText('Hybrid');
+  await layersPanel.locator('[data-layer="streets"]').click();
+  await expect(layersBtn).toContainText('Street Map');
+  await layersPanel.locator('[data-layer="plan"]').click();
+  await expect(layersBtn).toContainText('Plot Plan');
+  await layersPanel.locator('[data-layer="landscape"]').click();
+  await expect(layersBtn).toContainText('3D Landscape');
+
+  // Toggle 3D overlays cleanly
+  const checkboxes = layersPanel.locator('input[type="checkbox"]');
+  await expect(checkboxes).toHaveCount(3);
+  await checkboxes.nth(1).click(); // Parking Lots & Garages off
+  await checkboxes.nth(2).click(); // Road & Street Names off
+  await checkboxes.nth(1).click(); // back on
+  await checkboxes.nth(2).click(); // back on
 
   expect(errors).toEqual([]);
 });

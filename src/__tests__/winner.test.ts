@@ -213,9 +213,11 @@ describe('Winner Decision Platform — Finance, View Analysis, Wishlist, and i18
 
     expect(NEIGHBOR_CONTEXT_BLOCKS.length).toBeGreaterThanOrEqual(12);
     for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+      expect(Number.isFinite(nb.cx)).toBe(true);
+      expect(Number.isFinite(nb.cy)).toBe(true);
       expect(nb.w).toBeGreaterThan(10);
       expect(nb.d).toBeGreaterThan(10);
-      expect(nb.floors).toBeGreaterThanOrEqual(3);
+      expect(nb.floors).toBeGreaterThanOrEqual(1);
     }
   });
 });

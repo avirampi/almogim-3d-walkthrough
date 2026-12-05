@@ -1,4 +1,5 @@
 import type { BuilderApi, MaterialPalette } from '../engine/builders';
+import type { SiteMapLayer } from '../engine/mapTileLayers';
 
 export interface PlanTransform {
   mirrorX?: boolean;
@@ -117,6 +118,9 @@ export interface EngineSnapshot {
   floorInfo: FloorViewInfo | null;
   fpsFov: number;
   showNeighbors: boolean;
+  showParking: boolean;
+  showRoadLabels: boolean;
+  mapLayer: SiteMapLayer;
   clickTool: ClickTool;
   hint: string | null;
   measureReadout: string;

@@ -2,7 +2,7 @@ export type Lang = 'en' | 'he';
 
 const STRINGS = {
   en: {
-    appTitle: 'Shmurat Almogim · Haifa',
+    appTitle: 'Shmurat Almogim',
     lotterySub: 'Lottery #2181 · Mechir Matara',
     apartments: 'Apartments',
     list: 'List',
@@ -106,7 +106,7 @@ const STRINGS = {
     badgeTwoParking: '2 parking spots',
   },
   he: {
-    appTitle: 'שמורת אלמוגים · חיפה',
+    appTitle: 'שמורת אלמוגים',
     lotterySub: 'הגרלה 2181 · מחיר מטרה',
     apartments: 'דירות',
     list: 'רשימה',

@@ -3,6 +3,7 @@ import { ApartmentHeader } from './components/ApartmentHeader';
 import { ApartmentSidebar } from './components/ApartmentSidebar';
 import { CompareDrawer } from './components/CompareDrawer';
 import { CompassHud } from './components/CompassHud';
+import { MapLayersControl } from './components/MapLayersControl';
 import { MobileJoystick } from './components/MobileJoystick';
 import { ModeHint } from './components/ModeHint';
 import { NeighborhoodModal } from './components/NeighborhoodModal';
@@ -97,6 +98,9 @@ const INITIAL_SNAPSHOT: EngineSnapshot = {
   floorInfo: null,
   fpsFov: DEFAULT_FPS_FOV,
   showNeighbors: true,
+  showParking: true,
+  showRoadLabels: true,
+  mapLayer: 'landscape',
   clickTool: null,
   hint: null,
   measureReadout: '—',
@@ -176,10 +180,14 @@ export default function App() {
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
   );
 
-  // Sync HTML dir/lang for RTL Hebrew support
+  const langRef = useRef(lang);
+  langRef.current = lang;
+
+  // Sync HTML dir/lang for RTL Hebrew support + 3D road/street labels
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+    engineRef.current?.setLang(lang);
     try {
       localStorage.setItem(LANG_STORAGE_KEY, lang);
     } catch {
@@ -328,6 +336,7 @@ export default function App() {
       },
     });
     engine.setCompassElement(compassDialRef.current);
+    engine.setLang(langRef.current);
     engineRef.current = engine;
 
     (window as unknown as Record<string, unknown>).almogim = {
@@ -480,6 +489,19 @@ export default function App() {
             onToggleNeighbors={() => engineRef.current?.setShowNeighbors(!snapshot.showNeighbors)}
             onSunDate={(iso) => engineRef.current?.setSunDate(iso)}
             onSunHour={(h) => engineRef.current?.setSunHour(h)}
+          />
+
+          <MapLayersControl
+            lang={lang}
+            mapLayer={snapshot.mapLayer}
+            showNeighbors={snapshot.showNeighbors}
+            showParking={snapshot.showParking}
+            showRoadLabels={snapshot.showRoadLabels}
+            rightPanelOpen={Boolean(selectedUnit || selectedBuilding)}
+            onMapLayerChange={(layer) => engineRef.current?.setMapLayer(layer)}
+            onToggleNeighbors={() => engineRef.current?.setShowNeighbors(!snapshot.showNeighbors)}
+            onToggleParking={() => engineRef.current?.setShowParking(!snapshot.showParking)}
+            onToggleRoadLabels={() => engineRef.current?.setShowRoadLabels(!snapshot.showRoadLabels)}
           />
 
           <UnitDetailsPanel

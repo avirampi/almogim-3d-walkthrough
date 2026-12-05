@@ -611,7 +611,7 @@ export function SiteExplorer({
 
           <div className="flex items-center gap-2">
             <span className="w-14 shrink-0 text-slate-400">{t(lang, 'air')}</span>
-            <div className="flex gap-1">
+            <div className="flex gap-1" dir="ltr">
               {AIR_DIRS.map((d) => (
                 <button
                   key={d}
@@ -687,15 +687,33 @@ export function SiteExplorer({
               <option value="score-desc">
                 {lang === 'he' ? 'ציון התאמה אישי · הגבוה ביותר' : 'Personal match score · best first'}
               </option>
-              <option value="rooms-desc">Rooms · most first</option>
-              <option value="rooms-asc">Rooms · fewest first</option>
-              <option value="bldg">Building → floor → apt</option>
-              <option value="floor-desc">Floor · highest first</option>
-              <option value="floor-asc">Floor · lowest first</option>
-              <option value="area-desc">Apartment area · largest</option>
-              <option value="bal-desc">Balcony / garden · largest</option>
-              <option value="price-asc">Price · lowest</option>
-              <option value="ppm-asc">Price per m² · lowest</option>
+              <option value="rooms-desc">
+                {lang === 'he' ? 'חדרים · מהגדול לקטן' : 'Rooms · most first'}
+              </option>
+              <option value="rooms-asc">
+                {lang === 'he' ? 'חדרים · מהקטן לגדול' : 'Rooms · fewest first'}
+              </option>
+              <option value="bldg">
+                {lang === 'he' ? 'בניין → קומה → דירה' : 'Building → floor → apt'}
+              </option>
+              <option value="floor-desc">
+                {lang === 'he' ? 'קומה · מהגבוהה לנמוכה' : 'Floor · highest first'}
+              </option>
+              <option value="floor-asc">
+                {lang === 'he' ? 'קומה · מהנמוכה לגבוהה' : 'Floor · lowest first'}
+              </option>
+              <option value="area-desc">
+                {lang === 'he' ? 'שטח דירה · הגדול ביותר' : 'Apartment area · largest'}
+              </option>
+              <option value="bal-desc">
+                {lang === 'he' ? 'מרפסת / גינה · הגדול ביותר' : 'Balcony / garden · largest'}
+              </option>
+              <option value="price-asc">
+                {lang === 'he' ? 'מחיר · מהנמוך לגבוה' : 'Price · lowest'}
+              </option>
+              <option value="ppm-asc">
+                {lang === 'he' ? 'מחיר למ״ר · הנמוך ביותר' : 'Price per m² · lowest'}
+              </option>
             </select>
           </div>
 
@@ -707,12 +725,12 @@ export function SiteExplorer({
               onChange={(e) => onFiltersChange({ ...filters, group: e.target.value as GroupKey })}
               className="sel flex-1"
             >
-              <option value="rooms">By rooms</option>
-              <option value="b">By building</option>
-              <option value="bf">By building &amp; floor</option>
-              <option value="floor">By floor</option>
-              <option value="type">By apartment type</option>
-              <option value="none">No grouping</option>
+              <option value="rooms">{lang === 'he' ? 'לפי חדרים' : 'By rooms'}</option>
+              <option value="b">{lang === 'he' ? 'לפי בניין' : 'By building'}</option>
+              <option value="bf">{lang === 'he' ? 'לפי בניין וקומה' : 'By building & floor'}</option>
+              <option value="floor">{lang === 'he' ? 'לפי קומה' : 'By floor'}</option>
+              <option value="type">{lang === 'he' ? 'לפי דגם דירה' : 'By apartment type'}</option>
+              <option value="none">{lang === 'he' ? 'ללא קיבוץ' : 'No grouping'}</option>
             </select>
           </div>
         </div>
@@ -851,7 +869,7 @@ export function SiteExplorer({
                             {score}%
                           </span>
                           <span className="text-[12px] font-bold" style={{ color: roomColor(u.rooms) }}>
-                            {u.rooms}r
+                            {lang === 'he' ? `${u.rooms} ח׳` : `${u.rooms}r`}
                           </span>
                         </div>
                         <div className={`text-[11px] ${u.price ? 'text-slate-200' : 'text-slate-500'}`}>
@@ -870,7 +888,7 @@ export function SiteExplorer({
                             ~{fmtILS(fin.monthlyPayment)}/mo
                           </div>
                         )}
-                        <div className="mt-0.5 whitespace-nowrap">
+                        <div className="mt-0.5 whitespace-nowrap" dir="ltr">
                           {AIR_DIRS.map((d) => (
                             <span key={d} className={`dir ${u.air.includes(d) ? 'on' : ''}`}>
                               {d}

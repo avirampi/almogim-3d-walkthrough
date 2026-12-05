@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SITE_ROAD_LABELS, type SiteRoadLabelDef } from '../data/neighborhoodData';
 import { baseFloor, FLOOR_H, isFiltered, matchesFilters, roomColor } from '../domain/explorer';
 import { computeBalconyBearing, facadeDistance } from '../domain/orientation';
 import type { ApartmentDef } from '../types/apartment';
@@ -7,11 +8,16 @@ import {
   buildRealisticBuildingExteriors,
   createLimestoneWindowTextures,
 } from './buildingExteriorBuilder';
+import { createGeoTileTexture, type SiteMapLayer } from './mapTileLayers';
 import {
   buildSiteSurroundings,
   createDetailedSiteGroundTexture,
   createRegionalGroundTexture,
+  REGIONAL_GROUND,
+  SITE_OVERLAY_BOUNDS,
 } from './siteEnvironment';
+
+export type { SiteMapLayer };
 
 export interface SiteSlabUserData {
   b: string;
@@ -24,6 +30,11 @@ export interface SiteLabelRecord {
   pos: THREE.Vector3;
 }
 
+export interface SiteRoadLabelRecord {
+  def: SiteRoadLabelDef;
+  pos: THREE.Vector3;
+}
+
 const C_LIGHT_STONE = new THREE.Color(0xf7f4ed);
 const C_DARK_SLATE = new THREE.Color(0x9ca3af);
 const C_LOBBY_STONE = new THREE.Color(0xdad6cc);
@@ -33,16 +44,27 @@ export class SiteMassingController {
   readonly group = new THREE.Group();
   readonly slabs: THREE.Mesh[] = [];
   readonly labels: SiteLabelRecord[] = [];
+  readonly roadLabels: SiteRoadLabelRecord[] = [];
   private built = false;
+  private maxAnisotropy = 4;
   private showNeighbors = true;
+  private showParking = true;
+  private mapLayer: SiteMapLayer = 'landscape';
   private readonly matEdge = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.22 });
   private readonly selMarker: THREE.Mesh;
+  private horizonPlane: THREE.Mesh | null = null;
+  private regPlane: THREE.Mesh | null = null;
   private mapPlane: THREE.Mesh | null = null;
   private exteriorGroup: THREE.Group | null = null;
+  private landscapeGroup: THREE.Group | null = null;
+  private oceanGroup: THREE.Group | null = null;
+  private parkingGroup: THREE.Group | null = null;
   private neighborsGroup: THREE.Group | null = null;
   private sharedGeos: THREE.BufferGeometry[] = [];
   private ownedMaterials: THREE.Material[] = [];
   private ownedTextures: THREE.Texture[] = [];
+  private layerTextures: Partial<Record<SiteMapLayer, THREE.Texture | null>> = {};
+  private tileCancels: (() => void)[] = [];
   private disposeFacades: (() => void) | null = null;
   private updateSurroundings: ((dt: number) => void) | null = null;
 
@@ -51,8 +73,9 @@ export class SiteMassingController {
     private readonly bldById: Record<string, BuildingDef>,
     private readonly unitsOn: Record<string, InventoryUnit[]>,
     private readonly apartments: Record<string, ApartmentDef>,
-    private readonly siteMap: SiteMapMeta,
+    _siteMap: SiteMapMeta,
   ) {
+    void _siteMap;
     this.group.visible = false;
     const markerGeo = new THREE.ConeGeometry(1.6, 4.2, 18);
     const markerMat = new THREE.MeshStandardMaterial({
@@ -76,6 +99,71 @@ export class SiteMassingController {
     return this.showNeighbors;
   }
 
+  setShowParking(visible: boolean): void {
+    this.showParking = visible;
+    if (this.parkingGroup) this.parkingGroup.visible = visible;
+  }
+
+  getShowParking(): boolean {
+    return this.showParking;
+  }
+
+  getMapLayer(): SiteMapLayer {
+    return this.mapLayer;
+  }
+
+  /** Switch the 3D ground base map between Landscape, Satellite, Hybrid, Street Map, and Plot Plan. */
+  setMapLayer(layer: SiteMapLayer): void {
+    this.mapLayer = layer;
+    if (!this.built || !this.regPlane) return;
+
+    const tex = this.getOrCreateLayerTexture(layer);
+    const regMat = this.regPlane.material as THREE.MeshStandardMaterial;
+    regMat.map = tex;
+    regMat.needsUpdate = true;
+
+    const isGeoTiles = layer === 'satellite' || layer === 'hybrid' || layer === 'streets';
+    // Show our procedural 3D ocean & Mount Carmel mesh on Landscape/Plan; reveal real satellite/map sea & hills on Satellite/Hybrid/Streets
+    if (this.oceanGroup) this.oceanGroup.visible = !isGeoTiles;
+    // Show our transparent Shmurat Almogim parking & walkway decal on Landscape, Plan, and Hybrid (hide on raw Satellite/Streets)
+    if (this.mapPlane) this.mapPlane.visible = layer === 'landscape' || layer === 'plan' || layer === 'hybrid';
+    // Keep 3D parked cars/ramps visible when toggled on, except hide on pure raw Satellite so bare satellite earth stays clean
+    if (this.parkingGroup) this.parkingGroup.visible = this.showParking && layer !== 'satellite';
+    // Match distant horizon skirt color seamlessly to the active map layer
+    if (this.horizonPlane) {
+      const hMat = this.horizonPlane.material as THREE.MeshStandardMaterial;
+      if (layer === 'streets') hMat.color.setHex(0xe8e4da);
+      else if (layer === 'plan') hMat.color.setHex(0xe6e2d8);
+      else if (layer === 'satellite' || layer === 'hybrid') hMat.color.setHex(0x4c5d42);
+      else hMat.color.setHex(0x668a4a);
+    }
+    // Keep procedural 3D trees & traffic on landscape/hybrid/plan; hide on flat street map & pure raw satellite
+    if (this.landscapeGroup) {
+      this.landscapeGroup.visible = layer === 'landscape' || layer === 'plan' || layer === 'hybrid';
+    }
+  }
+
+  private getOrCreateLayerTexture(layer: SiteMapLayer): THREE.Texture | null {
+    if (layer in this.layerTextures) {
+      return this.layerTextures[layer] ?? null;
+    }
+    let tex: THREE.Texture | null = null;
+    if (layer === 'landscape' || layer === 'plan') {
+      tex = createRegionalGroundTexture(layer);
+      if (tex) {
+        tex.anisotropy = this.maxAnisotropy;
+        this.ownedTextures.push(tex);
+      }
+    } else {
+      const res = createGeoTileTexture(layer, REGIONAL_GROUND, this.maxAnisotropy);
+      tex = res.texture;
+      this.tileCancels.push(res.cancel);
+      if (tex) this.ownedTextures.push(tex);
+    }
+    this.layerTextures[layer] = tex;
+    return tex;
+  }
+
   update(dt: number): void {
     this.updateSurroundings?.(dt);
   }
@@ -83,64 +171,82 @@ export class SiteMassingController {
   build(maxAnisotropy: number): void {
     if (this.built) return;
     this.built = true;
+    this.maxAnisotropy = maxAnisotropy;
 
-    // Wide horizon base meadow plane far beyond regional grid
-    const horizonGeo = new THREE.PlaneGeometry(3600, 3600);
-    const horizonMat = new THREE.MeshStandardMaterial({ color: 0x6b904d, roughness: 1 });
+    // Wide horizon base skirt far beyond regional ground
+    const horizonGeo = new THREE.PlaneGeometry(7600, 7600);
+    const horizonMat = new THREE.MeshStandardMaterial({ color: 0x668a4a, roughness: 1 });
     this.sharedGeos.push(horizonGeo);
     this.ownedMaterials.push(horizonMat);
-    const horizon = new THREE.Mesh(horizonGeo, horizonMat);
-    horizon.rotation.x = -Math.PI / 2;
-    horizon.position.y = -0.22;
-    horizon.receiveShadow = true;
-    this.group.add(horizon);
+    this.horizonPlane = new THREE.Mesh(horizonGeo, horizonMat);
+    this.horizonPlane.rotation.x = -Math.PI / 2;
+    this.horizonPlane.position.set(REGIONAL_GROUND.cx, -0.22, -REGIONAL_GROUND.cy);
+    this.horizonPlane.receiveShadow = true;
+    this.group.add(this.horizonPlane);
 
-    // 1200×1200 m Regional Haifa / Neot Navon ground plane (Highway 4, coastal rail, roundabouts, beach)
-    const regTex = createRegionalGroundTexture();
-    if (regTex) {
-      regTex.anisotropy = maxAnisotropy;
-      this.ownedTextures.push(regTex);
-      const regGeo = new THREE.PlaneGeometry(1200, 1200);
-      const regMat = new THREE.MeshStandardMaterial({ map: regTex, roughness: 0.96 });
-      this.sharedGeos.push(regGeo);
-      this.ownedMaterials.push(regMat);
-      const regPlane = new THREE.Mesh(regGeo, regMat);
-      regPlane.rotation.x = -Math.PI / 2;
-      regPlane.position.set(0, -0.11, 0);
-      regPlane.receiveShadow = true;
-      this.group.add(regPlane);
-    }
+    // 2800×2200 m True 1:1 Haifa Regional Ground Plane (supports Landscape, Satellite, Hybrid, Street Map & Plan layers!)
+    const regTex = this.getOrCreateLayerTexture(this.mapLayer);
+    const regGeo = new THREE.PlaneGeometry(REGIONAL_GROUND.w, REGIONAL_GROUND.h);
+    const regMat = new THREE.MeshStandardMaterial({ map: regTex, roughness: 0.96 });
+    this.sharedGeos.push(regGeo);
+    this.ownedMaterials.push(regMat);
+    this.regPlane = new THREE.Mesh(regGeo, regMat);
+    this.regPlane.rotation.x = -Math.PI / 2;
+    this.regPlane.position.set(REGIONAL_GROUND.cx, -0.11, -REGIONAL_GROUND.cy);
+    this.regPlane.receiveShadow = true;
+    this.group.add(this.regPlane);
 
-    // Rich procedural landscape site map (Plot 211 circular lawn, N-S green spine + red bike lane, crosswalks, SW park)
-    const groundTex = createDetailedSiteGroundTexture(this.buildings, this.siteMap);
+    // Seamless transparent-background Shmurat Almogim internal site decal (ZERO rectangular green seam!)
+    const groundTex = createDetailedSiteGroundTexture(this.buildings);
     if (groundTex) {
       groundTex.anisotropy = maxAnisotropy;
       this.ownedTextures.push(groundTex);
-      const planeGeo = new THREE.PlaneGeometry(this.siteMap.w, this.siteMap.h);
-      const planeMat = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 });
+      const planeGeo = new THREE.PlaneGeometry(SITE_OVERLAY_BOUNDS.w, SITE_OVERLAY_BOUNDS.h);
+      const planeMat = new THREE.MeshStandardMaterial({
+        map: groundTex,
+        transparent: true,
+        roughness: 0.94,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
       this.sharedGeos.push(planeGeo);
       this.ownedMaterials.push(planeMat);
       this.mapPlane = new THREE.Mesh(planeGeo, planeMat);
       this.mapPlane.rotation.x = -Math.PI / 2;
-      this.mapPlane.position.set(this.siteMap.cx, -0.04, -this.siteMap.cy);
+      this.mapPlane.position.set(SITE_OVERLAY_BOUNDS.cx, -0.02, -SITE_OVERLAY_BOUNDS.cy);
       this.mapPlane.receiveShadow = true;
       this.group.add(this.mapPlane);
     }
 
-    // Build 3D surroundings (shimmering Sea, Carmel hills, multi-species trees, cars, lamps, pergolas, white Neighbors)
-    const { landscapeGroup, neighborsGroup, update } = buildSiteSurroundings(
+    for (const def of SITE_ROAD_LABELS) {
+      this.roadLabels.push({
+        def,
+        pos: new THREE.Vector3(def.wx, def.elev, -def.wy),
+      });
+    }
+
+    // Build 3D surroundings (zero-Z-fighting Sea, smooth Carmel ridge, parking garages, trees, traffic, coastal buildings)
+    const { landscapeGroup, oceanGroup, parkingGroup, neighborsGroup, update } = buildSiteSurroundings(
       this.buildings,
       this.sharedGeos,
       this.ownedMaterials,
       this.ownedTextures,
     );
     this.updateSurroundings = update;
+    this.landscapeGroup = landscapeGroup;
+    this.oceanGroup = oceanGroup;
+    this.parkingGroup = parkingGroup;
     this.neighborsGroup = neighborsGroup;
     this.neighborsGroup.visible = this.showNeighbors;
-    this.group.add(landscapeGroup, neighborsGroup);
+    this.parkingGroup.visible = this.showParking;
+    this.group.add(landscapeGroup, oceanGroup, parkingGroup, neighborsGroup);
 
-    // Pure Jerusalem limestone & charcoal-slate facade textures with clean narrow vertical windows
-    // (real protruding 3D balconies, teak decks, glass railings & rooftop pools are added in exteriorGroup!)
+    // Apply initial mapLayer visibility rules
+    this.setMapLayer(this.mapLayer);
+
+    // Pure Jerusalem limestone & charcoal-slate facade textures for our 15 Shmurat Almogim buildings
     const facades = createLimestoneWindowTextures();
     this.disposeFacades = facades.dispose;
     if (facades.limestone) facades.limestone.anisotropy = maxAnisotropy;
@@ -153,13 +259,11 @@ export class SiteMassingController {
       const edges = new THREE.EdgesGeometry(geo, 34);
       this.sharedGeos.push(geo, edges);
 
-      // Compute centroid for stepped-back top penthouse floor
       const xs = b.poly.map((p) => p[0]);
       const ys = b.poly.map((p) => p[1]);
       const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
       const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
 
-      // Stepped-back penthouse slab shape (inset 10% toward centroid so top floor reveals real wrap-around terrace!)
       const pentShape = new THREE.Shape(
         b.poly.map(([x, y]) => new THREE.Vector2(cx + (x - cx) * 0.88, cy + (y - cy) * 0.88)),
       );
@@ -173,9 +277,7 @@ export class SiteMassingController {
 
       for (let f = base; f <= b.maxFloor; f++) {
         const isPenthouse = f === b.maxFloor;
-        const isDarkBand = isTower
-          ? f === 5 || f === 11
-          : isPenthouse;
+        const isDarkBand = isTower ? f === 5 || f === 11 : isPenthouse;
 
         const mat = new THREE.MeshStandardMaterial({
           color: isDarkBand ? C_DARK_SLATE : C_LIGHT_STONE,
@@ -203,7 +305,6 @@ export class SiteMassingController {
       });
     }
 
-    // Mount TRUE 3D protruding balconies, teak decks, glass railings, rooftop pools, pergolas & solar arrays
     this.exteriorGroup = buildRealisticBuildingExteriors(
       this.buildings,
       this.unitsOn,
@@ -222,7 +323,6 @@ export class SiteMassingController {
   ): void {
     if (!this.built) return;
     const filtered = isFiltered(filters);
-    // Keep realistic 3D protruding balconies & rooftop details visible normally; hide only during X-ray multi-color filtering
     if (this.exteriorGroup) this.exteriorGroup.visible = !filtered;
 
     for (const mesh of this.slabs) {
@@ -281,6 +381,8 @@ export class SiteMassingController {
   }
 
   dispose(): void {
+    this.tileCancels.forEach((c) => c());
+    this.tileCancels = [];
     this.sharedGeos.forEach((g) => g.dispose());
     this.ownedMaterials.forEach((m) => m.dispose());
     this.matEdge.dispose();
