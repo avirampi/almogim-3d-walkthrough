@@ -411,42 +411,35 @@ export function buildSiteSurroundings(
     landscapeGroup.add(hill);
   }
 
-  // --- 2. SW Park Colorful Shade Sails (coral-orange & sky-blue, from book_p16.png) ---
-  const poleGeo = new THREE.CylinderGeometry(0.16, 0.16, 4.4, 8);
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.5 });
-  const sailOrange = new THREE.MeshStandardMaterial({ color: 0xea6a47, roughness: 0.7, side: THREE.DoubleSide });
-  const sailBlue = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.7, side: THREE.DoubleSide });
+  // --- 2. SW Park Circular Multi-Sail Playground Canopy (coral-red & sky-blue, matching Almogim's aerial render) ---
+  const poleGeo = new THREE.CylinderGeometry(0.14, 0.14, 4.4, 8);
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, metalness: 0.5 });
+  const sailOrange = new THREE.MeshStandardMaterial({ color: 0xea583c, roughness: 0.65, side: THREE.DoubleSide });
+  const sailBlue = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.65, side: THREE.DoubleSide });
   ownedGeos.push(poleGeo);
   ownedMats.push(poleMat, sailOrange, sailBlue);
 
-  const sails: [number, number, number, number, THREE.Material][] = [
-    [-108, 86, 13, 10, sailOrange],
-    [-90,  86, 12, 10, sailBlue],
-    [-72,  84, 11, 9,  sailOrange],
-  ];
-  for (const [sx, sz, sw, sd, mat] of sails) {
-    const canopyGeo = new THREE.PlaneGeometry(sw, sd);
+  // Radial cluster of 6 vibrant shade sails right next to SW park (south of B2/C3/B4)
+  const parkCx = -88;
+  const parkCz = 84;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const sx = parkCx + Math.cos(a) * 10.5;
+    const sz = parkCz + Math.sin(a) * 8.5;
+    const canopyGeo = new THREE.ConeGeometry(7.2, 1.3, 3);
     ownedGeos.push(canopyGeo);
-    const canopy = new THREE.Mesh(canopyGeo, mat);
-    canopy.rotation.x = -Math.PI / 2 + 0.08;
-    canopy.rotation.z = 0.06;
-    canopy.position.set(sx, 4.1, sz);
+    const canopy = new THREE.Mesh(canopyGeo, i % 2 === 0 ? sailOrange : sailBlue);
+    canopy.position.set(sx, 4.15, sz);
+    canopy.rotation.y = a;
     canopy.castShadow = true;
     landscapeGroup.add(canopy);
-    for (const [px, pz] of [
-      [sx - sw / 2, sz - sd / 2],
-      [sx + sw / 2, sz - sd / 2],
-      [sx - sw / 2, sz + sd / 2],
-      [sx + sw / 2, sz + sd / 2],
-    ]) {
-      const pole = new THREE.Mesh(poleGeo, poleMat);
-      pole.position.set(px, 2.2, pz);
-      pole.castShadow = true;
-      landscapeGroup.add(pole);
-    }
+    const pole = new THREE.Mesh(poleGeo, poleMat);
+    pole.position.set(sx + Math.cos(a) * 4.2, 2.2, sz + Math.sin(a) * 4.2);
+    pole.castShadow = true;
+    landscapeGroup.add(pole);
   }
 
-  // --- 3. 3D Instanced Mediterranean Trees (courtyards, N-S green spine, SW park, avenues) ---
+  // --- 3. 3D Instanced Mediterranean Trees & Coastal Palms (courtyards, green spine, SW park, neighbor margins) ---
   // Deterministic PRNG so tree layout is identical on every load
   let seed = 2181;
   const rand = () => {
@@ -457,14 +450,18 @@ export function buildSiteSurroundings(
   const treeSpots: [number, number, number][] = []; // [wx, wy, scale]
   const tryAddTree = (wx: number, wy: number, s: number) => {
     for (const b of buildings) {
-      if (pointInPoly(wx, wy, b.poly, 6.2)) return;
+      if (pointInPoly(wx, wy, b.poly, 6.8)) return;
     }
-    // Keep off main roads, parking bays, and south ground banner
+    for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+      if (Math.abs(wx - nb.cx) < nb.w / 2 + 4 && Math.abs(wy - nb.cy) < nb.d / 2 + 4) return;
+    }
+    // Keep off main roads & perimeter ground banners
     if (
       Math.abs(wy - 114) < 9 ||
       Math.abs(wx + 162) < 9 ||
       Math.abs(wx - 162) < 9 ||
-      wy < -118
+      (wy < -97 && wy > -122 && Math.abs(wx - 6) < 115) ||
+      (wx < -136 && wx > -164 && Math.abs(wy - 32) < 95)
     ) {
       return;
     }
@@ -472,31 +469,37 @@ export function buildSiteSurroundings(
   };
 
   // Line the N-S green promenade between Plots 211 & 214
-  for (let wy = -125; wy <= 95; wy += 13) {
-    tryAddTree(-10 + (rand() - 0.5) * 3, wy, 0.9 + rand() * 0.45);
-    tryAddTree(9 + (rand() - 0.5) * 3, wy + 5, 0.85 + rand() * 0.45);
+  for (let wy = -112; wy <= 98; wy += 11) {
+    tryAddTree(-10 + (rand() - 0.5) * 3, wy, 0.95 + rand() * 0.45);
+    tryAddTree(9 + (rand() - 0.5) * 3, wy + 5, 0.9 + rand() * 0.45);
   }
   // SW Neighborhood Park groves
-  for (let i = 0; i < 42; i++) {
-    const wx = -148 + rand() * 135;
-    const wy = -128 + rand() * 72;
-    // Leave shade-sail playground plaza open
-    if (wx > -118 && wx < -62 && wy > -96 && wy < -74) continue;
-    tryAddTree(wx, wy, 0.8 + rand() * 0.65);
+  for (let i = 0; i < 48; i++) {
+    const wx = -152 + rand() * 140;
+    const wy = -118 + rand() * 68;
+    if (Math.hypot(wx + 88, wy + 84) < 18) continue; // Keep shade-sail plaza open
+    tryAddTree(wx, wy, 0.85 + rand() * 0.65);
   }
   // Courtyard accents in Plots 211, 214, 215 & avenues
-  for (let i = 0; i < 85; i++) {
-    const wx = -150 + rand() * 300;
-    const wy = -132 + rand() * 228;
-    // Keep Plot 211 central lawn ring clear in the very center
-    if (Math.hypot(wx + 78, wy - 22) < 15) continue;
-    tryAddTree(wx, wy, 0.75 + rand() * 0.55);
+  for (let i = 0; i < 95; i++) {
+    const wx = -152 + rand() * 304;
+    const wy = -115 + rand() * 218;
+    if (Math.hypot(wx + 78, wy - 22) < 15) continue; // Keep Plot 211 central lawn clear
+    tryAddTree(wx, wy, 0.8 + rand() * 0.55);
+  }
+  // Lush green tree canopy weaving around the white neighboring Neot Navon blocks (just like Almogim's aerial render!)
+  for (let i = 0; i < 90; i++) {
+    const wx = -240 + rand() * 480;
+    const wy = -210 + rand() * 390;
+    if (Math.abs(wx) < 165 && wy > -145 && wy < 120) continue; // Outside our core site
+    tryAddTree(wx, wy, 1.0 + rand() * 0.75);
   }
 
-  const trunkGeo = new THREE.CylinderGeometry(0.28, 0.42, 3.2, 6);
-  const crownGeo = new THREE.IcosahedronGeometry(2.6, 1);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.95 });
-  const crownMat = new THREE.MeshStandardMaterial({ color: 0x4d7c3f, roughness: 0.88 });
+  const trunkGeo = new THREE.CylinderGeometry(0.28, 0.44, 3.2, 6);
+  const crownGeo = new THREE.IcosahedronGeometry(2.8, 1);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4f3a, roughness: 0.94 });
+  // Pure white base material so InstancedMesh per-instance greens are NOT dark-multiplied!
+  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 });
   ownedGeos.push(trunkGeo, crownGeo);
   ownedMats.push(trunkMat, crownMat);
 
@@ -509,7 +512,8 @@ export function buildSiteSurroundings(
 
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
-  const greens = [0x3f6e33, 0x4d7c3f, 0x5c8c48, 0x3b6939, 0x65934b];
+  // Sunlit Mediterranean pine, olive, and cypress green variations (matching Almogim's aerial render)
+  const greens = [0x3d7a34, 0x4b8a3c, 0x5c9945, 0x346b2e, 0x6aa34e];
 
   for (let i = 0; i < count; i++) {
     const [wx, wy, s] = treeSpots[i];
@@ -519,8 +523,8 @@ export function buildSiteSurroundings(
     dummy.updateMatrix();
     trunks.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(wx, 4.1 * s, -wy);
-    dummy.scale.set(s * (0.9 + rand() * 0.25), s * (0.85 + rand() * 0.35), s * (0.9 + rand() * 0.25));
+    dummy.position.set(wx, 4.15 * s, -wy);
+    dummy.scale.set(s * (0.95 + rand() * 0.3), s * (0.85 + rand() * 0.35), s * (0.95 + rand() * 0.3));
     dummy.updateMatrix();
     crowns.setMatrixAt(i, dummy.matrix);
     crowns.setColorAt(i, color.setHex(greens[i % greens.length]));
@@ -530,32 +534,24 @@ export function buildSiteSurroundings(
   if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
   landscapeGroup.add(trunks, crowns);
 
-  // --- 4. Surrounding Neot Navon Neighboring Plots (Toggleable Context Massing) ---
+  // --- 4. Surrounding Neot Navon Neighboring Plots (Crisp Architectural Matte-White Massing, matching Almogim's render!) ---
   const matNeighborBody = new THREE.MeshStandardMaterial({
-    color: 0xd8dee6,
-    roughness: 0.85,
-    transparent: true,
-    opacity: 0.72,
+    color: 0xf7f6f2,
+    roughness: 0.86,
   });
   const matNeighborTower = new THREE.MeshStandardMaterial({
-    color: 0xcbd5e1,
-    roughness: 0.8,
-    transparent: true,
-    opacity: 0.74,
+    color: 0xf1f0eb,
+    roughness: 0.82,
   });
   const matCommercialBase = new THREE.MeshStandardMaterial({
-    color: 0xe89eb4, // Soft rose accent matching Neot Navon masterplan commercial strips
-    roughness: 0.75,
-    transparent: true,
-    opacity: 0.78,
+    color: 0xe6e1d6,
+    roughness: 0.8,
   });
   const matPublic = new THREE.MeshStandardMaterial({
-    color: 0xbae6fd,
+    color: 0xe5ecf2,
     roughness: 0.85,
-    transparent: true,
-    opacity: 0.74,
   });
-  const matNeighborEdge = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.38 });
+  const matNeighborEdge = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.32 });
   ownedMats.push(matNeighborBody, matNeighborTower, matCommercialBase, matPublic, matNeighborEdge);
 
   for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
