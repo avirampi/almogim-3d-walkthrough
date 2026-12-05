@@ -10,6 +10,7 @@ import {
 import {
   buildSiteSurroundings,
   createDetailedSiteGroundTexture,
+  createRegionalGroundTexture,
 } from './siteEnvironment';
 
 export interface SiteSlabUserData {
@@ -43,6 +44,7 @@ export class SiteMassingController {
   private ownedMaterials: THREE.Material[] = [];
   private ownedTextures: THREE.Texture[] = [];
   private disposeFacades: (() => void) | null = null;
+  private updateSurroundings: ((dt: number) => void) | null = null;
 
   constructor(
     private readonly buildings: BuildingDef[],
@@ -74,43 +76,65 @@ export class SiteMassingController {
     return this.showNeighbors;
   }
 
+  update(dt: number): void {
+    this.updateSurroundings?.(dt);
+  }
+
   build(maxAnisotropy: number): void {
     if (this.built) return;
     this.built = true;
 
-    // Wide lush meadow ground plane extending toward Haifa coast & Carmel hills
-    const groundGeo = new THREE.PlaneGeometry(1800, 1800);
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x89ae6b, roughness: 1 });
-    this.sharedGeos.push(groundGeo);
-    this.ownedMaterials.push(groundMat);
-    const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.14;
-    ground.receiveShadow = true;
-    this.group.add(ground);
+    // Wide horizon base meadow plane far beyond regional grid
+    const horizonGeo = new THREE.PlaneGeometry(3600, 3600);
+    const horizonMat = new THREE.MeshStandardMaterial({ color: 0x6b904d, roughness: 1 });
+    this.sharedGeos.push(horizonGeo);
+    this.ownedMaterials.push(horizonMat);
+    const horizon = new THREE.Mesh(horizonGeo, horizonMat);
+    horizon.rotation.x = -Math.PI / 2;
+    horizon.position.y = -0.22;
+    horizon.receiveShadow = true;
+    this.group.add(horizon);
 
-    // Rich procedural landscape site map (Plot 211 circular lawn, N-S green spine + red bike lane, SW park, roads)
+    // 1200×1200 m Regional Haifa / Neot Navon ground plane (Highway 4, coastal rail, roundabouts, beach)
+    const regTex = createRegionalGroundTexture();
+    if (regTex) {
+      regTex.anisotropy = maxAnisotropy;
+      this.ownedTextures.push(regTex);
+      const regGeo = new THREE.PlaneGeometry(1200, 1200);
+      const regMat = new THREE.MeshStandardMaterial({ map: regTex, roughness: 0.96 });
+      this.sharedGeos.push(regGeo);
+      this.ownedMaterials.push(regMat);
+      const regPlane = new THREE.Mesh(regGeo, regMat);
+      regPlane.rotation.x = -Math.PI / 2;
+      regPlane.position.set(0, -0.11, 0);
+      regPlane.receiveShadow = true;
+      this.group.add(regPlane);
+    }
+
+    // Rich procedural landscape site map (Plot 211 circular lawn, N-S green spine + red bike lane, crosswalks, SW park)
     const groundTex = createDetailedSiteGroundTexture(this.buildings, this.siteMap);
     if (groundTex) {
       groundTex.anisotropy = maxAnisotropy;
       this.ownedTextures.push(groundTex);
       const planeGeo = new THREE.PlaneGeometry(this.siteMap.w, this.siteMap.h);
-      const planeMat = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.96 });
+      const planeMat = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95 });
       this.sharedGeos.push(planeGeo);
       this.ownedMaterials.push(planeMat);
       this.mapPlane = new THREE.Mesh(planeGeo, planeMat);
       this.mapPlane.rotation.x = -Math.PI / 2;
-      this.mapPlane.position.set(this.siteMap.cx, -0.05, -this.siteMap.cy);
+      this.mapPlane.position.set(this.siteMap.cx, -0.04, -this.siteMap.cy);
       this.mapPlane.receiveShadow = true;
       this.group.add(this.mapPlane);
     }
 
-    // Build 3D surroundings (240+ instanced trees, SW radial shade-sail playground, Sea, Carmel ridge, matte-white Neighbors)
-    const { landscapeGroup, neighborsGroup } = buildSiteSurroundings(
+    // Build 3D surroundings (shimmering Sea, Carmel hills, multi-species trees, cars, lamps, pergolas, white Neighbors)
+    const { landscapeGroup, neighborsGroup, update } = buildSiteSurroundings(
       this.buildings,
       this.sharedGeos,
       this.ownedMaterials,
+      this.ownedTextures,
     );
+    this.updateSurroundings = update;
     this.neighborsGroup = neighborsGroup;
     this.neighborsGroup.visible = this.showNeighbors;
     this.group.add(landscapeGroup, neighborsGroup);

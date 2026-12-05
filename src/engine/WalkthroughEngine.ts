@@ -38,6 +38,7 @@ import type { BuildingDef, ExplorerFilters, InventoryUnit } from '../types/site'
 import { clearGroup, createBuilderApi, pz } from './builders';
 import { buildEntireFloor } from './floorBuilder';
 import { SiteMassingController, type SiteSlabUserData } from './siteBuilder';
+import { DynamicSkyController } from './skyEnvironment';
 import { SunContextController } from './sunContext';
 import { createMaterialPalette } from './textures';
 import {
@@ -104,6 +105,7 @@ export class WalkthroughEngine {
 
   private readonly siteCtrl: SiteMassingController;
   private readonly sunCtx: SunContextController;
+  private readonly skyCtrl: DynamicSkyController;
 
   private readonly matMeasureDot = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
   private readonly matMeasureLine = new THREE.LineBasicMaterial({ color: 0x22d3ee });
@@ -223,8 +225,13 @@ export class WalkthroughEngine {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 0.96;
     container.appendChild(this.renderer.domElement);
+
+    // Physical Mediterranean Sky Dome + subtle PMREM IBL (HDR Sky radiance is ~10-30x, so keep intensity ~0.07!)
+    this.skyCtrl = new DynamicSkyController(this.renderer);
+    this.scene.add(this.skyCtrl.sky);
+    this.scene.environmentIntensity = 0.07;
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -235,13 +242,17 @@ export class WalkthroughEngine {
     this.controls.minZoom = 0.3;
     this.controls.maxZoom = 14;
 
-    this.hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x94a3b8, 0.72);
+    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x5c734c, 0.42);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
+    const isMobileDevice =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 900 || 'ontouchstart' in window || navigator.maxTouchPoints > 0);
+    const shadowRes = isMobileDevice ? 2048 : 4096;
+    this.sunLight = new THREE.DirectionalLight(0xfff8e7, 1.65);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.width = 2048;
-    this.sunLight.shadow.mapSize.height = 2048;
+    this.sunLight.shadow.mapSize.width = shadowRes;
+    this.sunLight.shadow.mapSize.height = shadowRes;
     this.sunLight.shadow.camera.near = 1;
     this.sunLight.shadow.camera.far = 55;
     const sd = 17;
@@ -249,7 +260,8 @@ export class WalkthroughEngine {
     this.sunLight.shadow.camera.right = sd;
     this.sunLight.shadow.camera.top = sd;
     this.sunLight.shadow.camera.bottom = -sd;
-    this.sunLight.shadow.bias = -0.0004;
+    this.sunLight.shadow.bias = -0.0003;
+    this.sunLight.shadow.normalBias = 0.08;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
@@ -634,6 +646,7 @@ export class WalkthroughEngine {
     const cz = pz(this.view.center.yp);
     this.sunCtx.group.visible = this.sunHasCtx && mode !== 'topdown';
     this.groundMesh.visible = !this.sunCtx.group.visible;
+    this.skyCtrl.sky.visible = mode !== 'topdown' && this.sunHasCtx;
 
     if (mode === 'topdown') {
       this.camera.fov = DEFAULT_APT_FOV;
@@ -867,11 +880,14 @@ export class WalkthroughEngine {
 
     const k = THREE.MathUtils.clamp(alt / 40, 0, 1);
     const dayFactor = THREE.MathUtils.clamp((alt + 5) / 35, 0, 1);
-    this.sunLight.color.setHSL(0.07 + k * 0.06, 0.9 - k * 0.7, 0.62 + k * 0.32);
-    this.sunLight.intensity = alt > 0 ? 0.45 + 1.1 * Math.sqrt(k) : 0;
-    this.hemiLight.intensity = 0.18 + dayFactor * 0.62;
+    this.sunLight.color.setHSL(0.08 + k * 0.04, 0.82 - k * 0.62, 0.68 + k * 0.28);
+    this.sunLight.intensity = alt > 0 ? 0.65 + 1.55 * Math.sqrt(k) : 0;
+    this.hemiLight.intensity = 0.14 + dayFactor * 0.36;
+    // Physical Sky outputs HDR radiance (~10-25), so 0.02..0.08 gives crisp sky glints without washing out shadows!
+    this.scene.environmentIntensity = 0.02 + dayFactor * 0.06;
 
-    const skyColor = new THREE.Color().setHSL(0.6 - (1 - dayFactor) * 0.03, 0.55, 0.12 + dayFactor * 0.75);
+    const showSkyDome = isSite || (this.camMode !== 'topdown' && this.sunHasCtx);
+    const skyColor = this.skyCtrl.update(this.scene, [dx, dy, dz], alt, az, showSkyDome);
     (this.scene.background as THREE.Color).copy(skyColor);
     (this.scene.fog as THREE.Fog).color.copy(skyColor);
   }
@@ -974,15 +990,15 @@ export class WalkthroughEngine {
       this.gridHelper.visible = false;
       this.underlayGroup.visible = false;
     }
-    this.camera.far = on ? 3000 : this.aptDefaults.far;
+    this.camera.far = on ? 5500 : this.aptDefaults.far;
     this.camera.updateProjectionMatrix();
     this.controls.minDistance = on ? 8 : this.aptDefaults.minDist;
-    this.controls.maxDistance = on ? 750 : this.aptDefaults.maxDist;
+    this.controls.maxDistance = on ? 720 : this.aptDefaults.maxDist;
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = on ? 700 : this.aptDefaults.fogNear;
-    fog.far = on ? 2600 : this.aptDefaults.fogFar;
+    fog.near = on ? 650 : this.aptDefaults.fogNear;
+    fog.far = on ? 2250 : this.aptDefaults.fogFar;
     const sc = this.sunLight.shadow.camera;
-    const s = on ? 200 : this.aptDefaults.shadow;
+    const s = on ? 220 : this.aptDefaults.shadow;
     sc.left = -s;
     sc.right = s;
     sc.top = s;
@@ -1520,6 +1536,7 @@ export class WalkthroughEngine {
     }
 
     if (this.appMode === 'site') {
+      this.siteCtrl.update(dt);
       for (const l of this.bldLabels) {
         const p = this.projectToScreen(l.pos);
         l.el.style.display = p.visible ? '' : 'none';
@@ -1620,6 +1637,7 @@ export class WalkthroughEngine {
     this.measureBadgeEl?.remove();
     this.siteCtrl.dispose();
     this.sunCtx.dispose();
+    this.skyCtrl.dispose(this.scene);
     this.mats.dispose();
     this.matMeasureDot.dispose();
     this.matMeasureLine.dispose();

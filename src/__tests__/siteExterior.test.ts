@@ -8,6 +8,7 @@ import {
   createLimestoneWindowTextures,
   getBuildingBalconyBearings,
 } from '../engine/buildingExteriorBuilder';
+import { buildSiteSurroundings } from '../engine/siteEnvironment';
 import type { InventoryUnit } from '../types/site';
 
 function buildUnitsOn(): Record<string, InventoryUnit[]> {
@@ -71,5 +72,43 @@ describe('buildingExteriorBuilder', () => {
     const result = createLimestoneWindowTextures();
     expect(typeof result.dispose).toBe('function');
     expect(() => result.dispose()).not.toThrow();
+  });
+
+  it('builds finite multi-species landscape, cars, street lamps, and live update loop', () => {
+    const ownedGeos: THREE.BufferGeometry[] = [];
+    const ownedMats: THREE.Material[] = [];
+    const ownedTex: THREE.Texture[] = [];
+
+    const { landscapeGroup, neighborsGroup, update } = buildSiteSurroundings(
+      BUILDINGS,
+      ownedGeos,
+      ownedMats,
+      ownedTex,
+    );
+
+    let instancedCount = 0;
+    const mat4 = new THREE.Matrix4();
+    landscapeGroup.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) {
+        instancedCount++;
+        expect(obj.count).toBeGreaterThan(0);
+        for (let i = 0; i < obj.count; i++) {
+          obj.getMatrixAt(i, mat4);
+          for (const el of mat4.elements) {
+            expect(Number.isFinite(el)).toBe(true);
+          }
+        }
+      }
+    });
+
+    // Pines, cypresses, palms, shrubs, parked/highway cars, street lamps, benches
+    expect(instancedCount).toBeGreaterThanOrEqual(8);
+    expect(neighborsGroup.children.length).toBeGreaterThanOrEqual(10);
+    // Live water shimmer + Highway 4 car update should run cleanly
+    expect(() => update(0.016)).not.toThrow();
+
+    for (const g of ownedGeos) g.dispose();
+    for (const m of ownedMats) m.dispose();
+    for (const t of ownedTex) t.dispose();
   });
 });
