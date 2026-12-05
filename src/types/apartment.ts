@@ -116,6 +116,7 @@ export interface EngineSnapshot {
   currentAptKey: string;
   floorInfo: FloorViewInfo | null;
   fpsFov: number;
+  showNeighbors: boolean;
   clickTool: ClickTool;
   hint: string | null;
   measureReadout: string;

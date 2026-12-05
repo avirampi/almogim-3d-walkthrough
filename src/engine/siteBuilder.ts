@@ -3,11 +3,16 @@ import { baseFloor, FLOOR_H, isFiltered, matchesFilters, roomColor } from '../do
 import { computeBalconyBearing, facadeDistance } from '../domain/orientation';
 import type { ApartmentDef } from '../types/apartment';
 import type { BuildingDef, ExplorerFilters, InventoryUnit, SiteMapMeta } from '../types/site';
-import { getPdfJs } from './underlayStore';
+import {
+  buildSiteSurroundings,
+  createArchitecturalFacadeTextures,
+  createDetailedSiteGroundTexture,
+} from './siteEnvironment';
 
 export interface SiteSlabUserData {
   b: string;
   f: number;
+  isDarkBand: boolean;
 }
 
 export interface SiteLabelRecord {
@@ -15,179 +20,26 @@ export interface SiteLabelRecord {
   pos: THREE.Vector3;
 }
 
-/**
- * Generates a crisp procedural ground plane texture (metric grid + plot zones + compass)
- * so the 3D site looks polished on GitHub Pages even when the developer's sales PDF is git-ignored.
- */
-function createProceduralSiteTexture(buildings: BuildingDef[], siteMap: SiteMapMeta): THREE.CanvasTexture | null {
-  if (typeof document === 'undefined') return null;
-  const W = 2048;
-  const H = Math.round((W * siteMap.h) / siteMap.w);
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  // Soft sage-stone landscape gradient
-  const grad = ctx.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, '#cfd9c6');
-  grad.addColorStop(0.5, '#d7dfd0');
-  grad.addColorStop(1, '#c7d2be');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  const toPx = (wx: number, wy: number): [number, number] => [
-    ((wx - (siteMap.cx - siteMap.w / 2)) / siteMap.w) * W,
-    ((siteMap.cy + siteMap.h / 2 - wy) / siteMap.h) * H,
-  ];
-
-  // Subtle 10 m & 50 m architectural grid
-  const xMin = Math.floor((siteMap.cx - siteMap.w / 2) / 10) * 10;
-  const xMax = Math.ceil((siteMap.cx + siteMap.w / 2) / 10) * 10;
-  const yMin = Math.floor((siteMap.cy - siteMap.h / 2) / 10) * 10;
-  const yMax = Math.ceil((siteMap.cy + siteMap.h / 2) / 10) * 10;
-
-  for (let x = xMin; x <= xMax; x += 10) {
-    const [px] = toPx(x, 0);
-    ctx.strokeStyle = x % 50 === 0 ? 'rgba(15, 23, 42, 0.12)' : 'rgba(15, 23, 42, 0.045)';
-    ctx.lineWidth = x % 50 === 0 ? 1.5 : 1;
-    ctx.beginPath();
-    ctx.moveTo(px, 0);
-    ctx.lineTo(px, H);
-    ctx.stroke();
-  }
-  for (let y = yMin; y <= yMax; y += 10) {
-    const [, py] = toPx(0, y);
-    ctx.strokeStyle = y % 50 === 0 ? 'rgba(15, 23, 42, 0.12)' : 'rgba(15, 23, 42, 0.045)';
-    ctx.lineWidth = y % 50 === 0 ? 1.5 : 1;
-    ctx.beginPath();
-    ctx.moveTo(0, py);
-    ctx.lineTo(W, py);
-    ctx.stroke();
-  }
-
-  // Soft plot envelopes (Plots 211, 214, 215)
-  const plotColors: Record<number, { fill: string; stroke: string }> = {
-    211: { fill: 'rgba(56, 189, 248, 0.07)', stroke: 'rgba(14, 116, 144, 0.35)' },
-    214: { fill: 'rgba(251, 191, 36, 0.07)', stroke: 'rgba(180, 83, 9, 0.35)' },
-    215: { fill: 'rgba(52, 211, 153, 0.07)', stroke: 'rgba(4, 120, 87, 0.35)' },
-  };
-  for (const plot of [211, 214, 215]) {
-    const bs = buildings.filter((b) => b.plot === plot);
-    if (!bs.length) continue;
-    const xs = bs.flatMap((b) => b.poly.map((p) => p[0]));
-    const ys = bs.flatMap((b) => b.poly.map((p) => p[1]));
-    const pad = 12;
-    const [x0, y0] = toPx(Math.min(...xs) - pad, Math.max(...ys) + pad);
-    const [x1, y1] = toPx(Math.max(...xs) + pad, Math.min(...ys) - pad);
-    const style = plotColors[plot];
-    ctx.fillStyle = style.fill;
-    ctx.strokeStyle = style.stroke;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([12, 8]);
-    ctx.beginPath();
-    ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 22);
-    ctx.fill();
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = style.stroke;
-    ctx.font = 'bold 28px Inter, system-ui, sans-serif';
-    ctx.fillText(`PLOT ${plot}`, x0 + 18, y0 + 38);
-  }
-
-  // Building footprint plinth shadows
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
-  for (const b of buildings) {
-    ctx.beginPath();
-    b.poly.forEach(([wx, wy], i) => {
-      const [px, py] = toPx(wx, wy);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // Haifa geographic context edge banners (Sea West, Carmel East, Matam North, Hwy 4 South)
-  const drawBanner = (
-    x: number,
-    y: number,
-    angleRad: number,
-    text: string,
-    bg: string,
-    fg: string,
-  ) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angleRad);
-    ctx.font = 'bold 26px Inter, system-ui, sans-serif';
-    const tw = ctx.measureText(text).width;
-    ctx.fillStyle = bg;
-    ctx.beginPath();
-    ctx.roundRect(-tw / 2 - 22, -22, tw + 44, 44, 22);
-    ctx.fill();
-    ctx.fillStyle = fg;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 0, 1);
-    ctx.restore();
-  };
-
-  drawBanner(
-    W / 2,
-    56,
-    0,
-    '↑ NORTH · MATAM HI-TECH · HOF HACARMEL STATION',
-    'rgba(15, 23, 42, 0.72)',
-    '#f8fafc',
-  );
-  drawBanner(
-    W / 2,
-    H - 56,
-    0,
-    '↓ SOUTH · HIGHWAY 4 · TIRAT CARMEL',
-    'rgba(15, 23, 42, 0.72)',
-    '#fde68a',
-  );
-  drawBanner(
-    56,
-    H / 2,
-    -Math.PI / 2,
-    '← WEST · MEDITERRANEAN SEA · SUNSET & BREEZE',
-    'rgba(14, 116, 144, 0.82)',
-    '#e0f2fe',
-  );
-  drawBanner(
-    W - 56,
-    H / 2,
-    Math.PI / 2,
-    'EAST · MOUNT CARMEL RIDGE · MORNING SUN →',
-    'rgba(22, 101, 52, 0.82)',
-    '#dcfce7',
-  );
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-const C_PLAIN = new THREE.Color(0xf1f5f9);
-const C_EMPTY = new THREE.Color(0xcbd5e1);
+const C_LIGHT_STONE = new THREE.Color(0xf6f3ec);
+const C_DARK_SLATE = new THREE.Color(0x9ca3af);
+const C_LOBBY_STONE = new THREE.Color(0xd6d3cb);
 const C_SEL = new THREE.Color(0xf59e0b);
-const C_BLD = new THREE.Color(0xfef3c7);
+const C_BLD = new THREE.Color(0xfef08a);
 
 export class SiteMassingController {
   readonly group = new THREE.Group();
   readonly slabs: THREE.Mesh[] = [];
   readonly labels: SiteLabelRecord[] = [];
   private built = false;
-  private readonly matEdge = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.35 });
+  private showNeighbors = true;
+  private readonly matEdge = new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.28 });
   private readonly selMarker: THREE.Mesh;
   private mapPlane: THREE.Mesh | null = null;
+  private neighborsGroup: THREE.Group | null = null;
   private sharedGeos: THREE.BufferGeometry[] = [];
   private ownedMaterials: THREE.Material[] = [];
   private ownedTextures: THREE.Texture[] = [];
+  private disposeFacades: (() => void) | null = null;
 
   constructor(
     private readonly buildings: BuildingDef[],
@@ -210,27 +62,37 @@ export class SiteMassingController {
     this.group.add(this.selMarker);
   }
 
+  setShowNeighbors(visible: boolean): void {
+    this.showNeighbors = visible;
+    if (this.neighborsGroup) this.neighborsGroup.visible = visible;
+  }
+
+  getShowNeighbors(): boolean {
+    return this.showNeighbors;
+  }
+
   build(maxAnisotropy: number): void {
     if (this.built) return;
     this.built = true;
 
-    const groundGeo = new THREE.PlaneGeometry(1600, 1600);
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0xd5dfcb, roughness: 1 });
+    // Wide meadow ground plane extending toward Haifa coast & Carmel hills
+    const groundGeo = new THREE.PlaneGeometry(1800, 1800);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0xa2bc8a, roughness: 1 });
     this.sharedGeos.push(groundGeo);
     this.ownedMaterials.push(groundMat);
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.12;
+    ground.position.y = -0.14;
     ground.receiveShadow = true;
     this.group.add(ground);
 
-    // Mount procedural ground immediately, then upgrade to developer PDF if locally available
-    const fallbackTex = createProceduralSiteTexture(this.buildings, this.siteMap);
-    if (fallbackTex) {
-      fallbackTex.anisotropy = maxAnisotropy;
-      this.ownedTextures.push(fallbackTex);
+    // Rich procedural landscape site map (Plot 211 circular lawn, N-S green spine + red bike lane, SW park, roads)
+    const groundTex = createDetailedSiteGroundTexture(this.buildings, this.siteMap);
+    if (groundTex) {
+      groundTex.anisotropy = maxAnisotropy;
+      this.ownedTextures.push(groundTex);
       const planeGeo = new THREE.PlaneGeometry(this.siteMap.w, this.siteMap.h);
-      const planeMat = new THREE.MeshStandardMaterial({ map: fallbackTex, roughness: 1 });
+      const planeMat = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.96 });
       this.sharedGeos.push(planeGeo);
       this.ownedMaterials.push(planeMat);
       this.mapPlane = new THREE.Mesh(planeGeo, planeMat);
@@ -240,67 +102,152 @@ export class SiteMassingController {
       this.group.add(this.mapPlane);
     }
 
-    void this.tryUpgradeSiteMapPdf(maxAnisotropy);
+    // Build 3D surroundings (150+ instanced trees, SW park shade sails, Mediterranean Sea, Carmel ridge, Neighbor blocks)
+    const { landscapeGroup, neighborsGroup } = buildSiteSurroundings(
+      this.buildings,
+      this.sharedGeos,
+      this.ownedMaterials,
+    );
+    this.neighborsGroup = neighborsGroup;
+    this.neighborsGroup.visible = this.showNeighbors;
+    this.group.add(landscapeGroup, neighborsGroup);
+
+    // Procedural architectural facade textures (light Jerusalem limestone + dark charcoal slate bands)
+    const facades = createArchitecturalFacadeTextures();
+    this.disposeFacades = facades.dispose;
+    if (facades.lightFacade) facades.lightFacade.anisotropy = maxAnisotropy;
+    if (facades.darkFacade) facades.darkFacade.anisotropy = maxAnisotropy;
+
+    // Shared architectural exterior materials for rooftop crowns, parapets, ledges & mechanical cores
+    const matRoofCrown = new THREE.MeshStandardMaterial({ color: 0xf1eee8, roughness: 0.72 });
+    const matRoofDeck = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.88 });
+    const matMechCore = new THREE.MeshStandardMaterial({ color: 0xd9d5cc, roughness: 0.8 });
+    const matDarkTrim = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 });
+    this.ownedMaterials.push(matRoofCrown, matRoofDeck, matMechCore, matDarkTrim);
 
     for (const b of this.buildings) {
       const shape = new THREE.Shape(b.poly.map(([x, y]) => new THREE.Vector2(x, y)));
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: FLOOR_H - 0.35, bevelEnabled: false });
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: FLOOR_H - 0.16, bevelEnabled: false });
       geo.rotateX(-Math.PI / 2);
-      const edges = new THREE.EdgesGeometry(geo, 30);
+      const edges = new THREE.EdgesGeometry(geo, 32);
       this.sharedGeos.push(geo, edges);
 
+      // Compute building bounding box in site (x East, y North) for rooftop crown & mechanical core
+      const xs = b.poly.map((p) => p[0]);
+      const ys = b.poly.map((p) => p[1]);
+      const minX = Math.min(...xs);
+      const maxX = Math.max(...xs);
+      const minY = Math.min(...ys);
+      const maxY = Math.max(...ys);
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const bw = maxX - minX;
+      const bd = maxY - minY;
+
       const base = baseFloor(b);
+      const isTower = b.maxFloor >= 14;
+
       for (let f = base; f <= b.maxFloor; f++) {
-        const mat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.8, transparent: true });
+        // Signature Schwartz-Besnosoff charcoal-slate accent bands:
+        //   - Towers A1/A7: horizontal charcoal bands at floors 5 & 11 + top penthouse accent
+        //   - Boutique B/C/D: charcoal recessed top penthouse floor + mid accent band at floor 2
+        const isDarkBand = isTower
+          ? f === 5 || f === 11
+          : f === b.maxFloor;
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: isDarkBand ? C_DARK_SLATE : C_LIGHT_STONE,
+          map: isDarkBand ? facades.darkFacade : facades.lightFacade,
+          roughness: 0.76,
+          metalness: 0.06,
+          transparent: true,
+        });
         this.ownedMaterials.push(mat);
+
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.y = (f - base) * FLOOR_H;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        mesh.userData = { b: b.id, f } satisfies SiteSlabUserData;
+        mesh.userData = { b: b.id, f, isDarkBand } satisfies SiteSlabUserData;
         mesh.add(new THREE.LineSegments(edges, this.matEdge));
         this.group.add(mesh);
         this.slabs.push(mesh);
       }
 
+      // --- 3D Architectural Rooftop Crown, Parapet & Mechanical Core (matching book_p12 & book_p16) ---
+      const roofY = (b.maxFloor - base + 1) * FLOOR_H;
+
+      // Crisp rooftop parapet slab cap
+      const capGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.45, bevelEnabled: false });
+      capGeo.rotateX(-Math.PI / 2);
+      this.sharedGeos.push(capGeo);
+      const cap = new THREE.Mesh(capGeo, matRoofDeck);
+      cap.position.y = roofY - 0.16;
+      cap.receiveShadow = true;
+      this.group.add(cap);
+
+      // Rooftop elevator overrun / mechanical penthouse core
+      const coreW = Math.min(bw * 0.36, isTower ? 11.5 : 8.5);
+      const coreD = Math.min(bd * 0.36, isTower ? 10.5 : 7.5);
+      const coreH = isTower ? 3.2 : 2.3;
+      const coreGeo = new THREE.BoxGeometry(coreW, coreH, coreD);
+      this.sharedGeos.push(coreGeo);
+      const core = new THREE.Mesh(coreGeo, matMechCore);
+      core.position.set(cx, roofY + coreH / 2 + 0.2, -cy);
+      core.castShadow = true;
+      core.receiveShadow = true;
+      this.group.add(core);
+
+      if (isTower) {
+        // Iconic white architectural rooftop portal/pergola crown around the penthouse terrace (A1 & A7)
+        const crownH = 3.6;
+        const inset = 1.2;
+        const pw = Math.max(8, bw - inset * 2);
+        const pd = Math.max(8, bd - inset * 2);
+        const beamH = 0.85;
+        const beamT = 0.75;
+
+        const northBeam = new THREE.BoxGeometry(pw, beamH, beamT);
+        const eastBeam = new THREE.BoxGeometry(beamT, beamH, pd);
+        const pierGeo = new THREE.BoxGeometry(1.1, crownH, 1.1);
+        this.sharedGeos.push(northBeam, eastBeam, pierGeo);
+
+        const nb = new THREE.Mesh(northBeam, matRoofCrown);
+        nb.position.set(cx, roofY + crownH, -(cy + pd / 2));
+        const sb = new THREE.Mesh(northBeam, matRoofCrown);
+        sb.position.set(cx, roofY + crownH, -(cy - pd / 2));
+        const eb = new THREE.Mesh(eastBeam, matRoofCrown);
+        eb.position.set(cx + pw / 2, roofY + crownH, -cy);
+        const wb = new THREE.Mesh(eastBeam, matRoofCrown);
+        wb.position.set(cx - pw / 2, roofY + crownH, -cy);
+        for (const m of [nb, sb, eb, wb]) {
+          m.castShadow = true;
+          this.group.add(m);
+        }
+
+        // 4 corner vertical portal piers
+        for (const sx of [-1, 1]) {
+          for (const sy of [-1, 1]) {
+            const pier = new THREE.Mesh(pierGeo, matRoofCrown);
+            pier.position.set(cx + (sx * pw) / 2, roofY + crownH / 2, -(cy + (sy * pd) / 2));
+            pier.castShadow = true;
+            this.group.add(pier);
+          }
+        }
+      } else {
+        // Boutique buildings (B/C/D): architectural rooftop pergola frame + dark trim cap
+        const trimGeo = new THREE.BoxGeometry(coreW + 1.6, 0.35, coreD + 1.6);
+        this.sharedGeos.push(trimGeo);
+        const trim = new THREE.Mesh(trimGeo, matDarkTrim);
+        trim.position.set(cx, roofY + coreH + 0.3, -cy);
+        trim.castShadow = true;
+        this.group.add(trim);
+      }
+
       this.labels.push({
         b,
-        pos: new THREE.Vector3(b.label[0], (b.maxFloor - base + 1) * FLOOR_H + 3, -b.label[1]),
+        pos: new THREE.Vector3(b.label[0], roofY + (isTower ? 6.5 : 4.2), -b.label[1]),
       });
-    }
-  }
-
-  private async tryUpgradeSiteMapPdf(maxAnisotropy: number): Promise<void> {
-    try {
-      const res = await fetch(encodeURI(this.siteMap.file));
-      if (!res.ok) return;
-      const contentType = res.headers.get('content-type') ?? '';
-      if (contentType.includes('text/html')) return;
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      const pdfjs = await getPdfJs();
-      const doc = await pdfjs.getDocument({ data: bytes }).promise;
-      const page = await doc.getPage(1);
-      const vp = page.getViewport({ scale: 3000 / page.getViewport({ scale: 1 }).width });
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(vp.width);
-      canvas.height = Math.round(vp.height);
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        await page.render({ canvasContext: ctx, viewport: vp }).promise;
-      }
-      await doc.destroy();
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = maxAnisotropy;
-      this.ownedTextures.push(tex);
-      if (this.mapPlane) {
-        const mat = this.mapPlane.material as THREE.MeshStandardMaterial;
-        mat.map = tex;
-        mat.needsUpdate = true;
-      }
-    } catch {
-      // Procedural site map fallback stays active seamlessly (e.g. GitHub Pages)
     }
   }
 
@@ -313,26 +260,30 @@ export class SiteMassingController {
     if (!this.built) return;
     const filtered = isFiltered(filters);
     for (const mesh of this.slabs) {
-      const { b, f } = mesh.userData as SiteSlabUserData;
+      const { b, f, isDarkBand } = mesh.userData as SiteSlabUserData;
       const fu = this.unitsOn[`${b}|${f}`] ?? [];
       const hit = fu.filter((u) => matchesFilters(u, filters));
       const mat = mesh.material as THREE.MeshStandardMaterial;
       mat.emissive.setHex(0x000000);
       mat.opacity = 1;
+
       if (selectedUnit && selectedUnit.b === b && selectedUnit.floor === f) {
         mat.color.copy(C_SEL);
         mat.emissive.setHex(0x7c2d12);
       } else if (!fu.length) {
-        mat.color.copy(C_EMPTY);
-        if (filtered) mat.opacity = 0.18;
+        mat.color.copy(C_LOBBY_STONE);
+        if (filtered) mat.opacity = 0.2;
       } else if (filtered && hit.length) {
         mat.color.set(roomColor(Math.max(...hit.map((u) => u.rooms))));
       } else if (filtered) {
-        mat.color.copy(C_PLAIN);
+        mat.color.copy(C_LIGHT_STONE);
         mat.opacity = 0.18;
+      } else if (selectedBuilding === b) {
+        mat.color.copy(C_BLD);
       } else {
-        mat.color.copy(selectedBuilding === b ? C_BLD : C_PLAIN);
+        mat.color.copy(isDarkBand ? C_DARK_SLATE : C_LIGHT_STONE);
       }
+
       if (selectedBuilding === b && selectedFloor === f && !(selectedUnit && selectedUnit.floor === f)) {
         mat.emissive.setHex(0x92400e);
       }
@@ -367,5 +318,6 @@ export class SiteMassingController {
     this.ownedMaterials.forEach((m) => m.dispose());
     this.matEdge.dispose();
     this.ownedTextures.forEach((t) => t.dispose());
+    this.disposeFacades?.();
   }
 }

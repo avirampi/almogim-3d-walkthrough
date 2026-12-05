@@ -1,3 +1,4 @@
+import { NEIGHBOR_DEVELOPERS } from '../data/neighborhoodData';
 import { t, type Lang } from '../domain/i18n';
 
 interface NeighborhoodModalProps {
@@ -38,28 +39,28 @@ const LANDMARKS = [
     icon: '🛣️',
     en: 'Highway 4, Highway 2 & Carmel Tunnels',
     he: 'כביש 4, כביש 2 ומנהרות הכרמל',
-    distEn: '~2–4 min access · South / East',
-    distHe: 'גישה מהירה כ-2–4 דק׳ · דרום / מזרח',
-    noteEn: 'Fast exit south toward Tel Aviv; consider road noise on lower south/west facades.',
-    noteHe: 'יציאה מהירה דרומה ולמנהרות; שימו לב לקרבה לכביש בקומות נמוכות.',
+    distEn: '~2–4 min access · South / West',
+    distHe: 'גישה מהירה כ-2–4 דק׳ · דרום / מערב',
+    noteEn: 'Fast exit south toward Tel Aviv; consider road noise on westernmost edges.',
+    noteHe: 'יציאה מהירה דרומה ולמנהרות; שימו לב לקרבה לכביש בחזיתות מערביות נמוכות.',
   },
   {
-    icon: '🌲',
-    en: 'Mount Carmel Ridge & Neighborhood Parks',
-    he: 'שיפולי הכרמל ופארקים שכונתיים (שצ"פ)',
-    distEn: 'East & internal green strips',
-    distHe: 'מזרח ושטחים ירוקים במתחם',
-    noteEn: 'Cool morning sun and green views on East-facing stacks; quieter internal courtyards.',
-    noteHe: 'שמש בוקר נעימה ונוף ירוק לכיוון מזרח; חזיתות פנימיות שקטות יותר.',
+    icon: '🌳',
+    en: 'SW Neighborhood Park & N–S Green Promenade',
+    he: 'פארק שכונתי מדרום-מערב ושדרה ירוקה',
+    distEn: 'Directly bordering B2, C3, B4 & between Plots 211/214',
+    distHe: 'גובל ישירות ב-B2, C3, B4 ובין מגרשים 211/214',
+    noteEn: 'Shade-sail playground, outdoor fitness zone, and red bike lane right outside the buildings.',
+    noteHe: 'גינת משחקים מוצללת, מתחם כושר ושביל אופניים אדום ממש מתחת לבניינים.',
   },
   {
     icon: '📋',
-    en: 'Lottery #2181 Official Target-Price Facts',
-    he: 'נתוני הגרלה 2181 (מחיר מטרה)',
-    distEn: 'Plots 211, 214, 215 · 324 target units',
-    distHe: 'מגרשים 211, 214, 215 · 324 דירות מטרה',
-    noteEn: 'Base price ₪15,460.36/m² incl. VAT (before indexation). Every unit in the ג-4 table includes 2 underground parking spots + storage.',
-    noteHe: 'מחיר בסיס ₪15,460.36 למ"ר כולל מע"מ (ללא הצמדה). כל דירה בטבלת ג-4 כוללת 2 חניות תת-קרקעיות ומחסן.',
+    en: 'Statutory Plan 304-0086512 (חפ/2096ב/1)',
+    he: 'תב״ע 304-0086512 (חפ/2096ב/1 · נאות נבון)',
+    distEn: 'Plots 211, 214, 215 · 324 target units · ₪15,460/m² base',
+    distHe: 'מגרשים 211, 214, 215 · 324 דירות מטרה · ₪15,460 למ"ר בסיס',
+    noteEn: 'Every unit in the ג-4 declaration includes 2 underground parking spots + storage.',
+    noteHe: 'כל דירה בטבלת ג-4 כוללת 2 חניות תת-קרקעיות ומחסן.',
   },
 ];
 
@@ -88,8 +89,8 @@ export function NeighborhoodModal({ open, lang, onClose }: NeighborhoodModalProp
         </div>
 
         <div className="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
-          {/* Interactive OpenStreetMap centered on Mevo'ot Haifa / Shmurat Almogim */}
-          <div className="rounded-xl overflow-hidden border border-white/15 bg-slate-900 h-56 sm:h-64">
+          {/* Interactive OpenStreetMap centered on Neot Navon / Shmurat Almogim */}
+          <div className="rounded-xl overflow-hidden border border-white/15 bg-slate-900 h-52 sm:h-60">
             <iframe
               title="Shmurat Almogim Haifa Neighborhood Map"
               className="w-full h-full border-0"
@@ -99,6 +100,58 @@ export function NeighborhoodModal({ open, lang, onClose }: NeighborhoodModalProp
             />
           </div>
 
+          {/* Surrounding Constructors, Land Ownership & Future Plans (Neot Navon · Plan 304-0086512) */}
+          <div className="space-y-2">
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-amber-300">
+                🏗️{' '}
+                {lang === 'he'
+                  ? 'יזמים, בעלויות קרקע ותוכניות שכנות בשכונת נאות נבון (תב״ע 304-0086512 · מכרז חי/292/2021)'
+                  : 'Neighboring Constructors, Land Ownership & Plans (Neot Navon · Plan 304-0086512 · Tender חי/292/2021)'}
+              </h3>
+              <p className="text-[11px] text-slate-400">
+                {lang === 'he'
+                  ? 'זוכי רמ״י והפרויקטים המתוכננים סביב מגרשים 211, 214 ו-215 — להערכת הסתרת נוף, גובה מגדלים עתידיים ומסחר שכונתי.'
+                  : 'Verified ILA tender winners & planned developments surrounding Plots 211, 214, and 215 — use this to anticipate nearby tower heights, commercial boulevards, and open park edges.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {NEIGHBOR_DEVELOPERS.map((dev) => (
+                <div
+                  key={dev.id}
+                  className={`rounded-xl p-3 border space-y-1 ${
+                    dev.isSelf
+                      ? 'bg-amber-400/10 border-amber-400/40'
+                      : 'bg-white/5 border-white/10'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="text-xs font-bold text-white leading-snug">
+                      {lang === 'he' ? dev.developerHe : dev.developerEn}
+                    </div>
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-sky-200 shrink-0">
+                      {dev.units}
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-semibold text-amber-300">
+                    {lang === 'he' ? dev.projectHe : dev.projectEn}
+                  </div>
+                  <div className="text-[10.5px] text-slate-300">
+                    {lang === 'he' ? dev.tenderPlotsHe : dev.tenderPlotsEn}
+                  </div>
+                  <div className="text-[10.5px] text-emerald-300">
+                    {lang === 'he' ? dev.heightsHe : dev.heightsEn}
+                  </div>
+                  <div className="text-[10.5px] text-slate-400 leading-snug">
+                    {lang === 'he' ? dev.relationHe : dev.relationEn} ·{' '}
+                    {lang === 'he' ? dev.statusHe : dev.statusEn}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Surrounding landmarks & buyer considerations */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {LANDMARKS.map((item) => (
@@ -106,10 +159,8 @@ export function NeighborhoodModal({ open, lang, onClose }: NeighborhoodModalProp
                 key={item.en}
                 className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-1"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-bold text-white">
-                    {item.icon} {lang === 'he' ? item.he : item.en}
-                  </div>
+                <div className="text-xs font-bold text-white">
+                  {item.icon} {lang === 'he' ? item.he : item.en}
                 </div>
                 <div className="text-[11px] font-semibold text-amber-300">
                   {lang === 'he' ? item.distHe : item.distEn}
@@ -135,10 +186,10 @@ export function NeighborhoodModal({ open, lang, onClose }: NeighborhoodModalProp
                     <b>בנו רשימת גיבוי של 30–50 דירות:</b> במיקום 249 מתוך 325 יישארו כ-76 דירות מחיר מטרה — השתמשו ברשימת העדיפויות (A/B/C) וסמנו דירות שנבחרו בזמן אמת.
                   </li>
                   <li>
-                    <b>בדקו קו ראייה והסתרה:</b> קומה 4–5 בבניין פנימי עם מרחק &gt;30 מ׳ או מעל גג הבניין ממול מרגישה פתוחה ומוארת בהרבה מקומה נמוכה מול קיר קרוב.
+                    <b>חזיתות פתוחות לפארק:</b> דרום B2/C3/B4 פונה ישירות לגינת המשחקים ומתחם הכושר (שצ״פ ירוק ללא בנייה ממול!), והשדרה הירוקה מפרידה בין מגרש 211 ל-214.
                   </li>
                   <li>
-                    <b>מחסן גדול ומרפסת רחבה:</b> לכל הדירות בפרויקט 2 חניות, אך חלק מהדירות כוללות מחסן &gt;8 מ"ר או מרפסת &gt;30 מ"ר — יתרון אדיר בערך עתידי.
+                    <b>בנייה שכנה מצפון:</b> מצפון ל-A1/B6/B12/A7 מתוכננת שדרת מסחר ומגורים (מתחם ב׳ של סלע/איסתא/בראל) עם מגדלים — קומות גבוהות יותר נהנות מאור ופרטיות עדיפים.
                   </li>
                 </>
               ) : (
@@ -147,10 +198,10 @@ export function NeighborhoodModal({ open, lang, onClose }: NeighborhoodModalProp
                     <b>Prepare 30–50 ranked backups:</b> At pick #249 of 325, ~76 target-price apartments remain — organize Tiers A/B/C in your Wishlist and check off taken units live.
                   </li>
                   <li>
-                    <b>Check balcony line-of-sight:</b> A mid-floor unit that clears the facing roof (or has &gt;30 m clearance) feels far brighter and more private than a lower floor facing a close facade.
+                    <b>Protected park frontages:</b> South-facing stacks in B2, C3, and B4 overlook the SW municipal park (playground + fitness zone), while the green spine separates Plots 211 and 214.
                   </li>
                   <li>
-                    <b>Watch for hidden value:</b> All apartments include 2 underground parking spots, while select 3–5 room units also come with &gt;8 m² storage or &gt;30 m² balconies — big resale & daily-life boosters.
+                    <b>Watch future North neighbors:</b> Directly north of A1/B6/B12/A7 sits Complex ב׳ (Sela / Issta / Barel) with commercial boulevards and 18–20 floor towers — toggle Neighbors in 3D to check sightlines.
                   </li>
                 </>
               )}

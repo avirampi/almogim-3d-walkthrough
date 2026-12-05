@@ -63,6 +63,7 @@ interface SiteExplorerProps {
   onOpenCompare: () => void;
   onOpenWishlist: () => void;
   onOpenSurroundings: () => void;
+  onToggleNeighbors: () => void;
   onSunDate: (iso: string) => void;
   onSunHour: (h: number) => void;
 }
@@ -123,6 +124,7 @@ export function SiteExplorer({
   onOpenCompare,
   onOpenWishlist,
   onOpenSurroundings,
+  onToggleNeighbors,
   onSunDate,
   onSunHour,
 }: SiteExplorerProps) {
@@ -366,6 +368,23 @@ export function SiteExplorer({
                 className="hidden md:inline-flex btn !py-1.5 !px-2 text-[11px] font-bold"
               >
                 {lang === 'he' ? 'EN' : 'עב'}
+              </button>
+              <button
+                type="button"
+                onClick={onToggleNeighbors}
+                title={
+                  snapshot.showNeighbors
+                    ? 'Hide surrounding Neot Navon neighbor buildings'
+                    : 'Show surrounding Neot Navon neighbor buildings'
+                }
+                aria-label="Toggle surrounding neighbor buildings"
+                className={`hidden md:inline-flex items-center justify-center btn !py-1.5 !px-2 text-xs ${
+                  snapshot.showNeighbors
+                    ? '!bg-emerald-500/20 !text-emerald-200 !border-emerald-400/40'
+                    : 'text-slate-400'
+                }`}
+              >
+                🏘
               </button>
               <button
                 type="button"

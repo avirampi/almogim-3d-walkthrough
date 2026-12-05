@@ -96,6 +96,7 @@ const INITIAL_SNAPSHOT: EngineSnapshot = {
   currentAptKey: 'T-T5G',
   floorInfo: null,
   fpsFov: DEFAULT_FPS_FOV,
+  showNeighbors: true,
   clickTool: null,
   hint: null,
   measureReadout: '—',
@@ -476,6 +477,7 @@ export default function App() {
             onOpenCompare={() => setCompareOpen(true)}
             onOpenWishlist={() => setWishlistOpen(true)}
             onOpenSurroundings={() => setSurroundingsOpen(true)}
+            onToggleNeighbors={() => engineRef.current?.setShowNeighbors(!snapshot.showNeighbors)}
             onSunDate={(iso) => engineRef.current?.setSunDate(iso)}
             onSunHour={(h) => engineRef.current?.setSunHour(h)}
           />

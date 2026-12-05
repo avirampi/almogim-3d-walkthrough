@@ -344,6 +344,12 @@ export class WalkthroughEngine {
     this.setFpsFov(this.fpsFov + deltaDeg);
   }
 
+  /** Toggle 3D surrounding Neot Navon neighboring-plot massing envelopes on/off. */
+  setShowNeighbors(visible: boolean): void {
+    this.siteCtrl.setShowNeighbors(visible);
+    this.emit();
+  }
+
   getView(): MappedView | null {
     return this.view;
   }
@@ -1550,6 +1556,7 @@ export class WalkthroughEngine {
       currentAptKey: this.currentAptKey,
       floorInfo: this.floorInfo,
       fpsFov: this.fpsFov,
+      showNeighbors: this.siteCtrl.getShowNeighbors(),
       clickTool: this.clickTool,
       hint: this.hint,
       measureReadout: this.measureReadout,
@@ -1571,6 +1578,7 @@ export class WalkthroughEngine {
       currentAptKey: this.currentAptKey,
       floorInfo: this.floorInfo,
       fpsFov: this.fpsFov,
+      showNeighbors: this.siteCtrl.getShowNeighbors(),
       clickTool: this.clickTool,
       hint: this.hint,
       measureReadout: this.measureReadout,

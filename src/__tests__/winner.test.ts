@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { APARTMENTS } from '../data/apartments';
+import { NEIGHBOR_CONTEXT_BLOCKS, NEIGHBOR_DEVELOPERS } from '../data/neighborhoodData';
 import { BUILDINGS, UNITS_RAW } from '../data/siteData';
 import { hydrateUnits } from '../domain/explorer';
 import { calcMonthlyPayment, DEFAULT_FINANCE, evaluateUnitFinance } from '../domain/finance';
@@ -199,5 +200,22 @@ describe('Winner Decision Platform — Finance, View Analysis, Wishlist, and i18
     expect(localizeFloor('he', -1)).toBe('קרקע תחתונה');
     expect(localizeFloor('he', 0)).toBe('קומת קרקע');
     expect(localizeFloor('he', 4)).toBe('קומה 4');
+  });
+
+  it('provides verified Neot Navon neighboring constructors and finite 3D context blocks', () => {
+    expect(NEIGHBOR_DEVELOPERS.length).toBeGreaterThanOrEqual(6);
+    expect(NEIGHBOR_DEVELOPERS.some((d) => d.isSelf)).toBe(true);
+    expect(NEIGHBOR_DEVELOPERS.some((d) => d.id === 'sela-issta-barel')).toBe(true);
+    for (const d of NEIGHBOR_DEVELOPERS) {
+      expect(d.developerEn.length).toBeGreaterThan(0);
+      expect(d.developerHe.length).toBeGreaterThan(0);
+    }
+
+    expect(NEIGHBOR_CONTEXT_BLOCKS.length).toBeGreaterThanOrEqual(12);
+    for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+      expect(nb.w).toBeGreaterThan(10);
+      expect(nb.d).toBeGreaterThan(10);
+      expect(nb.floors).toBeGreaterThanOrEqual(3);
+    }
   });
 });
