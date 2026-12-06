@@ -10,6 +10,8 @@
 blueprints/*.pdf
 blueprints/*.png
 blueprints/site/*.pdf
+blueprints/*/*.pdf
+blueprints/*/*.xlsx
 
 # Dependencies, build artifacts & test output
 node_modules/

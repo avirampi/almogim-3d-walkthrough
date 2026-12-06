@@ -26,6 +26,8 @@ project/
 │   │   └── explorer.ts             #   406-unit filters, sorts, groups, compare helpers
 │   ├── data/
 │   │   ├── siteData.ts             # Generated 406 units, 15 building polygons, SITE_MAP
+│   │   ├── projects.ts             # Neot Navon registry: developers → projects, plots, programs, public docs
+│   │   ├── projectUnits.ts         # Generated units of other developers (Shbiro 218/222/223), no 3D models yet
 │   │   └── apartments/             # 20 apartment models split by rooms (types3/4/5/6.ts + index.ts)
 │   ├── engine/                     # Decoupled imperative Three.js engine (no React in rAF loop):
 │   │   ├── textures.ts             #   Procedural canvas PBR textures + shared MaterialPalette
@@ -38,9 +40,12 @@ project/
 │   │                               # ApartmentHeader, ApartmentSidebar, CompassHud, ModeHint
 │   └── __tests__/                  # Vitest unit, solar, orientation, 20-model geometry & inventory tests
 ├── e2e/smoke.spec.ts               # Playwright browser E2E test
+├── sources/neot-navon/            # Text unit tables copied from developer sites (input to build_project_units.py)
 ├── tools/
 │   ├── fetch_plans.py              # Optional downloader for developer PDFs (blueprints/site/)
-│   └── build_site_data.py          # Regenerates src/data/siteData.ts from local PDFs + apartment variants
+│   ├── build_site_data.py          # Regenerates src/data/siteData.ts from local PDFs + apartment variants
+│   ├── build_project_units.py      # Regenerates src/data/projectUnits.ts from sources/neot-navon/
+│   └── fetch_developer_docs.py     # Downloads every project's public docs (from projects.ts) to blueprints/<project>/
 └── blueprints/                     # Optional local sales-plan PDFs (git-ignored)
 ```
 
@@ -81,4 +86,16 @@ Never edit `src/data/siteData.ts` by hand. After adding or changing `variants` i
 ```bash
 python tools/build_site_data.py
 npm run test
+```
+
+### Other Neot Navon developers
+
+Projects are grouped by developer in `src/data/projects.ts`. Each has an `ingest` level: `models` (Almogim:
+units + 3D), `units` (unit table only), `docs` (documents found, table not parsed yet) or `listed` (tender/press
+only). Units of non-Almogim projects carry `project` and ids `${project}:${b}-${apt}`; Almogim ids stay
+`${b}-${apt}` and `project` undefined means `almogim-shmurat`. Never edit `src/data/projectUnits.ts` by hand:
+
+```bash
+python tools/build_project_units.py      # asserts the published unit counts and room mix
+python tools/fetch_developer_docs.py     # optional: download every project's PDFs to blueprints/<project>/
 ```

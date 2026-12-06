@@ -6,6 +6,7 @@ import type {
   RawUnitTuple,
   SortKey,
 } from '../types/site';
+import type { ProjectUnitTuple } from '../types/project';
 
 export const FLOOR_H = 3.15;
 
@@ -34,7 +35,7 @@ export const FILTER_DEFAULT: ExplorerFilters = {
 export const MAX_COMPARE_UNITS = 4;
 
 export const roomColor = (r: number): string => ROOM_COLORS[r] ?? '#94a3b8';
-export const bOrder = (id: string): number => id.charCodeAt(0) * 100 + parseInt(id.slice(1), 10);
+export const bOrder = (id: string): number => id.charCodeAt(0) * 100 + (parseInt(id.slice(1), 10) || 0);
 export const baseFloor = (b: BuildingDef): number => Math.min(b.minFloor, 0);
 export const bldHeight = (b: BuildingDef): number => (b.maxFloor - baseFloor(b) + 1) * FLOOR_H;
 
@@ -70,6 +71,36 @@ export function hydrateUnits(raw: RawUnitTuple[]): InventoryUnit[] {
     kind: type.startsWith('T-G') ? 'garden' : type.startsWith('T-P') ? 'penthouse' : 'regular',
     ppm: price && area ? price / area : null,
   }));
+}
+
+/**
+ * Units of the other Neot Navon projects (src/data/projectUnits.ts). Ids are `${project}:${b}-${apt}`
+ * so they never collide with Almogim's `${b}-${apt}`. They have no 3D model yet (`m` and `fit` are null).
+ */
+export function hydrateProjectUnits(raw: ProjectUnitTuple[]): InventoryUnit[] {
+  return raw.map(
+    ([project, b, apt, floor, rooms, area, bal, store, park, price, air, kind, target, note]) => ({
+      id: `${project}:${b}-${apt}`,
+      project,
+      b,
+      apt,
+      floor,
+      type: '',
+      rooms,
+      area,
+      bal,
+      store,
+      park,
+      target,
+      price,
+      air,
+      m: null,
+      fit: null,
+      note,
+      kind,
+      ppm: price && area ? price / area : null,
+    }),
+  );
 }
 
 export function isFiltered(f: ExplorerFilters): boolean {
