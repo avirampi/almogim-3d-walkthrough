@@ -7,6 +7,7 @@ other projects whose unit tables are public, from the text tables saved under so
                               building pages https://shbiro.co.il/building-number/<b>-haifa/
   shbiro-222/pricelist.csv    Shbiro plot 222 (lottery 2025) price list (מחירון הגרלה 2025)
   shbiro-223/pricelist_raw.txt Shbiro plot 223 (lottery 2024) price list, raw RTL text rows
+  eshel-2183/units.csv        Eshel HaYarden plots 207–208 (lottery 2183) ג'4, from tools/extract_eshel_g4.py
 
 Known errors in the developer's own tables are fixed in FIXES below, each with a note that is
 carried into the unit's `note` field, so the UI can show that a value was corrected.
@@ -109,19 +110,40 @@ for line in (SRC / 'shbiro-223' / 'pricelist_raw.txt').read_text(encoding='utf-8
     add('shbiro-223', b, apt, floor, rooms, area, bal, store, park, price, air_s, note=f'Plan {plan}')
 
 # ---------------------------------------------------------------------------------------------
+# Eshel HaYarden plots 207–208 (lottery 2183) — ג'4 table, extracted by tools/extract_eshel_g4.py
+# Building ids are "<plot>-<building>" (each plot numbers its buildings 1–6). Price = target price after
+# discount for מחיר מטרה units, list price for free-market units.
+# ---------------------------------------------------------------------------------------------
+with open(SRC / 'eshel-2183' / 'units.csv', encoding='utf-8') as f:
+    for r in csv.DictReader(f):
+        floors = [int(x) for x in r['floor'].split(',')]
+        floor = min(floors, key=abs)
+        t = r['type']
+        kind = 'garden' if 'G' in t else 'penthouse' if 'P' in t else 'regular'
+        target = r['target'] == 'True'
+        price = round(float(r['final'] if target and r['final'] else r['price']))
+        note = f"Duplex, floors {min(floors)}–{max(floors)}" if len(floors) > 1 else None
+        add('eshel-2183', f"{r['plot']}-{r['building']}", int(r['apt']), floor, float(r['rooms']), float(r['area']),
+            float(r['bal']), float(r['store']) if r['store'] else None, int(float(r['park'])) if r['park'] else None,
+            price, r['air'], note=note, kind=kind, target=target)
+
+# ---------------------------------------------------------------------------------------------
 # Checks against the totals the developer publishes
 # ---------------------------------------------------------------------------------------------
 from collections import Counter
 cnt = Counter(u['project'] for u in units)
-assert cnt == {'shbiro-218': 164, 'shbiro-222': 38, 'shbiro-223': 54}, cnt
+assert cnt == {'shbiro-218': 164, 'shbiro-222': 38, 'shbiro-223': 54, 'eshel-2183': 356}, cnt
+mixE = Counter(u['rooms'] for u in units if u['project'] == 'eshel-2183')
+assert mixE == {3.0: 84, 4.0: 108, 4.5: 5, 5.0: 51, 6.0: 100, 7.0: 8}, mixE  # summary table on page 1
+assert sum(u['target'] for u in units if u['project'] == 'eshel-2183') == 285
 mix223 = Counter(u['rooms'] for u in units if u['project'] == 'shbiro-223')
 assert mix223 == {3.0: 18, 4.0: 27, 5.0: 9}, mix223  # lottery table on shbiro.co.il
 mix222 = Counter(u['rooms'] for u in units if u['project'] == 'shbiro-222')
 assert mix222 == {3.0: 17, 4.0: 14, 5.0: 7}, mix222
 for u in units:
-    assert u['rooms'] and 2 <= u['rooms'] <= 6, u
-    assert u['price'] and 800_000 < u['price'] < 2_000_000, u
-    assert 70 < u['area'] < 140, u
+    assert u['rooms'] and 2 <= u['rooms'] <= 7, u
+    assert u['price'] and 800_000 < u['price'] < 4_500_000, u
+    assert 70 < u['area'] < 270, u
     assert len({(x['project'], x['b'], x['apt']) for x in units}) == len(units)
 
 # ---------------------------------------------------------------------------------------------

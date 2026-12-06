@@ -207,10 +207,10 @@ export const PROJECTS: ProjectDef[] = [
     plots: [207, 208],
     lottery: 2183,
     unitsTotal: 356,
-    buildings: '12: 2 towers (23 floors) + 10 boutique buildings',
+    buildings: '12: towers 207-1 (23 floors) and 208-1 (20 floors) + 10 buildings of 3–7 floors',
     status: 'Lottery drawn; apartment selection open (spec signed 12.02.26)',
     website: 'https://haifa.eshelltd.co.il/',
-    ingest: 'docs',
+    ingest: 'units',
     docs: [
       doc(
         'inventory',
@@ -233,8 +233,7 @@ export const PROJECTS: ProjectDef[] = [
       'https://www.nadlancenter.co.il/article/6474',
       'https://hkn.co.il/archives/172828',
     ],
-    caveats:
-      "The ג'4 PDF holds the full unit table but must be downloaded and parsed (blocked from the build machine). Eshel also won a second complex (427 units, Dec 2022) with no public documents yet.",
+    caveats: 'Eshel also won a second complex (427 units, Dec 2022) with no public documents yet.',
   },
   {
     id: 'sela-sea-sun',

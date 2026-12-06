@@ -28,7 +28,7 @@ export interface ProjectBuildingDef {
   /** Other labels the developer uses for the same building (plan type, permit number). */
   aliases?: string[];
   kind: 'tower' | 'midrise';
-  /** Residential floors above ground; null when not published. */
+  /** Top residential floor number (floors above ground); null when not published. */
   floors: number | null;
   /** Total apartments in the building (all programs), when published. */
   units: number | null;
@@ -71,6 +71,20 @@ export const PROJECT_BUILDINGS: ProjectBuildingDef[] = [
     site: null,
   },
   midrise('shbiro-223', '11', 7, 19, ['H', 'H11']),
+  // Eshel HaYarden plots 207–208 (lottery 2183): ids are <plot>-<building>; floors = top residential floor,
+  // units = all units in the ג'4 table. Lower floors (−1…−3) step down the slope as garden apartments.
+  { project: 'eshel-2183', id: '207-1', kind: 'tower', floors: 23, units: 105, site: null },
+  midrise('eshel-2183', '207-2', 3, 8),
+  midrise('eshel-2183', '207-3', 5, 19),
+  midrise('eshel-2183', '207-4', 5, 17),
+  midrise('eshel-2183', '207-5', 5, 13),
+  midrise('eshel-2183', '207-6', 6, 16),
+  { project: 'eshel-2183', id: '208-1', kind: 'tower', floors: 20, units: 87, site: null },
+  midrise('eshel-2183', '208-2', 6, 19),
+  midrise('eshel-2183', '208-3', 6, 20),
+  midrise('eshel-2183', '208-4', 6, 21),
+  midrise('eshel-2183', '208-5', 4, 10),
+  midrise('eshel-2183', '208-6', 7, 21),
 ];
 
 export const buildingsOfProject = (project: string): ProjectBuildingDef[] =>

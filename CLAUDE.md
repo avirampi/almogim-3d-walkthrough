@@ -45,6 +45,7 @@ project/
 │   ├── fetch_plans.py              # Optional downloader for developer PDFs (blueprints/site/)
 │   ├── build_site_data.py          # Regenerates src/data/siteData.ts from local PDFs + apartment variants
 │   ├── build_project_units.py      # Regenerates src/data/projectUnits.ts from sources/neot-navon/
+│   ├── extract_eshel_g4.py         # Eshel ג'4 PDF → sources/neot-navon/eshel-2183/units.csv
 │   └── fetch_developer_docs.py     # Downloads every project's public docs (from projects.ts) to blueprints/<project>/
 └── blueprints/                     # Optional local sales-plan PDFs (git-ignored)
 ```

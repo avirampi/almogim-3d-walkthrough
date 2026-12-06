@@ -9,7 +9,7 @@ Registry: `src/data/projects.ts`. Units: `src/data/projectUnits.ts` (generated b
 | Shbiro (Shviro) | Plot 218 (lottery 1574) | 218 | 282 (164 מחיר למשתכן) | Booklets per building, ג'4, spec, unit pages | 164 units |
 | Shbiro (Shviro) | Haifa 2025 (lottery 2025) | 222 | 91 | Price list w/ air directions, plans 1:50/1:100, ג'4 | 38 units |
 | Shbiro (Shviro) | Haifa 2024 (lottery 2024) | 223 | 131 | Price list w/ air directions, plans, ג'4 | 54 units |
-| Eshel HaYarden | Sea & Cloud (lottery 2183) | 207, 208 | 356 | ג'4 (full unit table), spec, contract | Docs only — ג'4 needs a local download + parse |
+| Eshel HaYarden | Sea & Cloud (lottery 2183) | 207, 208 | 356 | ג'4 (full unit table), spec, contract | 356 units (all, incl. free market) |
 | Sela Binui + Issta + Barel | SEA & SUN (lottery 2180) | not confirmed | 923 | None (renders/video only) | Listed |
 | Shoval Group | Shoval Touch | not confirmed | 401 | None | Listed |
 | Y.A. Alon | Sep 2022 tender complex | not confirmed | 363 | None found | Listed |
@@ -24,12 +24,12 @@ Registry: `src/data/projects.ts`. Units: `src/data/projectUnits.ts` (generated b
   Three rows have no air directions in the source.
 - Shbiro 222/223 rows come from the published price lists; counts and room mix match the lottery tables
   (222: 17×3, 14×4, 7×5 rooms; 223: 18×3, 27×4, 9×5 rooms).
-- These lists are the lottery units only; free-market units of the same buildings are not published.
+- Eshel 207–208 rows come from the ג'4 PDF via `tools/extract_eshel_g4.py`; 356 rows, 285 target-price units and
+  the room mix all match the PDF's own summary table.
+- Shbiro lists are the lottery units only; free-market units of the same buildings are not published.
 - Not 3D-modelled yet: the floor-plan PDFs are linked per building in the registry for that next step.
 
 ## Next steps
 
-1. Run `python tools/fetch_developer_docs.py eshel-2183` on a machine with internet access and add an Eshel ג'4
-   parser to `tools/build_project_units.py` (356 units).
 2. Model Shbiro apartment types from the 1:50 plans (same approach as `src/data/apartments/`).
 3. Place the other projects' building footprints on the site map from the zoning plan (`304-0086512`).
