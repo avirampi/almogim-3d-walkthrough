@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEVELOPERS, PROJECTS, projectById, projectsByDeveloper } from '../data/projects';
 import { PROJECT_UNITS_RAW } from '../data/projectUnits';
 import { UNITS_RAW } from '../data/siteData';
+import { PROJECT_BUILDINGS } from '../data/projectBuildings';
 import { bOrder, groupUnits, hydrateProjectUnits, hydrateUnits, SORTS } from '../domain/explorer';
 
 describe('Neot Navon multi-developer registry', () => {
@@ -63,5 +64,25 @@ describe('Neot Navon multi-developer registry', () => {
       {},
     );
     expect(groups.map((g) => g.key)).toEqual(['A', 'B1', 'B2', 'B3', 'B4', 'B5', 'C', 'D1', 'D2']);
+  });
+});
+
+describe('Neot Navon project buildings', () => {
+  it('declares every building that has units, within its floor count and unit total', () => {
+    const extra = hydrateProjectUnits(PROJECT_UNITS_RAW);
+    for (const u of extra) {
+      const b = PROJECT_BUILDINGS.find((x) => x.project === u.project && x.id === u.b);
+      expect(b, `building ${u.project}/${u.b}`).toBeDefined();
+      if (b!.floors != null) expect(u.floor).toBeLessThan(b!.floors);
+    }
+    for (const b of PROJECT_BUILDINGS) {
+      expect(projectById(b.project), b.project).toBeDefined();
+      const n = extra.filter((u) => u.project === b.project && u.b === b.id).length;
+      if (b.units != null) expect(n).toBeLessThanOrEqual(b.units);
+    }
+    for (const p of ['shbiro-218', 'shbiro-222', 'shbiro-223']) {
+      const sum = PROJECT_BUILDINGS.filter((b) => b.project === p).reduce((s, b) => s + (b.units ?? 0), 0);
+      expect(sum, p).toBe(projectById(p)!.unitsTotal);
+    }
   });
 });

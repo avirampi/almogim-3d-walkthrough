@@ -144,4 +144,8 @@ for u in units:
     lines.append('  [' + ', '.join(js(v) for v in row) + '],')
 lines += ['];', '']
 OUT_TS.write_text('\n'.join(lines), encoding='utf-8')
+# Match the repo's Prettier style so a rerun produces no diff (best-effort; needs `npm install`).
+import shutil, subprocess
+if shutil.which('npx'):
+    subprocess.run(['npx', 'prettier', '--write', str(OUT_TS)], cwd=ROOT, check=False, capture_output=True)
 print(f'wrote {OUT_TS.relative_to(ROOT)}: {len(units)} units ' + ', '.join(f'{k}={v}' for k, v in cnt.items()))
