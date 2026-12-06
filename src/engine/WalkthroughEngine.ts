@@ -55,6 +55,21 @@ import {
 
 export const UNITS: InventoryUnit[] = hydrateUnits(UNITS_RAW);
 export const UNIT_BY_ID: Record<string, InventoryUnit> = Object.fromEntries(UNITS.map((u) => [u.id, u]));
+/** True when WebGL runs on a CPU rasterizer (SwiftShader, llvmpipe, Microsoft Basic Render, …). */
+export function isSoftwareWebGL(): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return false;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
 export type SiteLandmark = 'site' | 'stadium' | 'peres' | 'coast';
 
 export const SORTED_BUILDINGS: BuildingDef[] = [...BUILDINGS].sort((a, b) => bOrder(a.id) - bOrder(b.id));
@@ -193,6 +208,8 @@ export class WalkthroughEngine {
   private roadLabels: { def: SiteRoadLabelDef; el: HTMLDivElement; pos: THREE.Vector3; w: number; h: number }[] = [];
   private showRoadLabels = true;
   private lang: 'en' | 'he' = 'en';
+  private readonly lowPower: boolean;
+  private lastRenderMs = -Infinity;
 
   private readonly keys: Record<string, boolean> = {};
   private readonly joyMove = { forward: 0, right: 0 };
@@ -237,10 +254,13 @@ export class WalkthroughEngine {
     this.orthoCam = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 100);
     this.activeCam = this.camera;
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // Software WebGL (no GPU: CI runners, VMs, some locked-down PCs) cannot keep up with the full
+    // scene, so drop the costliest features there; GPU users get the full-quality renderer.
+    this.lowPower = isSoftwareWebGL();
+    this.renderer = new THREE.WebGLRenderer({ antialias: !this.lowPower, powerPreference: 'high-performance' });
     this.renderer.setSize(w, h);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.setPixelRatio(this.lowPower ? 1 : Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = !this.lowPower;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.96;
@@ -1962,6 +1982,9 @@ export class WalkthroughEngine {
       this.measureBadgeEl.style.display = p.visible ? 'block' : 'none';
     }
 
+    // Low-power mode: cap at ~8 fps so the main thread stays responsive to input
+    if (this.lowPower && nowMs - this.lastRenderMs < 120) return;
+    this.lastRenderMs = nowMs;
     this.renderer.render(this.scene, this.activeCam);
   };
 
