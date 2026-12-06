@@ -78,7 +78,7 @@ export interface ViewAnalysis {
   seaViewPct: number;
   /** True if balcony directly overlooks the SW Neighborhood Park or central N-S Green Promenade with open frontage. */
   parkView: boolean;
-  /** Distance in metres from the unit's balcony facade to Highway 4 (wx = -495 m) for acoustic awareness. */
+  /** Distance in metres from the unit's balcony facade to Highway 4 (wx = -560 m) for acoustic awareness. */
   highway4DistM: number;
   seaBreeze: boolean;
   morningSun: boolean;
@@ -105,7 +105,7 @@ export interface SmartBadge {
 }
 
 const SEA_SHORELINE_X = -1258;
-const HIGHWAY_4_X = -495;
+const HIGHWAY_4_X = -560;
 
 /** Compute a reasonable outward bearing (0=N, 90=E, 180=S, 270=W) from air directions string (e.g. 'ESW') when blueprint bearing is absent. */
 export function fallbackBearingFromAir(air: string): number {

@@ -104,6 +104,6 @@ python tools/fetch_developer_docs.py     # optional: download every project's PD
 ### Placed buildings of the other developers
 
 `tools/build_neot_navon_plan.py` georeferences zoning plan 304-0086512 and the neighbourhood map (from
-`blueprints/`, git-ignored) and writes `src/data/neotNavonPlan.ts` (plots + 27 traced footprints). Never edit it
-by hand. `src/domain/neotNavon.ts` turns it into `NEOT_NAVON_MASSING` (storeys from `projectBuildings.ts`) used by
+`blueprints/`, git-ignored) and writes `src/data/neotNavonPlan.ts` (31 plots + 153 traced footprints). Never edit it
+by hand. `src/data/neotNavonPlots.ts` lists every plot's developer, tender and storeys. `src/domain/neotNavon.ts` turns them into `NEOT_NAVON_MASSING` (storeys from `projectBuildings.ts`) used by
 the 3D scene, sun hours and view analysis, and `CONTEXT_BLOCKS` (schematic blocks minus those replaced).

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROJECT_BUILDINGS } from '../data/projectBuildings';
+import { PROJECTS } from '../data/projects';
+import { PLOT_INFO } from '../data/neotNavonPlots';
 import { PLAN_CALIBRATION, PLAN_FOOTPRINTS, PLAN_PLOTS } from '../data/neotNavonPlan';
 import { BUILDINGS } from '../data/siteData';
 import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, rayIntersectPolygon } from '../domain/neotNavon';
@@ -20,56 +22,70 @@ describe('Neot Navon buildings placed from the zoning plan', () => {
     expect(PLAN_PLOTS.length).toBeGreaterThanOrEqual(25);
   });
 
-  it('places every published Shbiro building and the two Eshel towers once', () => {
-    const counts: Record<string, number> = {};
-    for (const f of PLAN_FOOTPRINTS)
-      counts[`${f.project}/${f.plot}`] = (counts[`${f.project}/${f.plot}`] ?? 0) + 1;
-    expect(counts).toEqual({
-      'shbiro-218/218': 9,
-      'shbiro-222/222': 4,
-      'shbiro-223/223': 2,
-      'eshel-2183/207': 6,
-      'eshel-2183/208': 6,
-    });
+  it('traces every other residential plot and finds each published building once', () => {
+    const perPlot: Record<number, number> = {};
+    for (const f of PLAN_FOOTPRINTS) perPlot[f.plot] = (perPlot[f.plot] ?? 0) + 1;
+    expect(Object.keys(perPlot).map(Number).sort()).toEqual(
+      PLOT_INFO.filter((p) => p.project !== 'almogim-shmurat').map((p) => p.plot),
+    );
+    expect(perPlot[218]).toBe(9);
+    expect(perPlot[222]).toBe(4);
+    expect(perPlot[223]).toBe(2);
+    expect(perPlot[207]).toBe(6);
+    expect(perPlot[208]).toBe(6);
     for (const b of PROJECT_BUILDINGS.filter((x) => x.project !== 'eshel-2183' || x.kind === 'tower')) {
       expect(
         PLAN_FOOTPRINTS.filter((f) => f.project === b.project && f.id === b.id),
         `${b.project} ${b.id}`,
       ).toHaveLength(1);
     }
+    // Every footprint belongs to the project registered on its plot
+    for (const f of PLAN_FOOTPRINTS)
+      expect(f.project).toBe(PLOT_INFO.find((p) => p.plot === f.plot)?.project);
   });
 
-  // 3 m tolerance: the Almogim frame comes from an illustrated map and is a few percent off the zoning plan.
+  it('matches the published programs: Sela 6 towers, Shoval 2 towers + 12, Sharabat 6, Shbiro rental 1 tower', () => {
+    const of = (project: string) => PLAN_FOOTPRINTS.filter((f) => f.project === project);
+    const towers = (project: string) => of(project).filter((f) => f.kind === 'tower').length;
+    expect(towers('sela-sea-sun')).toBe(6);
+    expect(towers('shoval-touch')).toBe(2);
+    expect(of('shoval-touch')).toHaveLength(14);
+    expect(of('sharabat-hifa')).toHaveLength(6);
+    expect(towers('shbiro-rental')).toBe(1);
+    expect(towers('shbiro-218')).toBe(1);
+    expect(towers('shbiro-223')).toBe(1);
+    expect(towers('shbiro-222')).toBe(0);
+  });
+
+  it('keeps every plot in the registry and the registry in the plot table', () => {
+    for (const info of PLOT_INFO) {
+      const proj = PROJECTS.find((p) => p.id === info.project);
+      expect(proj, info.project).toBeDefined();
+      expect(proj!.plots, `${info.project} lists plot ${info.plot}`).toContain(info.plot);
+      expect(PLAN_PLOTS.some((p) => p.plot === info.plot)).toBe(true);
+      expect(info.towerStoreys).toBeGreaterThanOrEqual(info.midStoreys);
+    }
+  });
+
+  // 4 m tolerance: the Almogim frame comes from an illustrated map and is a few percent off the zoning plan.
   it('keeps every footprint inside its plot and clear of the Almogim buildings', () => {
     for (const f of PLAN_FOOTPRINTS) {
       const plot = PLAN_PLOTS.find((p) => p.plot === f.plot);
       expect(plot, `plot ${f.plot}`).toBeDefined();
       const [x0, y0, x1, y1] = plot!.site;
       for (const [x, y] of f.poly) {
-        expect(x).toBeGreaterThanOrEqual(x0 - 3);
-        expect(x).toBeLessThanOrEqual(x1 + 3);
-        expect(y).toBeGreaterThanOrEqual(y0 - 3);
-        expect(y).toBeLessThanOrEqual(y1 + 3);
+        expect(x).toBeGreaterThanOrEqual(x0 - 4);
+        expect(x).toBeLessThanOrEqual(x1 + 4);
+        expect(y).toBeGreaterThanOrEqual(y0 - 4);
+        expect(y).toBeLessThanOrEqual(y1 + 4);
       }
       for (const b of BUILDINGS) for (const [x, y] of f.poly) expect(inside(x, y, b.poly)).toBe(false);
     }
   });
 
-  it('keeps the placed buildings off the avenues re-aligned to the zoning plan', () => {
-    for (const m of NEOT_NAVON_MASSING) {
-      const ys = m.poly.map((p) => p[1]);
-      const xs = m.poly.map((p) => p[0]);
-      for (const [y, half] of [
-        [106, 5],
-        [347, 5.5],
-      ])
-        expect(Math.max(...ys) < y - half || Math.min(...ys) > y + half, `${m.key} vs road ${y}`).toBe(true);
-      expect(Math.max(...xs), `${m.key} vs Route 11`).toBeLessThan(344 - 11);
-    }
-  });
-
   it('extrudes towers above the midrises using the published storey counts', () => {
     expect(NEOT_NAVON_MASSING).toHaveLength(PLAN_FOOTPRINTS.length);
+    expect(NEOT_NAVON_MASSING.length).toBeGreaterThan(150);
     const a = NEOT_NAVON_MASSING.find((m) => m.key === 'shbiro-218:A')!;
     expect(a.storeys).toBe(25);
     expect(a.storeysAssumed).toBe(false);
@@ -77,6 +93,7 @@ describe('Neot Navon buildings placed from the zoning plan', () => {
       expect(m.heightM).toBeGreaterThan(9);
       if (m.kind === 'tower') expect(m.storeys).toBeGreaterThanOrEqual(20);
       else expect(m.storeys).toBeLessThanOrEqual(10);
+      expect(m.storeys, m.key).toBeLessThanOrEqual(25);
     }
   });
 

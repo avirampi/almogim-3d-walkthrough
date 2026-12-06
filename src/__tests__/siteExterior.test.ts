@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { APARTMENTS } from '../data/apartments';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING } from '../domain/neotNavon';
 import {
   NEIGHBOR_CONTEXT_BLOCKS,
   SAMMY_OFER_STADIUM,
@@ -17,7 +18,11 @@ import {
   getBuildingBalconyBearings,
 } from '../engine/buildingExteriorBuilder';
 import { latLonToTileFrac, worldToLatLon } from '../engine/mapTileLayers';
-import { buildResidentialFacadeBands, buildSiteSurroundings } from '../engine/siteEnvironment';
+import {
+  buildNeotNavonMassing,
+  buildResidentialFacadeBands,
+  buildSiteSurroundings,
+} from '../engine/siteEnvironment';
 import type { InventoryUnit } from '../types/site';
 
 function buildUnitsOn(): Record<string, InventoryUnit[]> {
@@ -203,25 +208,35 @@ describe('buildingExteriorBuilder', () => {
       { name: 'Coastal Railway', x: -1127, halfW: 7.0, yMin: -900, yMax: 1350 },
       { name: 'Highway 2', x: -1080, halfW: 15.0, yMin: -900, yMax: 1350 },
       { name: 'Coastal Spine', x: -790, halfW: 6.5, yMin: -395, yMax: 1080 },
-      { name: 'Highway 4', x: -495, halfW: 16.0, yMin: -900, yMax: 1350 },
-      { name: 'Neot Yam Blvd', x: -345, halfW: 7.0, yMin: -220, yMax: 610 },
+      { name: 'Highway 4', x: -560, halfW: 16.0, yMin: -900, yMax: 1350 },
+      { name: 'Neot Yam Blvd', x: -402, halfW: 6.0, yMin: -222, yMax: 370 },
+      { name: 'Plot street 205/207', x: -271, halfW: 5.0, yMin: -30, yMax: 347 },
       { name: 'Shweger / Sammy Ofer Blvd', x: -129, halfW: 7.5, yMin: -240, yMax: 1320 },
-      { name: 'Benedikt St', x: 129, halfW: 7.0, yMin: -240, yMax: 610 },
+      { name: 'Benedikt St', x: 129, halfW: 6.0, yMin: -105, yMax: 347 },
+      { name: 'Benedikt St north', x: 113, halfW: 6.0, yMin: 347, yMax: 610 },
       { name: 'Neot Peres East Ring', x: 205, halfW: 6.5, yMin: 610, yMax: 1280 },
       { name: 'Route 11', x: 344, halfW: 12.0, yMin: -900, yMax: 1350 },
     ];
     const ewRoads: { name: string; y: number; halfW: number; xMin: number; xMax: number }[] = [
-      { name: 'Yitzhak Navon Blvd', y: 106, halfW: 5.0, xMin: -495, xMax: 333 },
-      { name: 'South Park Rd', y: -150, halfW: 7.0, xMin: -495, xMax: 333 },
-      { name: 'Mid Neot Navon Cross', y: 250, halfW: 7.0, xMin: -495, xMax: 333 },
-      { name: 'North Neot Navon Rd', y: 347, halfW: 7.5, xMin: -495, xMax: 333 },
-      { name: 'Sammy Ofer South Rd', y: 610, halfW: 8.0, xMin: -495, xMax: 333 },
-      { name: 'Flieman Ave (Stadium N)', y: 1045, halfW: 8.0, xMin: -495, xMax: 205 },
-      { name: 'Coastal E-W S', y: 198, halfW: 7.0, xMin: -1165, xMax: -495 },
-      { name: 'Coastal E-W N', y: 510, halfW: 7.5, xMin: -1165, xMax: -495 },
-      { name: 'Coastal E-W MATAM N', y: 880, halfW: 7.0, xMin: -1165, xMax: -495 },
+      { name: 'Yitzhak Navon Blvd', y: 106, halfW: 4.5, xMin: -272, xMax: 333 },
+      { name: 'Street north of 229–231', y: -105, halfW: 4.0, xMin: 10, xMax: 333 },
+      { name: 'South Park Rd', y: -222, halfW: 5.5, xMin: -545, xMax: 333 },
+      { name: 'Mid Neot Navon Cross', y: 216, halfW: 5.5, xMin: -545, xMax: 333 },
+      { name: 'North Neot Navon Rd', y: 347, halfW: 5.5, xMin: -545, xMax: 333 },
+      { name: 'Sammy Ofer South Rd', y: 610, halfW: 6.5, xMin: -545, xMax: 333 },
+      { name: 'Flieman Ave (Stadium N)', y: 1045, halfW: 8.0, xMin: -545, xMax: 205 },
+      { name: 'Coastal E-W S', y: 198, halfW: 7.0, xMin: -1165, xMax: -575 },
+      { name: 'Coastal E-W N', y: 510, halfW: 7.5, xMin: -1165, xMax: -575 },
+      { name: 'Coastal E-W MATAM N', y: 880, halfW: 7.0, xMin: -1165, xMax: -575 },
     ];
-    for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+    // Placed Neot Navon buildings (real footprints) as their bounding boxes, plus the remaining schematic blocks
+    const placed = NEOT_NAVON_MASSING.map((m) => {
+      const xs = m.poly.map((p) => p[0]);
+      const ys = m.poly.map((p) => p[1]);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      return { id: m.key, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, d: y1 - y0 };
+    });
+    for (const nb of [...CONTEXT_BLOCKS, ...placed]) {
       const bMinX = nb.cx - nb.w / 2;
       const bMaxX = nb.cx + nb.w / 2;
       const bMinY = nb.cy - nb.d / 2;
@@ -258,7 +273,15 @@ describe('buildingExteriorBuilder', () => {
     const bands = buildResidentialFacadeBands([], []);
     const counts = bands.children.map((m) => (m as THREE.InstancedMesh).count);
     expect(counts).toHaveLength(2);
-    expect(Math.min(...counts)).toBeGreaterThan(500);
+    // Neot Navon itself is drawn from traced footprints (buildNeotNavonMassing); bands cover the rest
+    expect(Math.min(...counts)).toBeGreaterThan(150);
+    const massing = buildNeotNavonMassing([], []);
+    expect(massing.children).toHaveLength(4);
+    for (const child of massing.children) {
+      const pos = (child as THREE.Mesh).geometry.getAttribute('position');
+      expect(pos.count).toBeGreaterThan(1000);
+      for (let i = 0; i < pos.array.length; i += 97) expect(Number.isFinite(pos.array[i])).toBe(true);
+    }
 
     // 3. True 1:1 Haifa scale: coastal towers sit ~1,200 m west (~1.26 km to sea), Neot Peres extends north > +1100 m
     const minWx = Math.min(...NEIGHBOR_CONTEXT_BLOCKS.map((b) => b.cx));

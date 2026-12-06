@@ -40,6 +40,23 @@ PLACE = {
     'eshel-2183/208': (208, {'208-1': (-167, 6)}),
 }
 MIN_AREA_M2, MIN_SIDE_M = 150, 8
+# Every other residential plot of the plan and who holds it (Israel Land Authority tender results, see
+# src/data/neotNavonPlots.ts for sources). Almogim (211/214/215) is modelled separately.
+PLOT_PROJECT = {
+    201: 'topaz', 202: 'zn', 203: 'eshel-2241', 204: 'y-alon', 205: 'eshel-2241', 206: 'y-alon',
+    207: 'eshel-2183', 208: 'eshel-2183', 209: 'sela-sea-sun', 210: 'sela-sea-sun', 212: 'sela-sea-sun',
+    213: 'sela-sea-sun', 216: 'sharabat-hifa', 217: 'ila-217', 218: 'shbiro-218', 219: 'shbiro-rental',
+    220: 'shbiro-rental', 221: 'sela-sea-sun', 222: 'shbiro-222', 223: 'shbiro-223', 224: 'hanan-mor-b',
+    225: 'hanan-mor-b', 226: 'hanan-mor-a', 227: 'hanan-mor-a', 228: 'shoval-touch', 229: 'shoval-touch',
+    230: 'shbiro-rental', 231: 'shbiro-rental',
+}
+# Footprints per plot as traced from the map (frozen so a change in the source or the method is noticed).
+EXPECTED_COUNT = {
+    204: 5, 205: 6, 206: 6, 207: 6, 208: 6, 209: 6, 210: 5, 212: 6, 213: 4, 216: 6, 217: 8, 218: 9, 219: 4,
+    220: 5, 221: 4, 222: 4, 223: 2, 224: 6, 225: 6, 226: 5, 227: 7, 228: 7, 229: 7, 230: 3, 231: 3,
+}
+# A footprint this large is a tower: every published tower here is 700–920 m², every midrise under 560 m².
+TOWER_MIN_AREA_M2 = 600
 
 # ---------------------------------------------------------------------------------------------------------
 # 1. Zoning plan → plots on the Israeli grid
@@ -77,7 +94,22 @@ for w in words:
         continue  # plot drawn without orange fill (public / other use)
     ys, xs = np.nonzero(lab == np.bincount(ids).argmax())
     plots[int(w[4])] = dict(e0=E(xs.min()), e1=E(xs.max() + 1), n0=N(ys.max() + 1), n1=N(ys.min()))
-assert {207, 208, 211, 214, 215, 218, 222, 223} <= set(plots), sorted(plots)
+# Plots 201–203 (residential over commerce / employment) are drawn yellow with purple hatching.
+mixed = (((R > 225) & (G > 190) & (G < 225) & (B > 95) & (B < 135)) | ((R > 95) & (R < 130) & (G < 20) & (B > 95) & (B < 130)))
+mixed = cv2.morphologyEx(mixed.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8), iterations=2)
+mixed = cv2.morphologyEx(mixed, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+n_mix, lab_mix = cv2.connectedComponents(mixed)
+for w in words:
+    if not re.fullmatch(r'20[123]', w[4]) or w[3] - w[1] < 20:
+        continue
+    cx, cy = int((w[0] + w[2]) / 2), int((w[1] + w[3]) / 2)
+    win = lab_mix[cy - 25:cy + 26, cx - 25:cx + 26]
+    ids = win[win > 0]
+    if not len(ids):
+        continue
+    ys, xs = np.nonzero(lab_mix == np.bincount(ids).argmax())
+    plots[int(w[4])] = dict(e0=E(xs.min()), e1=E(xs.max() + 1), n0=N(ys.max() + 1), n1=N(ys.min()))
+assert set(range(201, 232)) <= set(plots), sorted(set(range(201, 232)) - set(plots))
 
 # ---------------------------------------------------------------------------------------------------------
 # 2. Almogim buildings (site frame) ↔ their plots (ITM): similarity with a uniform building setback
@@ -142,8 +174,11 @@ def polygon_area(p):
 
 
 footprints = []
-for key, (plot, ids) in PLACE.items():
+counts = {}
+ids_by_plot = {plot: ids for plot, ids in PLACE.values()}
+for plot, project in sorted(PLOT_PROJECT.items()):
     pl = plots[plot]
+    ids = ids_by_plot.get(plot, {})
     corners = from_itm([[pl['e0'], pl['n0']], [pl['e1'], pl['n1']]])
     (x0, y0), (x1, y1) = site_to_px(corners).min(0).astype(int) - 6, site_to_px(corners).max(0).astype(int) + 6
     m = np.zeros_like(roof); m[y0:y1, x0:x1] = roof[y0:y1, x0:x1]
@@ -156,18 +191,23 @@ for key, (plot, ids) in PLACE.items():
         w, h = np.ptp(poly, axis=0)
         if polygon_area(poly) < MIN_AREA_M2 or min(w, h) < MIN_SIDE_M:
             continue  # paths, strips, kiosks
+        c_itm = to_itm(centroid(poly))
+        if not (pl['e0'] - 3 <= c_itm[0] <= pl['e1'] + 3 and pl['n0'] - 3 <= c_itm[1] <= pl['n1'] + 3):
+            continue  # a neighbouring plot's roof caught by the search window
         found.append(poly)
     named = {}
     for bid, exp in ids.items():
         d = [np.hypot(*(centroid(p) - exp)) for p in found]
-        i = int(np.argmin(d)); assert d[i] < 12, (key, bid, d[i])
+        i = int(np.argmin(d)); assert d[i] < 12, (plot, bid, d[i])
         named[i] = bid
-    project = key.split('/')[0]
     for i, poly in enumerate(found):
-        c = to_itm(centroid(poly))
-        assert pl['e0'] - 3 <= c[0] <= pl['e1'] + 3 and pl['n0'] - 3 <= c[1] <= pl['n1'] + 3, (key, i)
-        footprints.append(dict(project=project, plot=plot, id=named.get(i), poly=np.round(poly, 1).tolist()))
-    assert len(found) == {'shbiro-218': 9, 'shbiro-222': 4, 'shbiro-223': 2}.get(key, 6), (key, len(found))
+        kind = 'tower' if polygon_area(poly) >= TOWER_MIN_AREA_M2 else 'midrise'
+        footprints.append(dict(project=project, plot=plot, id=named.get(i), kind=kind,
+                               area=round(polygon_area(poly)), poly=np.round(poly, 1).tolist()))
+    counts[plot] = len(found)
+for plot in (201, 202, 203):
+    print(f'plot {plot}: {counts[plot]} footprints')
+assert {p: n for p, n in counts.items() if p in EXPECTED_COUNT} == EXPECTED_COUNT, counts
 
 # ---------------------------------------------------------------------------------------------------------
 # 4. Emit TS
@@ -178,8 +218,9 @@ for p in sorted(plots):
     (sx0, sy0), (sx1, sy1) = from_itm([[pl['e0'], pl['n0']], [pl['e1'], pl['n1']]])
     plot_rows.append(f"  {{ plot: {p}, itm: [{pl['e0']:.1f}, {pl['n0']:.1f}, {pl['e1']:.1f}, {pl['n1']:.1f}], "
                      f"site: [{sx0:.1f}, {sy0:.1f}, {sx1:.1f}, {sy1:.1f}] }},")
-fp_rows = [f"  {{ project: '{f['project']}', plot: {f['plot']}, id: {json.dumps(f['id'])}, poly: {json.dumps(f['poly'])} }},"
-           for f in sorted(footprints, key=lambda f: (f['project'], f['plot'], f['id'] or '~'))]
+fp_rows = [f"  {{ project: '{f['project']}', plot: {f['plot']}, id: {json.dumps(f['id'])}, kind: '{f['kind']}', "
+           f"areaM2: {f['area']}, poly: {json.dumps(f['poly'])} }},"
+           for f in sorted(footprints, key=lambda f: (f['plot'], f['kind'] != 'tower', f['id'] or '~', -f['area']))]
 OUT_TS.write_text('\n'.join([
     '/* @generated by tools/build_neot_navon_plan.py — do not edit by hand */',
     "import type { PlanFootprint, PlanPlot } from '../types/project';",
@@ -191,11 +232,11 @@ OUT_TS.write_text('\n'.join([
     '/** Residential plots of zoning plan 304-0086512: bounding boxes on the Israeli grid and in the site frame [x0, y0, x1, y1]. */',
     'export const PLAN_PLOTS: PlanPlot[] = [', *plot_rows, '];',
     '',
-    '/** Building footprints of other developers, site frame. `id` is null where the developer has not published it. */',
+    '/** Building footprints of every other plot, site frame. `id` is null where the developer has not published it; `kind` is tower when the footprint is ≥ 600 m². */',
     'export const PLAN_FOOTPRINTS: PlanFootprint[] = [', *fp_rows, '];', '',
 ]), encoding='utf-8')
 import shutil
 if shutil.which('npx'):
     subprocess.run(['npx', 'prettier', '--write', str(OUT_TS)], cwd=ROOT, check=False, capture_output=True)
-print(f'wrote {OUT_TS.relative_to(ROOT)}: {len(plots)} plots, {len(footprints)} footprints, '
+print(f'wrote {OUT_TS.relative_to(ROOT)}: {len(plots)} plots, {len(footprints)} footprints on {len(counts)} plots, '
       f'map→site RMS {rms:.2f} m, site→ITM scale {s_itm:.4f}, setback {setback:.1f} m')

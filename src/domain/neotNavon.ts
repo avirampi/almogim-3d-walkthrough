@@ -6,11 +6,13 @@ import { NEIGHBOR_CONTEXT_BLOCKS, type NeighborContextBlock } from '../data/neig
 import { DEVELOPERS, PROJECTS } from '../data/projects';
 import { PROJECT_BUILDINGS } from '../data/projectBuildings';
 import { PLAN_FOOTPRINTS, PLAN_PLOTS } from '../data/neotNavonPlan';
+import { plotInfo } from '../data/neotNavonPlots';
 import { FLOOR_H } from './explorer';
 
 export interface NeighborMassing {
   key: string;
   project: string;
+  plot: number;
   /** Building id in the project's unit table, or null when not published. */
   id: string | null;
   labelEn: string;
@@ -25,28 +27,29 @@ export interface NeighborMassing {
   poly: [number, number][];
 }
 
-/** Typical storeys for a midrise whose building number is not published (Eshel 207–208 boutique buildings). */
-const DEFAULT_MIDRISE_FLOORS = 6;
-
 export const NEOT_NAVON_MASSING: NeighborMassing[] = PLAN_FOOTPRINTS.map((f, i) => {
   const proj = PROJECTS.find((p) => p.id === f.project);
   const dev = DEVELOPERS.find((d) => d.id === proj?.developerId);
   const def = f.id ? PROJECT_BUILDINGS.find((b) => b.project === f.project && b.id === f.id) : undefined;
-  const top = def?.floors ?? DEFAULT_MIDRISE_FLOORS;
-  const storeys = top + 1;
-  const nameEn = f.id ? `Building ${f.id}` : `Plot ${f.plot} building`;
-  const nameHe = f.id ? `בניין ${f.id}` : `בניין במגרש ${f.plot}`;
+  const info = plotInfo(f.plot);
+  const kind = def?.kind ?? f.kind;
+  // A building's own published top floor wins; otherwise the plot's tower / midrise storeys.
+  const storeys =
+    def?.floors != null ? def.floors + 1 : ((kind === 'tower' ? info?.towerStoreys : info?.midStoreys) ?? 8);
+  const nameEn = f.id ? `Building ${f.id}` : `Plot ${f.plot} ${kind === 'tower' ? 'tower' : 'building'}`;
+  const nameHe = f.id ? `בניין ${f.id}` : `${kind === 'tower' ? 'מגדל' : 'בניין'} במגרש ${f.plot}`;
   return {
-    key: `${f.project}:${f.id ?? `#${i}`}`,
+    key: `${f.project}:${f.id ?? `${f.plot}#${i}`}`,
     project: f.project,
+    plot: f.plot,
     id: f.id,
     labelEn: `${dev?.name.en ?? f.project} · ${nameEn} (${storeys} fl)`,
     labelHe: `${dev?.name.he ?? f.project} · ${nameHe} (${storeys} קומות)`,
     developerEn: dev?.name.en ?? f.project,
-    kind: def?.kind ?? 'midrise',
+    kind,
     storeys,
     heightM: storeys * FLOOR_H,
-    storeysAssumed: def?.floors == null,
+    storeysAssumed: !def && info?.storeysFrom !== 'published',
     poly: f.poly,
   };
 });
@@ -85,15 +88,24 @@ function polyBox(poly: [number, number][]): [number, number, number, number] {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
+/** The plan's residential area (plots 201–231 and their streets), site frame [x0, y0, x1, y1]. */
+export const NEOT_NAVON_AREA = ((): [number, number, number, number] => {
+  const r = PLAN_PLOTS.map((p) => p.site);
+  return [
+    Math.min(...r.map((b) => b[0])) - 6,
+    Math.min(...r.map((b) => b[1])) - 6,
+    Math.max(...r.map((b) => b[2])) + 6,
+    Math.max(...r.map((b) => b[3])) + 6,
+  ];
+})();
+
 /**
- * Schematic context blocks that stay in the scene: those standing on a plot whose real buildings are placed,
- * or touching a placed footprint, are replaced by NEOT_NAVON_MASSING.
+ * Schematic context blocks that stay in the scene: every block inside the plan area is replaced by the
+ * traced buildings, and none may touch a traced footprint.
  */
 export const CONTEXT_BLOCKS: NeighborContextBlock[] = NEIGHBOR_CONTEXT_BLOCKS.filter((nb) => {
-  const onPlot = PLACED_PLOT_RECTS.some(
-    ([x0, y0, x1, y1]) => nb.cx > x0 && nb.cx < x1 && nb.cy > y0 && nb.cy < y1,
-  );
-  if (onPlot) return false;
+  const [ax0, ay0, ax1, ay1] = NEOT_NAVON_AREA;
+  if (nb.cx > ax0 && nb.cx < ax1 && nb.cy > ay0 && nb.cy < ay1) return false;
   return !NEOT_NAVON_MASSING.some((m) => {
     const [x0, y0, x1, y1] = polyBox(m.poly);
     return nb.cx + nb.w / 2 > x0 && nb.cx - nb.w / 2 < x1 && nb.cy + nb.d / 2 > y0 && nb.cy - nb.d / 2 < y1;

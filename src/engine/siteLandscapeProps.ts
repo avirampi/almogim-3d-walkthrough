@@ -56,16 +56,18 @@ function nearNeighbor(wx: number, wy: number, pad: number): boolean {
 function onCoreRoadOrParking(wx: number, wy: number): boolean {
   // Neot Navon & Neot Peres perimeter & collector streets
   if (Math.abs(wy - 106) < 8) return true;   // Yitzhak Navon Blvd
-  if (Math.abs(wy + 150) < 10) return true;  // South Park Rd
-  if (Math.abs(wy - 250) < 10) return true;  // Mid Neot Navon Cross St
+  if (Math.abs(wy + 222) < 10) return true;  // South Park Rd
+  if (Math.abs(wy + 105) < 7 && wx > 10) return true; // Street north of plots 229–231
+  if (Math.abs(wy - 216) < 10) return true;  // Mid Neot Navon Cross St
   if (Math.abs(wy - 347) < 10) return true;  // North Neot Navon Rd
   if (Math.abs(wy - 610) < 11) return true;  // Sammy Ofer South Rd
   if (Math.abs(wy - 1045) < 11) return true; // Flieman Ave / Sammy Ofer North Rd
   if (Math.abs(wy + 245) < 11) return true;  // Diagonal Tirat Carmel Border Rd
   if (Math.abs(wx + 129) < 11) return true;  // Yeshayahu Shweger / Sammy Ofer Blvd
-  if (Math.abs(wx - 129) < 10) return true;  // Rabbi B.Z. Benedikt St
+  if (Math.abs(wx - (wy < 347 ? 129 : 113)) < 10 && wy < 620) return true; // Rabbi B.Z. Benedikt St
   if (Math.abs(wx - 205) < 9 && wy > 600) return true; // Neot Peres East Ring Rd
-  if (Math.abs(wx + 345) < 10 && wy < 620) return true; // Neot Yam Blvd
+  if (Math.abs(wx + 402) < 10 && wy < 380) return true; // Neot Yam Blvd
+  if (Math.abs(wx + 271) < 9 && wy < 355 && wy > -35) return true; // Street between plots 204/205 and 206–208
   if (Math.abs(wx - 344) < 18) return true;  // Route 11 (Carmel Foothills)
   // Sammy Ofer Stadium & surrounding plaza/parking
   if (
@@ -75,11 +77,11 @@ function onCoreRoadOrParking(wx: number, wy: number): boolean {
     return true;
   }
   // Coastal transport corridors & beach sand (true 1:1 Haifa scale)
-  if (Math.abs(wx + 495) < 22) return true;  // Highway 4
+  if (Math.abs(wx + 560) < 22) return true;  // Highway 4
   if (Math.abs(wx + 790) < 11) return true;  // MATAM / Kfar Samir / Kfar Galim spine
-  if (Math.abs(wy - 198) < 10 && wx < -495 && wx > -1165) return true; // Coastal E-W connector S
-  if (Math.abs(wy - 510) < 11 && wx < -495 && wx > -1165) return true; // Coastal E-W connector N
-  if (Math.abs(wy - 880) < 10 && wx < -495 && wx > -1165) return true; // Coastal E-W connector MATAM N
+  if (Math.abs(wy - 198) < 10 && wx < -560 && wx > -1165) return true; // Coastal E-W connector S
+  if (Math.abs(wy - 510) < 11 && wx < -560 && wx > -1165) return true; // Coastal E-W connector N
+  if (Math.abs(wy - 880) < 10 && wx < -560 && wx > -1165) return true; // Coastal E-W connector MATAM N
   if (Math.abs(wx + 1080) < 20) return true; // Highway 2 (Coastal Road)
   if (Math.abs(wx + 1127) < 12) return true; // Haifa Coastal Railway
   if (Math.abs(wx + 1165) < 11) return true; // David Elazar Blvd
@@ -227,7 +229,7 @@ export function buildSiteLandscapeProps(
     }
   }
 
-  // Coastal green belt trees in Kfar Galim, Kfar Samir & around MATAM (between Hwy 4 -495 & Hwy 2 -1080)
+  // Coastal green belt trees in Kfar Galim, Kfar Samir & around MATAM (between Hwy 4 -560 & Hwy 2 -1080)
   for (let i = 0; i < 185; i++) {
     const wx = -1030 + rand() * 510;
     const wy = -520 + rand() * 1580;
@@ -490,20 +492,20 @@ export function buildSiteLandscapeProps(
     parkedCarsGroup.add(pBodies, pCabins);
   }
 
-  // --- 2b. Live Gliding Traffic on Highway 4 (-495), Highway 2 (-1080) & Boulevard ---
+  // --- 2b. Live Gliding Traffic on Highway 4 (-560), Highway 2 (-1080) & Boulevard ---
   const blvdCars: { wx: number; wy: number; rotY: number; colorHex: number }[] = [
-    { wx: -210, wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: -90,  wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: -25,  wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: 55,   wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: 100,  wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
-    { wx: 15,   wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
-    { wx: -65,  wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
-    { wx: -230, wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: -210, wy: 103.6, rotY: 0, colorHex: pickCarColor() },
+    { wx: -90,  wy: 103.6, rotY: 0, colorHex: pickCarColor() },
+    { wx: -25,  wy: 103.6, rotY: 0, colorHex: pickCarColor() },
+    { wx: 55,   wy: 103.6, rotY: 0, colorHex: pickCarColor() },
+    { wx: 100,  wy: 108.4, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: 15,   wy: 108.4, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: -65,  wy: 108.4, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: -230, wy: 108.4, rotY: Math.PI, colorHex: pickCarColor() },
   ];
 
   const highwayCars: HighwayCar[] = [];
-  for (const hwyX of [-495, -1080]) {
+  for (const hwyX of [-560, -1080]) {
     for (let i = 0; i < 20; i++) {
       const dir: 1 | -1 = i % 2 === 0 ? 1 : -1;
       const laneOffset = i % 4 < 2 ? -2.3 : 2.3;
@@ -581,7 +583,7 @@ export function buildSiteLandscapeProps(
 
   // --- 3. Modern Street Lamps along Yitzhak Navon Blvd, Green Spine & SW Park ---
   const lampPts: [number, number, number][] = [];
-  for (let wx = -325; wx <= 120; wx += 26) {
+  for (let wx = -265; wx <= 120; wx += 26) {
     lampPts.push([wx, 106, 0]);
   }
   for (let wy = -132; wy <= 98; wy += 24) {

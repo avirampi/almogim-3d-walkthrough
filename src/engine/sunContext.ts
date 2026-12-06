@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { baseFloor, bldHeight, byPlace, FLOOR_H, floorName } from '../domain/explorer';
 import { NEOT_NAVON_MASSING } from '../domain/neotNavon';
 import { computeBalconyBearing, facadeDistance } from '../domain/orientation';
@@ -24,13 +25,15 @@ export class SunContextController {
   private readonly groundMat = new THREE.MeshStandardMaterial({ color: 0xd5dfcb, roughness: 1 });
   private readonly geoCache = new Map<string, THREE.ExtrudeGeometry>();
   private readonly raycaster = new THREE.Raycaster();
-  /** Other developers' Neot Navon buildings, extruded once in the north-up site frame. */
-  private readonly neighborGeos: THREE.ExtrudeGeometry[] = NEOT_NAVON_MASSING.map((m) => {
-    const shape = new THREE.Shape(m.poly.map(([x, y]) => new THREE.Vector2(x, y)));
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: m.heightM, bevelEnabled: false });
-    geo.rotateX(-Math.PI / 2);
-    return geo;
-  });
+  /** Other developers' Neot Navon buildings, extruded once in the north-up site frame and merged into one mesh. */
+  private readonly neighborGeo: THREE.BufferGeometry | null = mergeGeometries(
+    NEOT_NAVON_MASSING.map((m) => {
+      const shape = new THREE.Shape(m.poly.map(([x, y]) => new THREE.Vector2(x, y)));
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: m.heightM, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2);
+      return geo;
+    }),
+  );
 
   constructor(
     private readonly buildings: BuildingDef[],
@@ -106,8 +109,8 @@ export class SunContextController {
       mesh.userData.own = isOwn;
       this.blocks.add(mesh);
     }
-    for (const geo of this.neighborGeos) {
-      const mesh = new THREE.Mesh(geo, this.matCtx);
+    if (this.neighborGeo) {
+      const mesh = new THREE.Mesh(this.neighborGeo, this.matCtx);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.blocks.add(mesh);
@@ -206,7 +209,7 @@ export class SunContextController {
 
   dispose(): void {
     this.geoCache.forEach((g) => g.dispose());
-    this.neighborGeos.forEach((g) => g.dispose());
+    this.neighborGeo?.dispose();
     this.geoCache.clear();
     this.matCtx.dispose();
     this.matCtxOwn.dispose();

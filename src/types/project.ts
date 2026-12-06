@@ -94,5 +94,29 @@ export interface PlanFootprint {
   plot: number;
   /** Building id as used in the project's unit table; null when the developer has not published which is which. */
   id: string | null;
+  /** Tower when the traced footprint is at least 600 m² (every published tower here is 700–920 m²). */
+  kind: 'tower' | 'midrise';
+  areaM2: number;
   poly: [number, number][];
+}
+
+/** How sure a plot's facts are: high = official record, medium = consistent with several sources, low = inferred. */
+export type Confidence = 'high' | 'medium' | 'low';
+
+/** One residential plot of plan 304-0086512 and what stands on it. */
+export interface PlotInfo {
+  plot: number;
+  project: string;
+  /** Units the plan's rights table allows on the plot. */
+  planUnits: number | null;
+  /** Floors the plan allows: 20 (72.5 m) or 7 (24.5 m). */
+  planFloors: number;
+  /** Floors above ground used for towers and for the other buildings on this plot. */
+  towerStoreys: number;
+  midStoreys: number;
+  /** Whether the storey counts were published for this project, or assumed from the plan and the area. */
+  storeysFrom: 'published' | 'assumed';
+  tender: string | null;
+  confidence: Confidence;
+  note?: string;
 }

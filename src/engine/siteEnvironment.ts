@@ -14,7 +14,7 @@ import { buildSiteLandscapeProps } from './siteLandscapeProps';
 
 /**
  * True 1:1 metre regional ground plane anchored to Shmurat Almogim (32.77565°N, 34.96844°E):
- *   - East(wx): -1890 (deep Mediterranean Sea) .. -1258 (shoreline) .. -1080 (Hwy 2) .. -495 (Hwy 4) .. 0 (Almogim) .. +344 (Route 11) .. +1110 (Carmel)
+ *   - East(wx): -1890 (deep Mediterranean Sea) .. -1258 (shoreline) .. -1080 (Hwy 2) .. -560 (Hwy 4) .. 0 (Almogim) .. +344 (Route 11) .. +1110 (Carmel)
  *   - North(wy): -1090 (Kfar Galim / Tirat Carmel) .. +827 (Sammy Ofer Stadium & Neot Peres) .. +1610 (Carmel Tunnels / MATAM North)
  */
 export const REGIONAL_GROUND = {
@@ -220,7 +220,7 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     }
   }
 
-  // --- Coastal Plain Zones (between Highway 4 wx=-495 & Highway 2 wx=-1080) ---
+  // --- Coastal Plain Zones (between Highway 4 wx=-560 & Highway 2 wx=-1080) ---
   // 1. MATAM Hi-Tech Park campus apron (NW)
   {
     const [mx, my] = toPx(-1015, 1080);
@@ -472,33 +472,36 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     }
   }
 
-  // --- 3. Highway 2 (wx = -1080), Highway 4 (wx = -495), Route 11 (wx = +344, east of plots 218/220) ---
+  // --- 3. Highway 2 (wx = -1080), Highway 4 (wx = -560, west of plots 201–203), Route 11 (wx = +344, east of plots 218/220) ---
   drawHighway(-1080, 28);
-  drawHighway(-495, 30);
+  drawHighway(-560, 30);
   drawHighway(344, 22);
 
   // --- 4. Coastal Plain Connector Roads (MATAM / Kfar Samir / Dado Beach — strictly clear of buildings!) ---
-  drawRoadStroke([[-1165, 198], [-495, 198]], 11);
-  drawRoadStroke([[-1165, 510], [-495, 510]], 12, true);
-  drawRoadStroke([[-1165, 880], [-495, 880]], 11);
+  drawRoadStroke([[-1165, 198], [-575, 198]], 11);
+  drawRoadStroke([[-1165, 510], [-575, 510]], 12, true);
+  drawRoadStroke([[-1165, 880], [-575, 880]], 11);
   drawRoadStroke([[-790, 1080], [-790, -395]], 10); // Clean central spine dividing MATAM / Kfar Samir / Kfar Galim!
 
   // --- 5. Full Calibrated Neot Navon & Neot Peres Road Grid (Exact Match to Satellite!) ---
   // East-West Avenues
-  // Positions of the 106 / 347 avenues and Route 11 follow the plot gaps of zoning plan 304-0086512
-  // (tools/build_neot_navon_plan.py), so they run between the placed Eshel and Shbiro buildings.
-  drawRoadStroke([[-495, 106], [333, 106]], 10);         // Yitzhak Navon Blvd (commercial avenue)
-  drawRoadStroke([[-495, -150], [333, -150]], 11);       // South Park Rd
-  drawRoadStroke([[-495, -200], [-190, -245], [333, -245]], 12, true); // Tirat Carmel Border Rd
-  drawRoadStroke([[-495, 250], [333, 250]], 11);         // Mid Neot Navon Cross St
-  drawRoadStroke([[-495, 347], [333, 347]], 11, true);   // North Neot Navon / School Rd
-  drawRoadStroke([[-495, 610], [333, 610]], 13, true);   // Sammy Ofer South Rd / Neot Peres South Border
-  drawRoadStroke([[-495, 1045], [205, 1045]], 13, true); // Flieman Ave / Sammy Ofer North Rd
+  // Every Neot Navon street runs in a gap between the plots of zoning plan 304-0086512
+  // (tools/build_neot_navon_plan.py), so none crosses a placed building.
+  drawRoadStroke([[-272, 106], [333, 106]], 9);         // Yitzhak Navon Blvd (commercial avenue)
+  drawRoadStroke([[10, -105], [333, -105]], 8);          // Street between plots 215/219/220 and 229–231
+  drawRoadStroke([[-545, -222], [333, -222]], 11);       // South Park Rd (south of plots 228–231)
+  drawRoadStroke([[-545, -200], [-190, -245], [333, -245]], 12, true); // Tirat Carmel Border Rd
+  drawRoadStroke([[-545, 216], [333, 216]], 11);         // Mid Neot Navon Cross St
+  drawRoadStroke([[-545, 347], [333, 347]], 11, true);   // North Neot Navon / School Rd
+  drawRoadStroke([[-545, 610], [333, 610]], 13, true);   // Sammy Ofer South Rd / Neot Peres South Border
+  drawRoadStroke([[-545, 1045], [205, 1045]], 13, true); // Flieman Ave / Sammy Ofer North Rd
 
-  // North-South Collectors (Neot Yam -345, Shweger/Sammy Ofer Blvd -129, Benedikt +129, Neot Peres East +205)
-  drawRoadStroke([[-345, 610], [-345, -220]], 11);
+  // North-South Collectors (Neot Yam -402, plot street -271, Shweger/Sammy Ofer Blvd -129, Benedikt +129, Neot Peres East +205)
+  drawRoadStroke([[-402, 370], [-402, -222]], 11);
+  drawRoadStroke([[-271, 347], [-271, -30]], 10);
   drawRoadStroke([[-129, 1320], [-129, -240]], 13, true); // Central Spine straight up to Sammy Ofer & Neot Peres!
-  drawRoadStroke([[129, 610], [129, -240]], 11);          // Benedikt St
+  drawRoadStroke([[129, 347], [129, -105]], 11);          // Benedikt St
+  drawRoadStroke([[113, 610], [113, 347]], 11);           // Benedikt St north (between plots 221/224 and 222/225)
   drawRoadStroke([[205, 1280], [205, 610]], 10);          // Neot Peres East Ring Rd (bordering Carmel slope)
 
   // Shmurat Almogim Parking Entrance Driveways painted continuously on regional layer too (ZERO seam!)
@@ -528,16 +531,14 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     ctx.arc(cx, cy, rM * mToPx, 0, Math.PI * 2);
     ctx.fill();
   };
-  drawRoundabout(-345, 106, 6.5);
   drawRoundabout(-129, 106, 6.5);
   drawRoundabout(129, 106, 6.5);
-  drawRoundabout(-345, 347, 6.0);
+  drawRoundabout(-402, 216, 6.0);
   drawRoundabout(-129, 347, 6.0);
   drawRoundabout(-129, 610, 7.2);   // Real Sammy Ofer South Roundabout
   drawRoundabout(-129, 1045, 7.2);  // Real Sammy Ofer North Roundabout
   drawRoundabout(205, 1045, 6.0);   // Real Neot Peres East Roundabout
-  drawRoundabout(-129, -150, 5.5);
-  drawRoundabout(129, -150, 5.5);
+  drawRoundabout(-129, -222, 5.5);
 
   // Crisp zebra crosswalks at Shmurat Almogim's boulevard crossings
   const drawCrosswalk = (wx: number, wy: number, horizontal: boolean) => {
@@ -554,7 +555,7 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
   drawCrosswalk(-2, 106, false);
   drawCrosswalk(-78, 106, false);
   drawCrosswalk(74, 106, false);
-  drawCrosswalk(-2, -150, false);
+  drawCrosswalk(-2, -222, false);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
