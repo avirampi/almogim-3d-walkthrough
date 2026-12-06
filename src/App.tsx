@@ -812,11 +812,7 @@ export default function App() {
               setSearchQuery('');
             }}
             onClearAvailability={() => {
-              const msg =
-                lang === 'he'
-                  ? 'לנקות את הגיליון המיובא? סימוני תפוסה ידניים יישמרו.'
-                  : 'Clear the imported sheet? Your manual taken marks are kept.';
-              if (!window.confirm(msg)) return;
+              // No blocking confirm: the toast offers Undo, and manual taken marks are kept
               applyMarks(
                 (m) => ({ ...m, sheetTakenIds: [] }),
                 lang === 'he' ? 'הגיליון נוקה' : 'Imported sheet cleared',
