@@ -105,7 +105,7 @@ export function WishlistDrawer({
     w.document.write(`<!doctype html><html dir="${lang === 'he' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>Almogim Choosing-Day Sheet #${lotteryPosition}</title>
       <style>body{font-family:system-ui,sans-serif;padding:20px;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:start}th{background:#f1f5f9}</style>
       </head><body><h2>${t(lang, 'appTitle')} — ${t(lang, 'wishlistTitle')} (#${lotteryPosition}/325)</h2>
-      <p>${availableInList} / ${entries.length} ${lang === 'he' ? 'זמינות מתוך הרשימה' : 'available in your list'} · ${takenSet.size} ${lang === 'he' ? 'סומנו כנבחרות במתחם' : 'marked taken overall'}</p>
+      <p>${availableInList} / ${entries.length} ${lang === 'he' ? 'זמינות מתוך הרשימה' : 'available in your list'} · ${takenSet.size} ${lang === 'he' ? 'סומנו כתפוסות במתחם' : 'marked taken overall'}</p>
       <table><thead><tr><th>#</th><th>Tier</th><th>Unit</th><th>Floor</th><th>Rooms</th><th>Area</th><th>Store/Park</th><th>Air & View</th><th>Price</th><th>Est. Mortgage</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table>
       <script>window.print();</script></body></html>`);
     w.document.close();

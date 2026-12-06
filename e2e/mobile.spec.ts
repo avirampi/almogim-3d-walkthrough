@@ -42,8 +42,15 @@ test('Mobile (390×844): unobstructed 3D site, Winner tools, Hebrew RTL, bottom 
   await expect(page.getByLabel('Time of day').first()).toBeVisible();
   await page.getByLabel('Toggle site sunlight').click();
 
-  // 4. Open mobile bottom-sheet apartment list, select an apartment -> details sheet opens
+  // 4a. "List" opens the full-page apartments list (mobile cards); Back returns to the map
   await dock.getByRole('button', { name: 'List (406)' }).click();
+  const listPage = page.getByTestId('apartments-page');
+  await expect(listPage.locator('ul [data-row]').first()).toBeVisible();
+  await page.goBack();
+  await expect(listPage).toHaveCount(0);
+
+  // 4b. Open mobile bottom-sheet explorer, select an apartment -> details sheet opens
+  await dock.getByRole('button', { name: 'Filters', exact: true }).click();
   const explorer = page.getByRole('region', { name: 'Site and Units Explorer' });
   await expect(explorer.locator('[data-unit]').first()).toBeVisible();
   await explorer.locator('[data-unit]').first().click();

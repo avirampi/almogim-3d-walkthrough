@@ -75,12 +75,23 @@ interface SiteExplorerProps {
   onOpenWishlist: () => void;
   onOpenSurroundings: () => void;
   onOpenUploadSheet: () => void;
+  /** Opens the full-page apartments list. */
+  onOpenList: () => void;
+  onToggleTaken: (unitId: string) => void;
+  mineId: string | null;
   onSunDate: (iso: string) => void;
   onSunHour: (h: number) => void;
 }
 
 const SUN_ICON = (
-  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+  <svg
+    className="w-4 h-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+  >
     <circle cx="12" cy="12" r="4" />
     <path
       strokeLinecap="round"
@@ -98,7 +109,6 @@ const BADGE_TONE: Record<SmartBadge['tone'], string> = {
 
 const AIR_DIRS: CardinalDir[] = ['N', 'E', 'S', 'W'];
 const FLOORS = Array.from({ length: 19 }, (_, i) => i - 1);
-
 
 const TOOL_TONE = {
   emerald: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45 hover:bg-emerald-500/30',
@@ -153,6 +163,9 @@ export function SiteExplorer({
   onOpenWishlist,
   onOpenSurroundings,
   onOpenUploadSheet,
+  onOpenList,
+  onToggleTaken,
+  mineId,
   onSunDate,
   onSunHour,
 }: SiteExplorerProps) {
@@ -232,7 +245,9 @@ export function SiteExplorer({
   const filtered = useMemo(() => {
     const base = units.filter((u) => matchesFilters(u, filters) && extraPredicate(u));
     if (filters.sort === 'score-desc') {
-      return base.sort((a, b) => (scoresById[b.id] ?? 0) - (scoresById[a.id] ?? 0) || SORTS['rooms-desc'](a, b));
+      return base.sort(
+        (a, b) => (scoresById[b.id] ?? 0) - (scoresById[a.id] ?? 0) || SORTS['rooms-desc'](a, b),
+      );
     }
     return base.sort(SORTS[filters.sort]);
   }, [units, filters, extraPredicate, scoresById]);
@@ -350,7 +365,8 @@ export function SiteExplorer({
           <div className="glass p-1.5 grid grid-cols-4 gap-1">
             <button
               type="button"
-              onClick={() => openMobileList(false)}
+              onClick={onOpenList}
+              data-testid="mobile-open-list"
               className="btn primary !py-2.5 !px-1.5 min-h-[42px] text-[11px] truncate"
             >
               {t(lang, 'list')} ({filtered.length})
@@ -497,7 +513,9 @@ export function SiteExplorer({
                   icon: '📊',
                   label: t(lang, 'uploadSheet'),
                   aria: t(lang, 'uploadSheet'),
-                  title: he ? 'העלאת קובץ דירות זמינות / שנבחרו' : 'Upload a sheet of available or taken apartments',
+                  title: he
+                    ? 'העלאת קובץ דירות זמינות / שנבחרו'
+                    : 'Upload a sheet of available or taken apartments',
                   onClick: onOpenUploadSheet,
                   active: Boolean(sheetImport || takenSet.size > 0),
                   tone: 'emerald',
@@ -588,9 +606,7 @@ export function SiteExplorer({
                   : he
                     ? `${availableCount} זמינות · ${takenSet.size} תפוסות`
                     : `${availableCount} available · ${takenSet.size} taken`}
-                {sheetImport && (
-                  <span className="text-emerald-300/75 ms-1">· {sheetImport.fileName}</span>
-                )}
+                {sheetImport && <span className="text-emerald-300/75 ms-1">· {sheetImport.fileName}</span>}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
@@ -635,7 +651,9 @@ export function SiteExplorer({
                 type="button"
                 onClick={() => setTab('units')}
                 className={`flex-1 py-1.5 md:py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  tab === 'units' ? 'bg-slate-100 text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                  tab === 'units'
+                    ? 'bg-slate-100 text-slate-900 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {t(lang, 'apartments')}
@@ -644,12 +662,27 @@ export function SiteExplorer({
                 type="button"
                 onClick={() => setTab('buildings')}
                 className={`flex-1 py-1.5 md:py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  tab === 'buildings' ? 'bg-slate-100 text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                  tab === 'buildings'
+                    ? 'bg-slate-100 text-slate-900 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {t(lang, 'buildings')}
               </button>
             </div>
+            <button
+              type="button"
+              data-testid="open-full-list"
+              onClick={onOpenList}
+              title={
+                he
+                  ? 'פתיחת רשימת הדירות המלאה לבחירה ולסימון'
+                  : 'Open the full apartments list to mark and choose'
+              }
+              className="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer bg-amber-400/15 text-amber-100 border-amber-400/45 hover:bg-amber-400/25"
+            >
+              ☰ {t(lang, 'openFullList')}
+            </button>
             <button
               type="button"
               onClick={onOpenCompare}
@@ -668,7 +701,7 @@ export function SiteExplorer({
         <div className="px-3.5 py-2 border-b border-white/10 shrink-0 space-y-2 bg-slate-950/20">
           {/* Quick smart filter pills */}
           <div className="flex flex-wrap gap-1">
-            {takenSet.size > 0 && (
+            {
               <button
                 type="button"
                 data-testid="chip-available-only"
@@ -681,7 +714,7 @@ export function SiteExplorer({
               >
                 ✅ {t(lang, 'availableOnly')} ({availableCount})
               </button>
-            )}
+            }
             <button
               type="button"
               data-testid="chip-sea-view"
@@ -761,36 +794,21 @@ export function SiteExplorer({
               onChange={(e) => onFiltersChange({ ...filters, sort: e.target.value as SortKey })}
               className="sel flex-1 min-w-0 !py-1.5 text-[11.5px]"
             >
-              <option value="score-desc">
-                {he ? 'מיון: ציון התאמה אישי' : 'Sort: Best match score'}
-              </option>
+              <option value="score-desc">{he ? 'מיון: ציון התאמה אישי' : 'Sort: Best match score'}</option>
               <option value="rooms-desc">
                 {he ? 'מיון: חדרים (מהגדול לקטן)' : 'Sort: Rooms (most first)'}
               </option>
               <option value="rooms-asc">
                 {he ? 'מיון: חדרים (מהקטן לגדול)' : 'Sort: Rooms (fewest first)'}
               </option>
-              <option value="bldg">
-                {he ? 'מיון: בניין → קומה → דירה' : 'Sort: Building → floor'}
-              </option>
-              <option value="floor-desc">
-                {he ? 'מיון: קומה (מהגבוהה)' : 'Sort: Floor (highest)'}
-              </option>
-              <option value="floor-asc">
-                {he ? 'מיון: קומה (מהנמוכה)' : 'Sort: Floor (lowest)'}
-              </option>
-              <option value="area-desc">
-                {he ? 'מיון: שטח דירה (הגדול)' : 'Sort: Area (largest)'}
-              </option>
-              <option value="bal-desc">
-                {he ? 'מיון: מרפסת / גינה' : 'Sort: Balcony / garden'}
-              </option>
-              <option value="price-asc">
-                {he ? 'מיון: מחיר (מהנמוך)' : 'Sort: Price (lowest)'}
-              </option>
-              <option value="ppm-asc">
-                {he ? 'מיון: מחיר למ״ר (הנמוך)' : 'Sort: Price / m² (lowest)'}
-              </option>
+              <option value="bldg">{he ? 'מיון: בניין → קומה → דירה' : 'Sort: Building → floor'}</option>
+              <option value="floor-desc">{he ? 'מיון: קומה (מהגבוהה)' : 'Sort: Floor (highest)'}</option>
+              <option value="floor-asc">{he ? 'מיון: קומה (מהנמוכה)' : 'Sort: Floor (lowest)'}</option>
+              <option value="area-desc">{he ? 'מיון: שטח דירה (הגדול)' : 'Sort: Area (largest)'}</option>
+              <option value="bal-desc">{he ? 'מיון: מרפסת / גינה' : 'Sort: Balcony / garden'}</option>
+              <option value="price-asc">{he ? 'מיון: מחיר (מהנמוך)' : 'Sort: Price (lowest)'}</option>
+              <option value="price-desc">{he ? 'מיון: מחיר (מהגבוה)' : 'Sort: Price (highest)'}</option>
+              <option value="ppm-asc">{he ? 'מיון: מחיר למ״ר (הנמוך)' : 'Sort: Price / m² (lowest)'}</option>
             </select>
           </div>
         </div>
@@ -848,7 +866,11 @@ export function SiteExplorer({
                 value={Math.max(filters.fmin, availableFloors[0])}
                 onChange={(e) => {
                   const v = Number(e.target.value);
-                  onFiltersChange({ ...filters, fmin: Math.min(v, filters.fmax), fmax: Math.max(v, filters.fmax) });
+                  onFiltersChange({
+                    ...filters,
+                    fmin: Math.min(v, filters.fmax),
+                    fmax: Math.max(v, filters.fmax),
+                  });
                 }}
                 className="sel flex-1"
               >
@@ -864,7 +886,11 @@ export function SiteExplorer({
                 value={Math.min(filters.fmax, availableFloors[availableFloors.length - 1])}
                 onChange={(e) => {
                   const v = Number(e.target.value);
-                  onFiltersChange({ ...filters, fmin: Math.min(filters.fmin, v), fmax: Math.max(filters.fmin, v) });
+                  onFiltersChange({
+                    ...filters,
+                    fmin: Math.min(filters.fmin, v),
+                    fmax: Math.max(filters.fmin, v),
+                  });
                 }}
                 className="sel flex-1"
               >
@@ -1005,7 +1031,9 @@ export function SiteExplorer({
               <div key={grp.key}>
                 {grp.label && (
                   <div className="sticky top-0 z-[1] bg-slate-900/95 text-[11px] font-bold tracking-wide text-slate-300 px-2.5 pt-2.5 pb-1 flex justify-between">
-                    {he ? grp.label.replace(/\brooms\b/g, 'חדרים').replace(/^Building /, 'בניין ') : grp.label}
+                    {he
+                      ? grp.label.replace(/\brooms\b/g, 'חדרים').replace(/^Building /, 'בניין ')
+                      : grp.label}
                     <span className="text-slate-500 font-semibold">{grp.units.length}</span>
                   </div>
                 )}
@@ -1033,11 +1061,19 @@ export function SiteExplorer({
                         <div className="text-[13px] font-semibold truncate flex items-center gap-1">
                           <span className={isTaken ? 'line-through' : ''}>
                             {u.b} · {t(lang, 'apt')} {u.apt}
-                            <span className="text-slate-400 font-normal"> · {localizeFloor(lang, u.floor)}</span>
+                            <span className="text-slate-400 font-normal">
+                              {' '}
+                              · {localizeFloor(lang, u.floor)}
+                            </span>
                           </span>
                           {isTaken && (
                             <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-rose-500/25 text-rose-300">
                               {t(lang, 'takenBadge')}
+                            </span>
+                          )}
+                          {mineId === u.id && (
+                            <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-300 text-slate-950">
+                              ♛ {t(lang, 'statusMine')}
                             </span>
                           )}
                           {isWish && <span className="text-amber-300 text-[11px]">★</span>}
@@ -1075,7 +1111,7 @@ export function SiteExplorer({
                           </span>
                         </div>
                         <div className={`text-[11px] ${u.price ? 'text-slate-200' : 'text-slate-500'}`}>
-                          {u.price ? fmtM(u.price) : t(lang, 'noTargetPrice')}
+                          {u.price ? fmtM(u.price) : <span title={t(lang, 'noTargetPrice')}>—</span>}
                         </div>
                         {fin && (
                           <div
@@ -1090,6 +1126,24 @@ export function SiteExplorer({
                             ~{fmtILS(fin.monthlyPayment)}/mo
                           </div>
                         )}
+                        <button
+                          type="button"
+                          data-testid="row-taken-toggle"
+                          aria-pressed={isTaken}
+                          title={isTaken ? t(lang, 'markAvailable') : t(lang, 'markTaken')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleTaken(u.id);
+                          }}
+                          onDoubleClick={(e) => e.stopPropagation()}
+                          className={`mt-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded border cursor-pointer ${
+                            isTaken
+                              ? 'bg-rose-500/25 text-rose-200 border-rose-400/40'
+                              : 'bg-white/5 text-slate-300 border-white/10 hover:bg-rose-500/15 hover:text-rose-200'
+                          }`}
+                        >
+                          {isTaken ? `↺ ${t(lang, 'markAvailable')}` : `✕ ${t(lang, 'statusTaken')}`}
+                        </button>
                         <div className="mt-0.5 whitespace-nowrap" dir="ltr">
                           {AIR_DIRS.map((d) => (
                             <span key={d} className={`dir ${u.air.includes(d) ? 'on' : ''}`}>

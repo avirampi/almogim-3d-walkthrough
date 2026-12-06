@@ -235,6 +235,8 @@ export class WalkthroughEngine {
   private readonly tmpDir = new THREE.Vector3();
   private rafId = 0;
   private disposed = false;
+  /** When true (e.g. the full-page apartments list covers the canvas) the render loop idles. */
+  private suspended = false;
 
   private compassDialEl: HTMLElement | null = null;
   private rightPanelOpen = false;
@@ -1818,9 +1820,16 @@ export class WalkthroughEngine {
     };
   }
 
+  /** Pause / resume rendering while an opaque page covers the 3D canvas (saves GPU & battery). */
+  setSuspended(suspended: boolean): void {
+    this.suspended = suspended;
+    if (!suspended) this.lastFrameMs = typeof performance !== 'undefined' ? performance.now() : this.lastFrameMs;
+  }
+
   private readonly animate = () => {
     if (this.disposed) return;
     this.rafId = requestAnimationFrame(this.animate);
+    if (this.suspended) return;
     const nowMs = typeof performance !== 'undefined' ? performance.now() : this.lastFrameMs + 16;
     const dt = Math.min(Math.max((nowMs - this.lastFrameMs) / 1000, 0), 0.05);
     this.lastFrameMs = nowMs;
