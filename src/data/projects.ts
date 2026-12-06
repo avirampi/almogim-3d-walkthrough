@@ -1,0 +1,352 @@
+/**
+ * Every residential project in Neot Navon (נאות נבון · מבואות דרומיים ב׳, plan 304-0086512 / חפ/2096ב),
+ * grouped by developer. Researched 2026-12-06 from developer sites, Ministry of Housing lottery pages and
+ * tender news; each project lists its sources and what is still unconfirmed.
+ *
+ * `doc(kind, title, url)` entries are also read by tools/fetch_developer_docs.py: keep the url a plain string
+ * or a template with one `${CONST}` prefix.
+ */
+import type { DeveloperDef, DocKind, ProjectDef, ProjectDoc } from '../types/project';
+
+const doc = (kind: DocKind, title: string, url: string): ProjectDoc => ({ kind, title, url });
+
+export const ALMOGIM_PROJECT_ID = 'almogim-shmurat';
+
+export const DEVELOPERS: DeveloperDef[] = [
+  { id: 'almogim', name: { en: 'Almogim', he: 'אלמוגים' }, website: 'https://almogim.co.il' },
+  { id: 'shbiro', name: { en: 'Shbiro (Shviro) Group', he: 'קבוצת שבירו' }, website: 'https://shbiro.co.il' },
+  {
+    id: 'eshel-hayarden',
+    name: { en: 'Eshel HaYarden', he: 'אשל הירדן' },
+    website: 'https://eshelltd.co.il',
+  },
+  { id: 'sela', name: { en: 'Sela Binui', he: 'סלע בינוי' }, website: 'https://selabinui.co.il' },
+  {
+    id: 'shoval',
+    name: { en: 'Shoval Group', he: 'קבוצת שובל' },
+    website: 'https://www.shoval-investments.co.il',
+  },
+  { id: 'y-alon', name: { en: 'Y.A. Alon', he: 'י.א. אלון יזמות ובנייה' }, website: null },
+  { id: 'sharabat', name: { en: 'Sharabat Brothers', he: 'אחים שרבט' }, website: null },
+  { id: 'topaz', name: { en: 'A.Y. Migdalei Topaz', he: 'א.י. מגדלי טופז' }, website: null },
+  { id: 'zn', name: { en: 'Z.N. Development & Construction', he: 'ז.נ. יזמות ובנייה' }, website: null },
+];
+
+const ALMOGIM_UP = 'https://almogim.co.il/wp-content/uploads/2026/07/';
+const SHBIRO_UP = 'https://shbiro.co.il/wp-content/uploads/';
+
+export const PROJECTS: ProjectDef[] = [
+  {
+    id: ALMOGIM_PROJECT_ID,
+    developerId: 'almogim',
+    name: { en: 'Shmurat Almogim', he: 'שמורת אלמוגים' },
+    programs: ['mechir-matara', 'free-market'],
+    plots: [211, 214, 215],
+    lottery: 2181,
+    unitsTotal: 406,
+    buildings: '15: 13 × 6–8 floors + 2 towers (A1, A7)',
+    status: 'Apartment selection open (payment appendix 16.11.26)',
+    website: 'https://almogim.co.il/project-mishtaken/almogim-reserve-haifa-reduced-price/',
+    ingest: 'models',
+    docs: [
+      doc(
+        'inventory',
+        "ג'4 – unit areas and target prices",
+        `${ALMOGIM_UP}שמורת-אלמוגים-חיפה-ג-4-עדכני-עדכון-שטחים.pdf`,
+      ),
+      doc(
+        'air',
+        'Air directions and attachments 211/214/215',
+        `${ALMOGIM_UP}שמורת-אלמוגים-טבלת-כיווני-אוויר-211-214-215-מבואות-חיפה.pdf`,
+      ),
+      doc('sitemap', 'Plot map', `${ALMOGIM_UP}מפת-מגרשים-שמורת-אלמוגים-חיפה.pdf`),
+      doc('sitemap', 'Neighbourhood map', `${ALMOGIM_UP}מפת-שכונה-שמורת-אלמוגים-חיפה.pdf`),
+      doc('spec', 'Final signed sales specification', `${ALMOGIM_UP}שמורת-אלמוגים-מפרט-מכר-סופי-וחתום.pdf`),
+      doc(
+        'pricelist',
+        'Payment appendix 16.11.26',
+        `${ALMOGIM_UP}נספח-תשלומים-מעודכן-אלמוגים-מבואות-מיום-16.11.26.pdf`,
+      ),
+      doc('contract', 'Sale contract (lottery 2181)', `${ALMOGIM_UP}אלמוגים-מבואות-חיפה-נקי-2181-אשד.pdf`),
+      doc(
+        'brochure',
+        'Project book',
+        'https://almogim.co.il/wp-content/uploads/2026/02/Shmurat-Almogim-Project-book_DIGITAL_Spreads_small.pdf',
+      ),
+    ],
+    sources: [
+      'https://almogim.co.il/project-mishtaken/almogim-reserve-haifa-reduced-price/',
+      'https://www.nadlancenter.co.il/article/6474',
+    ],
+  },
+  {
+    id: 'shbiro-218',
+    developerId: 'shbiro',
+    name: { en: 'Shbiro Haifa – plot 218', he: 'שבירו חיפה – מגרש 218' },
+    programs: ['mechir-lamishtaken', 'free-market'],
+    plots: [218],
+    lottery: 1574,
+    unitsTotal: 282,
+    buildings: '9: tower A (24 floors) + B1–B5, C, D1, D2 (8 floors)',
+    status: 'Under construction; 164 מחיר למשתכן units listed on the developer site',
+    website: 'https://shbiro.co.il/project-shbiro-mishtaken/חיפה/',
+    ingest: 'units',
+    docs: [
+      doc('floorplan', 'Sales booklet – building A', `${SHBIRO_UP}2024/06/חוברת-בניין-A.pdf`),
+      doc('floorplan', 'Sales booklet – building B1', `${SHBIRO_UP}2024/06/חוברת-בניין-B1.pdf`),
+      doc('floorplan', 'Sales booklet – building B2', `${SHBIRO_UP}2024/06/חוברת-בניין-B2.pdf`),
+      doc('floorplan', 'Sales booklet – building B3', `${SHBIRO_UP}2024/06/חוברת-בניין-B3.pdf`),
+      doc('floorplan', 'Sales booklet – building B4', `${SHBIRO_UP}2024/06/חוברת-בניין-B4.pdf`),
+      doc('floorplan', 'Sales booklet – building B5', `${SHBIRO_UP}2024/06/חוברת-בניין-B5.pdf`),
+      doc('floorplan', 'Sales booklet – building C', `${SHBIRO_UP}2024/06/חוברת-בניין-C.pdf`),
+      doc('floorplan', 'Sales booklet – building D1', `${SHBIRO_UP}2024/06/חוברת-בניין-D1.pdf`),
+      doc('floorplan', 'Sales booklet – building D2', `${SHBIRO_UP}2024/06/חוברת-בניין-D2.pdf`),
+      doc('inventory', "ג'4 final, signed", `${SHBIRO_UP}2024/07/ג4-סופי-וחתום-5.pdf`),
+      doc('sitemap', 'Zoning plan sheet (תשריט)', `${SHBIRO_UP}2024/07/תשריט-חיפה-דרום.pdf`),
+      doc('spec', 'Final signed specification', `${SHBIRO_UP}2024/07/מפרט-סופי-וחתום-12.pdf`),
+      doc('brochure', 'Project presentation', `${SHBIRO_UP}2024/07/מצגת-חיפה-218-1574.pdf`),
+    ],
+    sources: [
+      'https://shbiro.co.il/project-shbiro-mishtaken/חיפה/',
+      'https://shbiro.co.il/building-number/a-haifa/',
+      'https://www.nadlancenter.co.il/article/2318',
+    ],
+    caveats:
+      'Unit rows copied from the building pages; four rows with shifted columns were corrected (see unit notes).',
+  },
+  {
+    id: 'shbiro-222',
+    developerId: 'shbiro',
+    name: { en: 'Shbiro Haifa 2025 – plot 222', he: 'שבירו חיפה 2025 – מגרש 222' },
+    programs: ['mechir-matara', 'free-market'],
+    plots: [222],
+    lottery: 2025,
+    unitsTotal: 91,
+    buildings: '4: 21 (D1), 22 (G1), 23 (G2), 24 (D2), 7–8 floors',
+    status: 'Permit received; selection under way; occupancy Jan 2029 (Yardena Cohen St.)',
+    website: 'https://shbiro.co.il/project-mish/חיפה-2/',
+    ingest: 'units',
+    docs: [
+      doc(
+        'pricelist',
+        'Lottery 2025 price list (with air directions)',
+        `${SHBIRO_UP}2026/06/מחירון-חיפה-הגרלה-2025-2.xlsx-גיליון1.pdf`,
+      ),
+      doc(
+        'inventory',
+        'Remaining apartments 15.10.26',
+        `${SHBIRO_UP}2026/10/a7d6be97-e193-42f1-894d-fb498b734fd0.pdf`,
+      ),
+      doc('inventory', "ג'4 signed", `${SHBIRO_UP}2026/05/הגרלה-2025-ג4-חתום_260526_180732.pdf`),
+      doc('floorplan', 'Building 21 (D1) sales plans 1:100', `${SHBIRO_UP}2026/05/בניין-D1-1-100.pdf`),
+      doc('floorplan', 'Building 22 (G1) sales plans 1:100', `${SHBIRO_UP}2026/05/בניין-G1-1-100.pdf`),
+      doc('floorplan', 'Building 23 (G2) sales plans 1:100', `${SHBIRO_UP}2026/05/בניין-G2-1-100.pdf`),
+      doc('floorplan', 'Building 24 (D2) sales plans 1:100', `${SHBIRO_UP}2026/05/בניין-D2-1-100.pdf`),
+      doc('floorplan', 'Building 21 (D1) sales plans 1:50', `${SHBIRO_UP}2026/05/מכר-D121-1-50.pdf`),
+      doc('floorplan', 'Building 22 (G1) sales plans 1:50', `${SHBIRO_UP}2026/05/מכר-G122-1-50.pdf`),
+      doc('floorplan', 'Building 23 (G2) sales plans 1:50', `${SHBIRO_UP}2026/05/מכר-G223-1-50.pdf`),
+      doc('floorplan', 'Building 24 (D2) sales plans 1:50', `${SHBIRO_UP}2026/05/מכר-D224-1-50.pdf`),
+      doc('spec', 'Signed specification', `${SHBIRO_UP}2026/05/הגרלה-2025-מפרט-חתום.pdf`),
+      doc(
+        'brochure',
+        'Initial presentation',
+        `${SHBIRO_UP}2026/05/מצגת-ראשונית-חיפה-מגרשים-222-הגרלה-2025.pdf`,
+      ),
+      doc('contract', 'Signed sale contract', `${SHBIRO_UP}2026/05/שבירו-2025-חתום.pdf`),
+    ],
+    sources: ['https://shbiro.co.il/project-mish/חיפה-2/'],
+  },
+  {
+    id: 'shbiro-223',
+    developerId: 'shbiro',
+    name: { en: 'Shbiro Haifa 2024 – plot 223', he: 'שבירו חיפה 2024 – מגרש 223' },
+    programs: ['mechir-matara', 'free-market'],
+    plots: [223],
+    lottery: 2024,
+    unitsTotal: 131,
+    buildings: '2: tower 12 (A, 23 floors) + building 11 (H, 7 floors)',
+    status: 'Permit received; selection under way; occupancy Jul 2029 (Yardena Cohen St.)',
+    website: 'https://shbiro.co.il/project-mish/חיפה/',
+    ingest: 'units',
+    docs: [
+      doc(
+        'pricelist',
+        'Price list incl. parking and air directions',
+        `${SHBIRO_UP}2026/05/מחירון-כולל-חניות-וכיווני-אוויר-מגרש-223-חיפה-4.xlsx-גיליון1.pdf`,
+      ),
+      doc(
+        'inventory',
+        'Remaining apartments',
+        `${SHBIRO_UP}2026/10/c12b02db-183b-4392-92e4-46cf2b724459.pdf`,
+      ),
+      doc(
+        'inventory',
+        'Selected apartments (xlsx)',
+        `${SHBIRO_UP}2026/05/טבלת-דירות-נבחרות-חיפה-2024-19.5.26-1.xlsx`,
+      ),
+      doc('inventory', "ג'4 signed", `${SHBIRO_UP}2026/04/הגרלה-2024-ג4-חתום.pdf`),
+      doc('floorplan', 'Building 11 sales plans 1:50', `${SHBIRO_UP}2026/04/1_50-בניין-11.pdf`),
+      doc('floorplan', 'Building 11 sales plans 1:100', `${SHBIRO_UP}2026/04/מכר_H11-1_100.pdf`),
+      doc('floorplan', 'Building 12 sales plans 1:100', `${SHBIRO_UP}2026/04/מכר_A12-1_100.pdf`),
+      doc('floorplan', 'Building 12 sales plans 1:50', `${SHBIRO_UP}2026/04/מכר_A12-1.pdf`),
+      doc('spec', 'Signed specification', `${SHBIRO_UP}2026/04/הגרלה-2024-מפרט-חתום.pdf`),
+      doc(
+        'brochure',
+        'Project presentation',
+        `${SHBIRO_UP}2026/04/מצגת-חיפה-מגרש-223-להדפסה_compressed-1.pdf`,
+      ),
+      doc('contract', 'Signed sale contract', `${SHBIRO_UP}2026/04/שבירו-2024-הסכם-חתום.pdf`),
+    ],
+    sources: ['https://shbiro.co.il/project-mish/חיפה/'],
+  },
+  {
+    id: 'eshel-2183',
+    developerId: 'eshel-hayarden',
+    name: { en: 'Sea & Cloud Residence – plots 207–208', he: 'Sea & Cloud – מגרשים 207–208' },
+    programs: ['mechir-matara', 'free-market'],
+    plots: [207, 208],
+    lottery: 2183,
+    unitsTotal: 356,
+    buildings: '12: 2 towers (23 floors) + 10 boutique buildings',
+    status: 'Lottery drawn; apartment selection open (spec signed 12.02.26)',
+    website: 'https://haifa.eshelltd.co.il/',
+    ingest: 'docs',
+    docs: [
+      doc(
+        'inventory',
+        "ג'4 updated, signed (356 units with areas, prices, orientation)",
+        'https://haifa.eshelltd.co.il/wp-content/uploads/2026/06/הגרלה-2183-ג4-מעודכן-חתום.pdf',
+      ),
+      doc(
+        'spec',
+        'Signed specification 12.02.26',
+        'https://haifa.eshelltd.co.il/wp-content/uploads/2026/06/הגרלה-2183-מפרט-חתום.pdf',
+      ),
+      doc(
+        'contract',
+        'Target-price sale contract 24.02.26',
+        'https://haifa.eshelltd.co.il/wp-content/uploads/2026/06/אשל-הסכם-מכר-מחיר-מטרה-נוסח-סופי-2183.pdf',
+      ),
+    ],
+    sources: [
+      'https://haifa.eshelltd.co.il/',
+      'https://www.nadlancenter.co.il/article/6474',
+      'https://hkn.co.il/archives/172828',
+    ],
+    caveats:
+      "The ג'4 PDF holds the full unit table but must be downloaded and parsed (blocked from the build machine). Eshel also won a second complex (427 units, Dec 2022) with no public documents yet.",
+  },
+  {
+    id: 'sela-sea-sun',
+    developerId: 'sela',
+    partners: { en: 'with Issta Properties and Barel', he: 'עם איסתא נכסים ובראל' },
+    name: { en: 'SEA & SUN', he: 'SEA & SUN נאות נבון' },
+    programs: ['mechir-matara', 'free-market'],
+    plots: [],
+    lottery: 2180,
+    unitsTotal: 923,
+    buildings: '6 towers (20 floors) + 22 boutique buildings (up to 9 floors) + ~2,000 m² retail',
+    status: 'In marketing',
+    website: 'https://selabinui.co.il/project/neot-navon-haifa/',
+    ingest: 'listed',
+    docs: [],
+    sources: [
+      'https://selabinui.co.il/project/neot-navon-haifa/',
+      'https://www.nadlancenter.co.il/article/6474',
+    ],
+    caveats: 'No floor plans or unit tables are published on the project page. Plot numbers not confirmed.',
+  },
+  {
+    id: 'shoval-touch',
+    developerId: 'shoval',
+    name: { en: 'Shoval Touch', he: "שובל טאץ'" },
+    programs: ['mechir-matara', 'free-market'],
+    plots: [],
+    lottery: null,
+    unitsTotal: 401,
+    buildings: '14: 2 towers (22 floors) + 12 buildings (8–9 floors)',
+    status: 'Marketing and construction',
+    website: 'https://www.shoval-investments.co.il/שובל-טאץ-נאות-נבון-חיפה/',
+    ingest: 'listed',
+    docs: [],
+    sources: [
+      'https://www.shoval-investments.co.il/שכונת-נאות-נבון-חיפה/',
+      'https://www.nadlancenter.co.il/article/15486',
+    ],
+    caveats: 'No documents on the project page. Plot numbers not confirmed.',
+  },
+  {
+    id: 'y-alon',
+    developerId: 'y-alon',
+    name: { en: 'Y.A. Alon complex', he: 'מתחם י.א. אלון' },
+    programs: ['mechir-matara', 'free-market'],
+    plots: [],
+    lottery: null,
+    unitsTotal: 363,
+    buildings: null,
+    status: 'Won the Sep 2022 target-price tender',
+    website: null,
+    ingest: 'listed',
+    docs: [],
+    sources: ['https://www.nadlancenter.co.il/article/6474'],
+    caveats: 'No project page found.',
+  },
+  {
+    id: 'sharabat-hifa',
+    developerId: 'sharabat',
+    name: { en: 'HIFA', he: 'HIFA' },
+    programs: ['free-market'],
+    plots: [],
+    lottery: null,
+    unitsTotal: 213,
+    buildings: '6, up to 23 floors (Yeshayahu Shvager 1)',
+    status: 'Listed as a new project on Yad2',
+    website: 'https://www.yad2.co.il/yad1/project/18390',
+    ingest: 'listed',
+    docs: [],
+    sources: ['https://www.yad2.co.il/yad1/project/18390'],
+    caveats: 'Program not confirmed.',
+  },
+  {
+    id: 'topaz',
+    developerId: 'topaz',
+    name: { en: 'Migdalei Topaz complex', he: 'מתחם מגדלי טופז' },
+    programs: ['mechir-matara', 'free-market'],
+    plots: [],
+    lottery: null,
+    unitsTotal: 178,
+    buildings: null,
+    status: 'Won the Jul 2024 target-price tender',
+    website: null,
+    ingest: 'listed',
+    docs: [],
+    sources: ['https://www.nadlancenter.co.il/article/10336'],
+  },
+  {
+    id: 'zn',
+    developerId: 'zn',
+    name: { en: 'Z.N. complex', he: 'מתחם ז.נ.' },
+    programs: ['mechir-matara', 'free-market'],
+    plots: [],
+    lottery: null,
+    unitsTotal: 159,
+    buildings: null,
+    status: 'Won the Jul 2024 target-price tender',
+    website: null,
+    ingest: 'listed',
+    docs: [],
+    sources: ['https://www.nadlancenter.co.il/article/10336'],
+    caveats: 'Project name not confirmed.',
+  },
+];
+
+export const projectById = (id: string): ProjectDef | undefined => PROJECTS.find((p) => p.id === id);
+export const developerById = (id: string): DeveloperDef | undefined => DEVELOPERS.find((d) => d.id === id);
+
+/** Projects grouped by developer, in DEVELOPERS order. */
+export function projectsByDeveloper(): { developer: DeveloperDef; projects: ProjectDef[] }[] {
+  return DEVELOPERS.map((developer) => ({
+    developer,
+    projects: PROJECTS.filter((p) => p.developerId === developer.id),
+  })).filter((g) => g.projects.length > 0);
+}

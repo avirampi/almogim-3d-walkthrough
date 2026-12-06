@@ -12,8 +12,10 @@ permissions:
   pages: write
   id-token: write
 
+# One group per PR / branch: a run on one PR must not cancel another PR's run.
+# Pushes to main share the refs/heads/main group, so Pages deploys still never overlap.
 concurrency:
-  group: pages
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -22,6 +22,8 @@ export type RawUnitTuple = [
 
 export interface InventoryUnit {
   id: string;
+  /** Project id from src/data/projects.ts; undefined means Shmurat Almogim ('almogim-shmurat'). */
+  project?: string;
   b: string;
   apt: number;
   floor: number;
