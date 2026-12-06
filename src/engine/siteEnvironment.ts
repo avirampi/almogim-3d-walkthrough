@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import {
-  NEIGHBOR_CONTEXT_BLOCKS,
   SAMMY_OFER_STADIUM,
   SITE_GARAGE_RAMPS,
   SITE_PARKING_LOTS,
@@ -8,12 +7,13 @@ import {
   type SiteParkingLotDef,
 } from '../data/neighborhoodData';
 import { FLOOR_H } from '../domain/explorer';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING } from '../domain/neotNavon';
 import type { BuildingDef } from '../types/site';
 import { buildSiteLandscapeProps } from './siteLandscapeProps';
 
 /**
  * True 1:1 metre regional ground plane anchored to Shmurat Almogim (32.77565°N, 34.96844°E):
- *   - East(wx): -1890 (deep Mediterranean Sea) .. -1258 (shoreline) .. -1080 (Hwy 2) .. -495 (Hwy 4) .. 0 (Almogim) .. +314 (Route 11) .. +1110 (Carmel)
+ *   - East(wx): -1890 (deep Mediterranean Sea) .. -1258 (shoreline) .. -1080 (Hwy 2) .. -495 (Hwy 4) .. 0 (Almogim) .. +344 (Route 11) .. +1110 (Carmel)
  *   - North(wy): -1090 (Kfar Galim / Tirat Carmel) .. +827 (Sammy Ofer Stadium & Neot Peres) .. +1610 (Carmel Tunnels / MATAM North)
  */
 export const REGIONAL_GROUND = {
@@ -28,7 +28,7 @@ export const SITE_OVERLAY_BOUNDS = {
   w: 256,
   h: 286,
   cx: 0,
-  cy: -16, // wy = -159 .. +127 (reaches South Park Rd at -150 & Yitzhak Navon Blvd at +119 cleanly)
+  cy: -16, // wy = -159 .. +127 (reaches South Park Rd at -150 & Yitzhak Navon Blvd at +106 cleanly)
 } as const;
 
 /**
@@ -355,7 +355,7 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
   }
 
   // Soft architectural plot pads beneath all neighbor & coastal buildings
-  for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+  for (const nb of CONTEXT_BLOCKS) {
     const [x, y] = toPx(nb.cx - nb.w / 2 - 4, nb.cy + nb.d / 2 + 4);
     const pw = (nb.w + 8) * mToPxX;
     const ph = (nb.d + 8) * mToPxY;
@@ -369,6 +369,19 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
             : 'rgba(218, 213, 200, 0.58)';
     ctx.beginPath();
     ctx.roundRect(x, y, pw, ph, 4);
+    ctx.fill();
+  }
+
+  // Pads under the Neot Navon buildings placed from the zoning plan (Shbiro, Eshel HaYarden)
+  ctx.fillStyle = isPlan ? 'rgba(203, 213, 225, 0.6)' : 'rgba(218, 213, 200, 0.62)';
+  for (const m of NEOT_NAVON_MASSING) {
+    ctx.beginPath();
+    m.poly.forEach(([wx, wy], i) => {
+      const [px, py] = toPx(wx, wy);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
     ctx.fill();
   }
 
@@ -458,10 +471,10 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     }
   }
 
-  // --- 3. Highway 2 (wx = -1080), Highway 4 (wx = -495), Route 11 (wx = +314) ---
+  // --- 3. Highway 2 (wx = -1080), Highway 4 (wx = -495), Route 11 (wx = +344, east of plots 218/220) ---
   drawHighway(-1080, 28);
   drawHighway(-495, 30);
-  drawHighway(314, 22);
+  drawHighway(344, 22);
 
   // --- 4. Coastal Plain Connector Roads (MATAM / Kfar Samir / Dado Beach — strictly clear of buildings!) ---
   drawRoadStroke([[-1165, 198], [-495, 198]], 11);
@@ -471,12 +484,14 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
 
   // --- 5. Full Calibrated Neot Navon & Neot Peres Road Grid (Exact Match to Satellite!) ---
   // East-West Avenues
-  drawRoadStroke([[-495, 119], [310, 119]], 14, true);   // Yitzhak Navon Blvd (commercial avenue)
-  drawRoadStroke([[-495, -150], [310, -150]], 11);       // South Park Rd
-  drawRoadStroke([[-495, -200], [-190, -245], [310, -245]], 12, true); // Tirat Carmel Border Rd
-  drawRoadStroke([[-495, 250], [310, 250]], 11);         // Mid Neot Navon Cross St
-  drawRoadStroke([[-495, 388], [310, 388]], 11, true);   // North Neot Navon / School Rd
-  drawRoadStroke([[-495, 610], [310, 610]], 13, true);   // Sammy Ofer South Rd / Neot Peres South Border
+  // Positions of the 106 / 347 avenues and Route 11 follow the plot gaps of zoning plan 304-0086512
+  // (tools/build_neot_navon_plan.py), so they run between the placed Eshel and Shbiro buildings.
+  drawRoadStroke([[-495, 106], [333, 106]], 10);         // Yitzhak Navon Blvd (commercial avenue)
+  drawRoadStroke([[-495, -150], [333, -150]], 11);       // South Park Rd
+  drawRoadStroke([[-495, -200], [-190, -245], [333, -245]], 12, true); // Tirat Carmel Border Rd
+  drawRoadStroke([[-495, 250], [333, 250]], 11);         // Mid Neot Navon Cross St
+  drawRoadStroke([[-495, 347], [333, 347]], 11, true);   // North Neot Navon / School Rd
+  drawRoadStroke([[-495, 610], [333, 610]], 13, true);   // Sammy Ofer South Rd / Neot Peres South Border
   drawRoadStroke([[-495, 1045], [205, 1045]], 13, true); // Flieman Ave / Sammy Ofer North Rd
 
   // North-South Collectors (Neot Yam -345, Shweger/Sammy Ofer Blvd -129, Benedikt +129, Neot Peres East +205)
@@ -512,11 +527,11 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     ctx.arc(cx, cy, rM * mToPx, 0, Math.PI * 2);
     ctx.fill();
   };
-  drawRoundabout(-345, 119, 6.5);
-  drawRoundabout(-129, 119, 6.5);
-  drawRoundabout(129, 119, 6.5);
-  drawRoundabout(-345, 388, 6.0);
-  drawRoundabout(-129, 388, 6.0);
+  drawRoundabout(-345, 106, 6.5);
+  drawRoundabout(-129, 106, 6.5);
+  drawRoundabout(129, 106, 6.5);
+  drawRoundabout(-345, 347, 6.0);
+  drawRoundabout(-129, 347, 6.0);
   drawRoundabout(-129, 610, 7.2);   // Real Sammy Ofer South Roundabout
   drawRoundabout(-129, 1045, 7.2);  // Real Sammy Ofer North Roundabout
   drawRoundabout(205, 1045, 6.0);   // Real Neot Peres East Roundabout
@@ -535,9 +550,9 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
       }
     }
   };
-  drawCrosswalk(-2, 119, false);
-  drawCrosswalk(-78, 119, false);
-  drawCrosswalk(74, 119, false);
+  drawCrosswalk(-2, 106, false);
+  drawCrosswalk(-78, 106, false);
+  drawCrosswalk(74, 106, false);
   drawCrosswalk(-2, -150, false);
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -983,7 +998,7 @@ function buildMountCarmelRidge(
   ownedGeos: THREE.BufferGeometry[],
   ownedMats: THREE.Material[],
 ): THREE.Mesh {
-  const widthX = 760; // Spans wx = 355 .. 1115 (41 m clear east of Route 11 at wx = 314!)
+  const widthX = 760; // Spans wx = 355 .. 1115 (east of Route 11 at wx = 344)
   const depthZ = 2900;
   const segX = 36;
   const segZ = 64;
@@ -1299,6 +1314,67 @@ function createGableRoofGeometry(widthX: number, depthZ: number, peakH: number):
  *   - Multi-species trees, parked cars in all 6 lots, live Hwy 4 & Hwy 2 traffic, and Coastal Train
  *   - Full 3D buildings from Shmurat Almogim all the way to the sea shore (`neighborsGroup`)
  */
+/**
+ * Real footprints of the other Neot Navon developers' buildings (traced from the zoning plan and the
+ * neighbourhood map, see tools/build_neot_navon_plan.py), extruded to their published storey counts.
+ * A white floor slab marks every storey; towers get a slightly cooler body colour.
+ */
+export function buildNeotNavonMassing(
+  ownedGeos: THREE.BufferGeometry[],
+  ownedMats: THREE.Material[],
+): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'neot-navon-massing';
+  const matBody = new THREE.MeshStandardMaterial({ color: 0xf3f1ea, roughness: 0.84 });
+  const matTower = new THREE.MeshStandardMaterial({ color: 0xe9edf1, roughness: 0.78 });
+  const matSlab = new THREE.MeshStandardMaterial({ color: 0xfdfdfb, roughness: 0.7 });
+  const matEdge = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.35 });
+  ownedMats.push(matBody, matTower, matSlab, matEdge);
+  for (const m of NEOT_NAVON_MASSING) {
+    const xs = m.poly.map((p) => p[0]);
+    const ys = m.poly.map((p) => p[1]);
+    const cx = xs.reduce((a, v) => a + v, 0) / xs.length;
+    const cy = ys.reduce((a, v) => a + v, 0) / ys.length;
+    const shape = new THREE.Shape(m.poly.map(([x, y]) => new THREE.Vector2(x - cx, y - cy)));
+    const bodyGeo = new THREE.ExtrudeGeometry(shape, { depth: m.heightM, bevelEnabled: false });
+    bodyGeo.rotateX(-Math.PI / 2);
+    const slabGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false });
+    slabGeo.rotateX(-Math.PI / 2);
+    const edgeGeo = new THREE.EdgesGeometry(bodyGeo);
+    ownedGeos.push(bodyGeo, slabGeo, edgeGeo);
+
+    const body = new THREE.Mesh(bodyGeo, m.kind === 'tower' ? matTower : matBody);
+    body.position.set(cx, 0, -cy);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    body.userData = { neotNavon: m.key, label: m.labelEn };
+    body.add(new THREE.LineSegments(edgeGeo, matEdge));
+    group.add(body);
+
+    // Slabs stick out ~0.6 m: scale the footprint about its centre by the matching factor.
+    const sx = 1 + 1.2 / Math.max(4, Math.max(...xs) - Math.min(...xs));
+    const sz = 1 + 1.2 / Math.max(4, Math.max(...ys) - Math.min(...ys));
+    const n = Math.max(1, m.storeys - 1);
+    const slabs = new THREE.InstancedMesh(slabGeo, matSlab, n);
+    for (let f = 1; f <= n; f++) {
+      slabs.setMatrixAt(
+        f - 1,
+        new THREE.Matrix4().compose(
+          new THREE.Vector3(cx, f * FLOOR_H - 0.11, -cy),
+          new THREE.Quaternion(),
+          new THREE.Vector3(sx, 1, sz),
+        ),
+      );
+    }
+    slabs.instanceMatrix.needsUpdate = true;
+    slabs.castShadow = true;
+    slabs.receiveShadow = true;
+    slabs.computeBoundingSphere();
+    group.add(slabs);
+  }
+  return group;
+}
+
 const RESIDENTIAL_KINDS = new Set(['tower', 'boutique', 'commercial-res']);
 
 /**
@@ -1315,7 +1391,7 @@ export function buildResidentialFacadeBands(
   const glass: THREE.Matrix4[] = [];
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
-  for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+  for (const nb of CONTEXT_BLOCKS) {
     if (!RESIDENTIAL_KINDS.has(nb.kind)) continue;
     q.setFromAxisAngle(up, nb.rotY ?? 0);
     // Commercial podiums hide the ground floor, so their bands start one floor higher.
@@ -1488,7 +1564,7 @@ export function buildSiteSurroundings(
     matNeighborEdge,
   );
 
-  for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+  for (const nb of CONTEXT_BLOCKS) {
     const h = nb.floors * FLOOR_H;
     const boxGeo = new THREE.BoxGeometry(nb.w, h, nb.d);
     const edgeGeo = new THREE.EdgesGeometry(boxGeo);
@@ -1586,6 +1662,7 @@ export function buildSiteSurroundings(
   }
 
   neighborsGroup.add(buildResidentialFacadeBands(ownedGeos, ownedMats));
+  neighborsGroup.add(buildNeotNavonMassing(ownedGeos, ownedMats));
 
   const update = (dt: number) => {
     if (waterBump) {

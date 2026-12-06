@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { baseFloor, bldHeight, byPlace, FLOOR_H, floorName } from '../domain/explorer';
+import { NEOT_NAVON_MASSING } from '../domain/neotNavon';
 import { computeBalconyBearing, facadeDistance } from '../domain/orientation';
 import { SUN_STEP, SUN_T0, SUN_T1, sunDirectionVec, sunPosition } from '../domain/solar';
 import type { ApartmentDef, MappedView, PlanTransform, SunHoursReport } from '../types/apartment';
@@ -23,6 +24,13 @@ export class SunContextController {
   private readonly groundMat = new THREE.MeshStandardMaterial({ color: 0xd5dfcb, roughness: 1 });
   private readonly geoCache = new Map<string, THREE.ExtrudeGeometry>();
   private readonly raycaster = new THREE.Raycaster();
+  /** Other developers' Neot Navon buildings, extruded once in the north-up site frame. */
+  private readonly neighborGeos: THREE.ExtrudeGeometry[] = NEOT_NAVON_MASSING.map((m) => {
+    const shape = new THREE.Shape(m.poly.map(([x, y]) => new THREE.Vector2(x, y)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: m.heightM, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  });
 
   constructor(
     private readonly buildings: BuildingDef[],
@@ -98,6 +106,12 @@ export class SunContextController {
       mesh.userData.own = isOwn;
       this.blocks.add(mesh);
     }
+    for (const geo of this.neighborGeos) {
+      const mesh = new THREE.Mesh(geo, this.matCtx);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.blocks.add(mesh);
+    }
 
     const bear = computeBalconyBearing(this.apartments, key) ?? 180;
     const rad = THREE.MathUtils.degToRad(bear);
@@ -122,7 +136,8 @@ export class SunContextController {
     ceilingGroup: THREE.Group,
   ): SunHoursReport | null {
     const bal = view.rooms.find((r) => /^(balcony|terrace|garden)/.test(r.id));
-    const liv = view.rooms.find((r) => /^living/.test(r.id)) ?? view.rooms.find((r) => /living/i.test(r.name));
+    const liv =
+      view.rooms.find((r) => /^living/.test(r.id)) ?? view.rooms.find((r) => /living/i.test(r.name));
     const spots = [
       bal && { name: bal.name.replace(/\s*\(\d+\)/, ''), p: new THREE.Vector3(bal.x, 1.0, pz(bal.yp)) },
       liv && { name: 'Living room', p: new THREE.Vector3(liv.x, 1.0, pz(liv.yp)) },
@@ -191,6 +206,7 @@ export class SunContextController {
 
   dispose(): void {
     this.geoCache.forEach((g) => g.dispose());
+    this.neighborGeos.forEach((g) => g.dispose());
     this.geoCache.clear();
     this.matCtx.dispose();
     this.matCtxOwn.dispose();

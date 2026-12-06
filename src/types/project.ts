@@ -78,3 +78,21 @@ export type ProjectUnitTuple = [
   target: boolean,
   note: string | null,
 ];
+
+/** A residential plot of zoning plan 304-0086512 (bounding boxes [x0, y0, x1, y1]). */
+export interface PlanPlot {
+  plot: number;
+  /** Israeli grid (ITM) metres: [E0, N0, E1, N1]. */
+  itm: [number, number, number, number];
+  /** Site frame metres (x East, y North): [x0, y0, x1, y1]. */
+  site: [number, number, number, number];
+}
+
+/** A building footprint of another developer, in site-frame metres. */
+export interface PlanFootprint {
+  project: string;
+  plot: number;
+  /** Building id as used in the project's unit table; null when the developer has not published which is which. */
+  id: string | null;
+  poly: [number, number][];
+}

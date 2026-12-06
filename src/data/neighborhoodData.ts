@@ -12,7 +12,7 @@
  *   • Highway 2 / Coastal Rd (34.9569° E)           → wx ≈ -1080 m
  *   • Coastal Railway (34.9564° E)                  → wx ≈ -1127 m
  *   • Dado / Student Shoreline (34.9550° E)         → wx ≈ -1258 m
- *   • Route 11 / Carmel Edge (34.9718° E)           → wx ≈ +314 m
+ *   • Route 11 / Carmel Edge (east of plots 218/220) → wx ≈ +344 m
  */
 
 export const SITE_GEO_ORIGIN = {
@@ -398,7 +398,7 @@ export const SITE_GARAGE_RAMPS: GarageRampDef[] = [
  */
 export const NEIGHBOR_CONTEXT_BLOCKS: NeighborContextBlock[] = [
   // =========================================================================
-  // 1. NORTH NEOT NAVON (Between Yitzhak Navon Blvd +119, Mid Cross +250, North Rd +388 & Sammy Ofer South +610)
+  // 1. NORTH NEOT NAVON (Between Yitzhak Navon Blvd +106, Mid Cross +250, North Rd +347 & Sammy Ofer South +610)
   // =========================================================================
   { id: 'N-1',  cx: -82,  cy: 162, w: 26, d: 20, floors: 8,  kind: 'commercial-res', labelEn: 'Yitzhak Navon Blvd Retail+Res', labelHe: 'שדרות יצחק נבון · מסחר ומגורים', developerEn: 'Sela / Issta / Barel (Plot 210/212)' },
   { id: 'N-2',  cx: -26,  cy: 168, w: 24, d: 24, floors: 18, kind: 'tower',          labelEn: 'North Tower (~18 fl)',         labelHe: 'מגדל צפוני (~18 ק׳)',           developerEn: 'Sela / Issta / Barel' },
@@ -407,14 +407,14 @@ export const NEIGHBOR_CONTEXT_BLOCKS: NeighborContextBlock[] = [
   { id: 'N-5',  cx: 172,  cy: 162, w: 26, d: 20, floors: 9,  kind: 'commercial-res', labelEn: 'NE Blvd Retail+Res',           labelHe: 'שדרת מסחר צפון-מזרח',           developerEn: 'Eshel / Shoval' },
   { id: 'N-6',  cx: 246,  cy: 168, w: 24, d: 24, floors: 19, kind: 'tower',          labelEn: 'East Commercial Tower (~19 fl)', labelHe: 'מגדל מזרחי (~19 ק׳)',         developerEn: 'Eshel / Shoval' },
 
-  // Second northern row (between wy=+250 & wy=+388) + Health Clinic + School Campus
+  // Second northern row (between wy=+250 & wy=+347) + Health Clinic + School Campus
   { id: 'N-7',  cx: -76,  cy: 298, w: 30, d: 24, floors: 4,  kind: 'public',   labelEn: 'Health Clinic & Plaza',  labelHe: 'קופת חולים ומרכז מסחרי',   developerEn: 'Haifa Municipality' },
   { id: 'N-8',  cx: -8,   cy: 312, w: 26, d: 22, floors: 9,  kind: 'boutique', labelEn: 'North-Central Boutique', labelHe: 'בנייה מרקמית צפונית',      developerEn: 'Eshel / Shoval' },
   { id: 'N-9',  cx: 68,   cy: 318, w: 24, d: 24, floors: 22, kind: 'tower',    labelEn: 'North-Central Tower',    labelHe: 'מגדל צפון-מרכז (~22 ק׳)', developerEn: 'Shoval Touch / Eshel' },
   { id: 'N-10', cx: 176,  cy: 315, w: 26, d: 22, floors: 8,  kind: 'boutique', labelEn: 'NE Residential Block',   labelHe: 'מתחם מגורים צפון-מזרח',    developerEn: 'Neot Navon' },
   { id: 'N-11', cx: 248,  cy: 320, w: 24, d: 24, floors: 18, kind: 'tower',    labelEn: 'NE Park Tower (~18 fl)', labelHe: 'מגדל צפון-מזרח (~18 ק׳)',  developerEn: 'Neot Navon' },
 
-  // Northern Neot Navon transition sector (between wy=+388 & Sammy Ofer South Rd wy=+610)
+  // Northern Neot Navon transition sector (between wy=+347 & Sammy Ofer South Rd wy=+610)
   { id: 'N-12', cx: -242, cy: 488, w: 56, d: 34, floors: 4,  kind: 'public',   labelEn: 'Neot Navon School Main', labelHe: 'בית-ספר שש-שנתי נאות נבון', developerEn: 'Haifa Municipality' },
   { id: 'N-13', cx: -172, cy: 488, w: 34, d: 40, floors: 3,  kind: 'public',   labelEn: 'School Sports Hall',     labelHe: 'אולם ספורט קריית חינוך',   developerEn: 'Haifa Municipality' },
   { id: 'N-14', cx: -48,  cy: 472, w: 26, d: 22, floors: 9,  kind: 'boutique', labelEn: 'North Gate Boutique W',  labelHe: 'מתחם שער צפוני (~9 ק׳)',   developerEn: 'Neot Navon North' },
@@ -423,7 +423,7 @@ export const NEIGHBOR_CONTEXT_BLOCKS: NeighborContextBlock[] = [
   { id: 'N-17', cx: 178,  cy: 478, w: 26, d: 22, floors: 9,  kind: 'boutique', labelEn: 'Carmel Slope North',     labelHe: 'מתחם מורדות הכרמל',        developerEn: 'Neot Navon North' },
   { id: 'N-18', cx: 244,  cy: 538, w: 24, d: 24, floors: 17, kind: 'tower',    labelEn: 'Carmel North Tower',     labelHe: 'מגדל מורדות הכרמל (~17 ק׳)', developerEn: 'Neot Navon North' },
 
-  // Northern Neot Navon infill bridging the site to Neot Peres (between North Rd +388 & Sammy Ofer South Rd +610)
+  // Northern Neot Navon infill bridging the site to Neot Peres (between North Rd +347 & Sammy Ofer South Rd +610)
   { id: 'N-19', cx: -60, cy: 550, w: 26, d: 22, floors: 9,  kind: 'boutique', labelEn: 'North Gate Boutique NW',    labelHe: 'שער צפון · מגורים',          developerEn: 'Neot Navon (Planned)' },
   { id: 'N-20', cx: 20,  cy: 552, w: 24, d: 24, floors: 16, kind: 'tower',    labelEn: 'North Gate Tower N (~16 fl)', labelHe: 'מגדל שער צפון (~16 ק׳)',   developerEn: 'Neot Navon (Planned)' },
   { id: 'N-21', cx: 165, cy: 552, w: 24, d: 22, floors: 10, kind: 'boutique', labelEn: 'Carmel Slope North B',      labelHe: 'מורדות הכרמל · צפון',        developerEn: 'Neot Navon (Planned)' },
@@ -494,7 +494,7 @@ export const NEIGHBOR_CONTEXT_BLOCKS: NeighborContextBlock[] = [
   { id: 'OFF-3', cx: -418, cy: 552, w: 42, d: 30, floors: 9,  kind: 'office', labelEn: 'Stadium South Tech Hub', labelHe: 'מתחם תעסוקה דרום האצטדיון', developerEn: 'Employment Zone חפ/2096' },
 
   // =========================================================================
-  // 5. EAST & SOUTH NEOT NAVON BLOCKS (Between Benedikt St +129 & Route 11 +314)
+  // 5. EAST & SOUTH NEOT NAVON BLOCKS (Between Benedikt St +129 & Route 11 +344)
   // =========================================================================
   { id: 'E-1', cx: 176, cy: 68,   w: 24, d: 22, floors: 8,  kind: 'boutique', labelEn: 'East Boutique (~8 fl)',   labelHe: 'מתחם מזרחי (~8 ק׳)',       developerEn: 'Neot Navon East' },
   { id: 'E-2', cx: 246, cy: 68,   w: 24, d: 22, floors: 9,  kind: 'boutique', labelEn: 'East Outer (~9 fl)',      labelHe: 'מתחם מזרחי (~9 ק׳)',       developerEn: 'Neot Navon East' },
@@ -562,11 +562,11 @@ export const SITE_ROAD_LABELS: SiteRoadLabelDef[] = [
   { id: 'lbl-hw4-n',  wx: -495,  wy: 225,  elev: 8,  kind: 'highway', routeNum: '4',  en: 'Highway 4 · Sderot HaHagana',       he: 'כביש 4 · שדרות ההגנה',        minDist: 160, maxDist: 2300 },
   { id: 'lbl-hw4-s',  wx: -495,  wy: -210, elev: 8,  kind: 'highway', routeNum: '4',  en: 'Highway 4 · Tirat Carmel',          he: 'כביש 4 · טירת כרמל',          minDist: 220, maxDist: 2300 },
   { id: 'lbl-hw2',    wx: -1080, wy: 150,  elev: 10, kind: 'highway', routeNum: '2',  en: 'Highway 2 · Coastal Road',          he: 'כביש 2 · כביש החוף',          minDist: 220, maxDist: 2500 },
-  { id: 'lbl-hw11',   wx: 314,   wy: 25,   elev: 8,  kind: 'highway', routeNum: '11', en: 'Route 11 · Carmel Foothills',       he: 'כביש 11 · מורדות הכרמל',       minDist: 180, maxDist: 2200 },
+  { id: 'lbl-hw11',   wx: 344,   wy: 25,   elev: 8,  kind: 'highway', routeNum: '11', en: 'Route 11 · Carmel Foothills',       he: 'כביש 11 · מורדות הכרמל',       minDist: 180, maxDist: 2200 },
   { id: 'lbl-rail',   wx: -1127, wy: -150, elev: 6,  kind: 'street',                  en: 'Haifa Coastal Railway',             he: 'מסילת הרכבת החופית',          minDist: 240, maxDist: 1800 },
 
   // --- Neot Navon & Neot Peres Neighborhood Streets ---
-  { id: 'lbl-navon',    wx: -2,    wy: 119,  elev: 4.5, kind: 'street', en: 'Yitzhak Navon Blvd (Commercial)', he: 'שדרות יצחק נבון (מסחר)',    minDist: 25,  maxDist: 750 },
+  { id: 'lbl-navon',    wx: -2,    wy: 106,  elev: 4.5, kind: 'street', en: 'Yitzhak Navon Blvd (Commercial)', he: 'שדרות יצחק נבון (מסחר)',    minDist: 25,  maxDist: 750 },
   { id: 'lbl-shweger',  wx: -129,  wy: 32,   elev: 4.5, kind: 'street', en: 'Yeshayahu Shweger St',            he: 'רחוב ישעיהו שווגר',         minDist: 25,  maxDist: 650 },
   { id: 'lbl-benedikt', wx: 129,   wy: 32,   elev: 4.5, kind: 'street', en: 'Rabbi B.Z. Benedikt St',          he: 'רחוב הרב בנימין זאב בנידיק', minDist: 25,  maxDist: 650 },
   { id: 'lbl-spark',    wx: 0,     wy: -150, elev: 4.5, kind: 'street', en: 'South Park Rd · Tirat Carmel',    he: 'דרך הפארק הדרומי',          minDist: 25,  maxDist: 750 },

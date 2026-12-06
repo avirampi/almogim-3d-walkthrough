@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import {
-  NEIGHBOR_CONTEXT_BLOCKS,
   SAMMY_OFER_STADIUM,
   SITE_GARAGE_RAMPS,
   SITE_PARKING_LOTS,
 } from '../data/neighborhoodData';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING } from '../domain/neotNavon';
 import type { BuildingDef } from '../types/site';
 
 interface HighwayCar {
@@ -33,8 +33,20 @@ function nearBuilding(wx: number, wy: number, buildings: BuildingDef[], pad: num
 }
 
 function nearNeighbor(wx: number, wy: number, pad: number): boolean {
-  for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+  for (const nb of CONTEXT_BLOCKS) {
     if (Math.abs(wx - nb.cx) < nb.w / 2 + pad && Math.abs(wy - nb.cy) < nb.d / 2 + pad) {
+      return true;
+    }
+  }
+  for (const m of NEOT_NAVON_MASSING) {
+    const xs = m.poly.map((p) => p[0]);
+    const ys = m.poly.map((p) => p[1]);
+    if (
+      wx > Math.min(...xs) - pad &&
+      wx < Math.max(...xs) + pad &&
+      wy > Math.min(...ys) - pad &&
+      wy < Math.max(...ys) + pad
+    ) {
       return true;
     }
   }
@@ -43,10 +55,10 @@ function nearNeighbor(wx: number, wy: number, pad: number): boolean {
 
 function onCoreRoadOrParking(wx: number, wy: number): boolean {
   // Neot Navon & Neot Peres perimeter & collector streets
-  if (Math.abs(wy - 119) < 11) return true;  // Yitzhak Navon Blvd
+  if (Math.abs(wy - 106) < 8) return true;   // Yitzhak Navon Blvd
   if (Math.abs(wy + 150) < 10) return true;  // South Park Rd
   if (Math.abs(wy - 250) < 10) return true;  // Mid Neot Navon Cross St
-  if (Math.abs(wy - 388) < 10) return true;  // North Neot Navon Rd
+  if (Math.abs(wy - 347) < 10) return true;  // North Neot Navon Rd
   if (Math.abs(wy - 610) < 11) return true;  // Sammy Ofer South Rd
   if (Math.abs(wy - 1045) < 11) return true; // Flieman Ave / Sammy Ofer North Rd
   if (Math.abs(wy + 245) < 11) return true;  // Diagonal Tirat Carmel Border Rd
@@ -54,7 +66,7 @@ function onCoreRoadOrParking(wx: number, wy: number): boolean {
   if (Math.abs(wx - 129) < 10) return true;  // Rabbi B.Z. Benedikt St
   if (Math.abs(wx - 205) < 9 && wy > 600) return true; // Neot Peres East Ring Rd
   if (Math.abs(wx + 345) < 10 && wy < 620) return true; // Neot Yam Blvd
-  if (Math.abs(wx - 314) < 18) return true;  // Route 11 (Carmel Foothills)
+  if (Math.abs(wx - 344) < 18) return true;  // Route 11 (Carmel Foothills)
   // Sammy Ofer Stadium & surrounding plaza/parking
   if (
     Math.abs(wx - SAMMY_OFER_STADIUM.cx) < SAMMY_OFER_STADIUM.w / 2 + 65 &&
@@ -570,7 +582,7 @@ export function buildSiteLandscapeProps(
   // --- 3. Modern Street Lamps along Yitzhak Navon Blvd, Green Spine & SW Park ---
   const lampPts: [number, number, number][] = [];
   for (let wx = -325; wx <= 120; wx += 26) {
-    lampPts.push([wx, 119, 0]);
+    lampPts.push([wx, 106, 0]);
   }
   for (let wy = -132; wy <= 98; wy += 24) {
     lampPts.push([4.2, wy, Math.PI / 2]);
