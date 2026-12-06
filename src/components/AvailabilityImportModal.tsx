@@ -357,7 +357,7 @@ export function AvailabilityImportModal({
               >
                 <div className="font-bold text-xs flex items-center gap-1.5">
                   <span>🚫</span>
-                  <span>{he ? 'דירות שכבר נבחרו / נמכרו' : 'Selected / Taken units'}</span>
+                  <span>{he ? 'דירות תפוסות / שנמכרו' : 'Selected / Taken units'}</span>
                 </div>
                 <div className="text-[10.5px] text-slate-400 mt-0.5">
                   {he
