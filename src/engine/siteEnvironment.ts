@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   SAMMY_OFER_STADIUM,
   SITE_GARAGE_RAMPS,
@@ -1317,7 +1318,8 @@ function createGableRoofGeometry(widthX: number, depthZ: number, peakH: number):
 /**
  * Real footprints of the other Neot Navon developers' buildings (traced from the zoning plan and the
  * neighbourhood map, see tools/build_neot_navon_plan.py), extruded to their published storey counts.
- * A white floor slab marks every storey; towers get a slightly cooler body colour.
+ * A white floor slab marks every storey; towers get a slightly cooler body colour. Everything is merged
+ * into four meshes (midrise bodies, tower bodies, slabs, edges) so the 27 buildings cost four draw calls.
  */
 export function buildNeotNavonMassing(
   ownedGeos: THREE.BufferGeometry[],
@@ -1330,48 +1332,56 @@ export function buildNeotNavonMassing(
   const matSlab = new THREE.MeshStandardMaterial({ color: 0xfdfdfb, roughness: 0.7 });
   const matEdge = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.35 });
   ownedMats.push(matBody, matTower, matSlab, matEdge);
+
+  const bodies: THREE.BufferGeometry[] = [];
+  const towers: THREE.BufferGeometry[] = [];
+  const slabs: THREE.BufferGeometry[] = [];
+  const edges: THREE.BufferGeometry[] = [];
   for (const m of NEOT_NAVON_MASSING) {
     const xs = m.poly.map((p) => p[0]);
     const ys = m.poly.map((p) => p[1]);
     const cx = xs.reduce((a, v) => a + v, 0) / xs.length;
     const cy = ys.reduce((a, v) => a + v, 0) / ys.length;
     const shape = new THREE.Shape(m.poly.map(([x, y]) => new THREE.Vector2(x - cx, y - cy)));
-    const bodyGeo = new THREE.ExtrudeGeometry(shape, { depth: m.heightM, bevelEnabled: false });
-    bodyGeo.rotateX(-Math.PI / 2);
-    const slabGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false });
-    slabGeo.rotateX(-Math.PI / 2);
-    const edgeGeo = new THREE.EdgesGeometry(bodyGeo);
-    ownedGeos.push(bodyGeo, slabGeo, edgeGeo);
-
-    const body = new THREE.Mesh(bodyGeo, m.kind === 'tower' ? matTower : matBody);
-    body.position.set(cx, 0, -cy);
-    body.castShadow = true;
-    body.receiveShadow = true;
-    body.userData = { neotNavon: m.key, label: m.labelEn };
-    body.add(new THREE.LineSegments(edgeGeo, matEdge));
-    group.add(body);
+    const body = new THREE.ExtrudeGeometry(shape, { depth: m.heightM, bevelEnabled: false });
+    body.rotateX(-Math.PI / 2);
+    const edge = new THREE.EdgesGeometry(body);
+    body.translate(cx, 0, -cy);
+    edge.translate(cx, 0, -cy);
+    (m.kind === 'tower' ? towers : bodies).push(body);
+    edges.push(edge);
 
     // Slabs stick out ~0.6 m: scale the footprint about its centre by the matching factor.
     const sx = 1 + 1.2 / Math.max(4, Math.max(...xs) - Math.min(...xs));
     const sz = 1 + 1.2 / Math.max(4, Math.max(...ys) - Math.min(...ys));
-    const n = Math.max(1, m.storeys - 1);
-    const slabs = new THREE.InstancedMesh(slabGeo, matSlab, n);
-    for (let f = 1; f <= n; f++) {
-      slabs.setMatrixAt(
-        f - 1,
-        new THREE.Matrix4().compose(
-          new THREE.Vector3(cx, f * FLOOR_H - 0.11, -cy),
-          new THREE.Quaternion(),
-          new THREE.Vector3(sx, 1, sz),
-        ),
-      );
-    }
-    slabs.instanceMatrix.needsUpdate = true;
-    slabs.castShadow = true;
-    slabs.receiveShadow = true;
-    slabs.computeBoundingSphere();
-    group.add(slabs);
+    const slab = new THREE.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false });
+    slab.rotateX(-Math.PI / 2);
+    slab.scale(sx, 1, sz);
+    for (let f = 1; f < m.storeys; f++) slabs.push(slab.clone().translate(cx, f * FLOOR_H - 0.11, -cy));
+    slab.dispose();
   }
+
+  const merge = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry | null => {
+    if (!parts.length) return null;
+    const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
+    parts.forEach((g) => g.dispose());
+    if (geo) ownedGeos.push(geo);
+    return geo;
+  };
+  for (const [parts, mat] of [
+    [bodies, matBody],
+    [towers, matTower],
+    [slabs, matSlab],
+  ] as const) {
+    const geo = merge(parts);
+    if (!geo) continue;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  const edgeGeo = merge(edges);
+  if (edgeGeo) group.add(new THREE.LineSegments(edgeGeo, matEdge));
   return group;
 }
 
