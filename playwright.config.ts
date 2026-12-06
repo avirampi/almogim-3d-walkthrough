@@ -2,8 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  // Long multi-step flows on software-rendered (SwiftShader) WebGL take ~30-35 s each
-  timeout: 60_000,
+  // Long multi-step flows on software-rendered (SwiftShader) WebGL take 40-60 s each on GitHub
+  // runners (main already needed retries at 60 s), so allow 2 minutes per test.
+  timeout: 120_000,
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],

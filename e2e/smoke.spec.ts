@@ -3,9 +3,6 @@ import { expect, test } from '@playwright/test';
 test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surroundings, Hebrew RTL), Compare, and 3D Walkthrough load with zero errors', async ({
   page,
 }) => {
-  // The longest flow (site, details, drawers, 3D apartment, walk, entire floor) already ran close to
-  // the 60 s default on CI's software-rendered WebGL (main needed a retry), so give it more headroom.
-  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
   page.on('console', (msg) => {
