@@ -243,6 +243,14 @@ test('Desktop: Full-page apartments list supports one-click taken, undo, paste l
     .click();
   await expect(rows).toHaveCount(402);
 
+  // Lottery position is editable and drives "picks before you"; target-price sort works
+  await list.getByTestId('list-lottery-position').fill('100');
+  await expect(counters).toContainText(`Picks before you ${100 - 1 - 4}`);
+  await list.getByTestId('sort-price-header').click();
+  await expect(list.getByLabel('Sort')).toHaveValue('price-asc');
+  await list.getByTestId('sort-price-header').click();
+  await expect(list.getByLabel('Sort')).toHaveValue('price-desc');
+
   // My pick
   await rows.first().getByRole('button', { name: 'Set as my pick' }).click();
   await expect(rows.first()).toHaveAttribute('data-status', 'mine');

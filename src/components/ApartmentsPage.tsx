@@ -22,6 +22,8 @@ const SORT_OPTIONS: [SortKey, I18nKey][] = [
   ['bldg', 'sortBldg'],
   ['rooms-desc', 'sortRooms'],
   ['price-asc', 'sortPrice'],
+  ['price-desc', 'sortPriceDesc'],
+  ['ppm-asc', 'sortPpm'],
   ['area-desc', 'sortArea'],
   ['floor-desc', 'sortFloor'],
   ['score-desc', 'sortScore'],
@@ -50,8 +52,10 @@ interface ListPrefs {
   b: string;
   sort: SortKey;
   q: string;
+  /** Only apartments sold at target price (מחיר מטרה). */
+  target: boolean;
 }
-const DEFAULT_PREFS: ListPrefs = { rooms: [], b: '', sort: 'bldg', q: '' };
+const DEFAULT_PREFS: ListPrefs = { rooms: [], b: '', sort: 'bldg', q: '', target: false };
 
 function loadPrefs(key: string): ListPrefs {
   try {
@@ -74,6 +78,7 @@ export interface ApartmentsPageProps {
   scoresById: Record<string, number>;
   finance: FinanceProfile;
   lotteryPosition: number;
+  onLotteryPositionChange: (pos: number) => void;
   listView: ListView;
   onListViewChange: (v: ListView) => void;
   onSetTaken: (ids: string[], taken: boolean) => void;
@@ -100,6 +105,7 @@ export function ApartmentsPage({
   scoresById,
   finance,
   lotteryPosition,
+  onLotteryPositionChange,
   listView,
   onListViewChange,
   onSetTaken,
@@ -146,13 +152,14 @@ export function ApartmentsPage({
     return units.filter((u) => {
       if (prefs.rooms.length && !prefs.rooms.includes(u.rooms)) return false;
       if (prefs.b && u.b !== prefs.b) return false;
+      if (prefs.target && !u.price) return false;
       if (tokens.length) {
         const hay = `${u.id} ${u.b} ${u.apt} ${u.type} ${u.rooms} fl${u.floor}`.toLowerCase();
         if (!tokens.every((tok) => hay.includes(tok))) return false;
       }
       return true;
     });
-  }, [units, prefs.rooms, prefs.b, prefs.q]);
+  }, [units, prefs.rooms, prefs.b, prefs.q, prefs.target]);
 
   const viewCounts = useMemo(() => {
     const c: Record<ListView, number> = { available: 0, all: 0, taken: 0, shortlist: 0 };
@@ -276,12 +283,28 @@ export function ApartmentsPage({
             {t(lang, 'statusTaken')} <b className="tabular-nums">{counts.taken}</b>
           </span>
           {before != null && (
-            <span
-              className="px-2 py-1 rounded-lg border border-white/15 bg-white/5 font-semibold"
-              title={`#${lotteryPosition}`}
-            >
+            <span className="px-2 py-1 rounded-lg border border-white/15 bg-white/5 font-semibold inline-flex items-center gap-1.5">
+              <label className="inline-flex items-center gap-1">
+                <span className="text-slate-400 font-normal">{t(lang, 'queueLabel')}</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  data-testid="list-lottery-position"
+                  aria-label={t(lang, 'queueLabel')}
+                  min={1}
+                  max={project.lotteryWinners ?? 999}
+                  value={lotteryPosition}
+                  onChange={(e) => {
+                    const v = Math.round(Number(e.target.value));
+                    if (Number.isFinite(v) && v >= 1)
+                      onLotteryPositionChange(Math.min(v, project.lotteryWinners ?? 999));
+                  }}
+                  className="w-16 bg-white/10 border border-white/15 rounded px-1.5 py-0.5 text-[12px] tabular-nums outline-none focus:border-amber-400/60"
+                  dir="ltr"
+                />
+              </label>
+              <span className="text-slate-500">·</span>
               {t(lang, 'picksBefore')} <b className="tabular-nums">{before}</b>
-              <span className="text-slate-400 font-normal"> · #{lotteryPosition}</span>
             </span>
           )}
           <span
@@ -403,7 +426,16 @@ export function ApartmentsPage({
               </button>
             );
           })}
-          {(prefs.rooms.length > 0 || prefs.b || prefs.q) && (
+          <button
+            type="button"
+            aria-pressed={prefs.target}
+            data-testid="list-target-only"
+            onClick={() => setPrefs({ ...prefs, target: !prefs.target })}
+            className={`chip ms-2 ${prefs.target ? 'on' : ''}`}
+          >
+            ₪ {t(lang, 'targetOnly')}
+          </button>
+          {(prefs.rooms.length > 0 || prefs.b || prefs.q || prefs.target) && (
             <button
               type="button"
               onClick={() => setPrefs({ ...DEFAULT_PREFS, sort: prefs.sort })}
@@ -444,7 +476,20 @@ export function ApartmentsPage({
                   <th className="px-2 py-2 text-start">{t(lang, 'rooms')}</th>
                   <th className="px-2 py-2 text-start">{t(lang, 'colSize')}</th>
                   <th className="px-2 py-2 text-start">{t(lang, 'air')}</th>
-                  <th className="px-2 py-2 text-end">{t(lang, 'price')}</th>
+                  <th className="px-2 py-2 text-end">
+                    <button
+                      type="button"
+                      data-testid="sort-price-header"
+                      onClick={() =>
+                        setPrefs({ ...prefs, sort: prefs.sort === 'price-asc' ? 'price-desc' : 'price-asc' })
+                      }
+                      className="uppercase cursor-pointer hover:text-white"
+                      title={t(lang, 'sortBy')}
+                    >
+                      {t(lang, 'price')}{' '}
+                      {prefs.sort === 'price-asc' ? '▲' : prefs.sort === 'price-desc' ? '▼' : '↕'}
+                    </button>
+                  </th>
                   <th
                     className="px-2 py-2 text-end"
                     title={he ? 'התאמה להעדפות ולתקציב שלך' : 'Fit to your preferences & budget'}

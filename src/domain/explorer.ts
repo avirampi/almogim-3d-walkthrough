@@ -141,8 +141,13 @@ export function matchesUnitSearch(u: InventoryUnit, rawQuery: string): boolean {
   return tokens.every((tok) => hay.includes(tok));
 }
 
-const cmpNull = (a: number | null, b: number | null): number =>
-  a == null ? (b == null ? 0 : 1) : b == null ? -1 : a - b;
+/** Ascending compare with nulls (no target price) always last; `swapped` keeps nulls last for descending. */
+const cmpNull = (a: number | null, b: number | null, swapped = false): number => {
+  const [x, y] = swapped ? [b, a] : [a, b];
+  if (x == null) return y == null ? 0 : 1;
+  if (y == null) return -1;
+  return a! - b!;
+};
 
 export const byPlace = (a: InventoryUnit, b: InventoryUnit): number =>
   bOrder(a.b) - bOrder(b.b) || a.floor - b.floor || a.apt - b.apt;
@@ -157,6 +162,7 @@ export const SORTS: Record<SortKey, (a: InventoryUnit, b: InventoryUnit) => numb
   'area-desc': (a, b) => b.area - a.area || byPlace(a, b),
   'bal-desc': (a, b) => b.bal - a.bal || byPlace(a, b),
   'price-asc': (a, b) => cmpNull(a.price, b.price) || byPlace(a, b),
+  'price-desc': (a, b) => cmpNull(b.price, a.price, true) || byPlace(a, b),
   'ppm-asc': (a, b) => cmpNull(a.ppm, b.ppm) || byPlace(a, b),
 };
 

@@ -743,6 +743,7 @@ export default function App() {
             scoresById={scoresById}
             finance={winner.finance}
             lotteryPosition={winner.lotteryPosition}
+            onLotteryPositionChange={(pos) => updateWinner((w) => ({ ...w, lotteryPosition: pos }))}
             listView={listView}
             onListViewChange={setListView}
             onSetTaken={setTakenMany}

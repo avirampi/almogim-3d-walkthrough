@@ -89,3 +89,21 @@ describe('project registry', () => {
     expect(groups.flatMap((g) => g.projects).length).toBe(PROJECTS.length);
   });
 });
+
+describe('target price sorting', () => {
+  it('sorts by target price both ways with unpriced apartments last', async () => {
+    const { SORTS, hydrateUnits } = await import('../domain/explorer');
+    const { UNITS_RAW } = await import('../data/siteData');
+    const UNITS = hydrateUnits(UNITS_RAW);
+    const asc = [...UNITS].sort(SORTS['price-asc']);
+    const desc = [...UNITS].sort(SORTS['price-desc']);
+    const priced = UNITS.filter((u) => u.price != null).length;
+    expect(priced).toBeGreaterThan(0);
+    for (const list of [asc, desc]) {
+      expect(list.slice(0, priced).every((u) => u.price != null)).toBe(true);
+      expect(list.slice(priced).every((u) => u.price == null)).toBe(true);
+    }
+    expect(asc[0].price!).toBeLessThanOrEqual(asc[priced - 1].price!);
+    expect(desc[0].price!).toBeGreaterThanOrEqual(desc[priced - 1].price!);
+  });
+});

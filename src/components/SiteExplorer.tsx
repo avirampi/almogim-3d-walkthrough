@@ -807,6 +807,7 @@ export function SiteExplorer({
               <option value="area-desc">{he ? 'מיון: שטח דירה (הגדול)' : 'Sort: Area (largest)'}</option>
               <option value="bal-desc">{he ? 'מיון: מרפסת / גינה' : 'Sort: Balcony / garden'}</option>
               <option value="price-asc">{he ? 'מיון: מחיר (מהנמוך)' : 'Sort: Price (lowest)'}</option>
+              <option value="price-desc">{he ? 'מיון: מחיר (מהגבוה)' : 'Sort: Price (highest)'}</option>
               <option value="ppm-asc">{he ? 'מיון: מחיר למ״ר (הנמוך)' : 'Sort: Price / m² (lowest)'}</option>
             </select>
           </div>

@@ -68,6 +68,7 @@ export type SortKey =
   | 'area-desc'
   | 'bal-desc'
   | 'price-asc'
+  | 'price-desc'
   | 'ppm-asc';
 
 export type GroupKey = 'rooms' | 'b' | 'bf' | 'floor' | 'type' | 'none';
