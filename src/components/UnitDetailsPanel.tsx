@@ -32,6 +32,7 @@ interface UnitDetailsPanelProps {
   onSelectUnit: (unit: InventoryUnit) => void;
   onOpenUnit: (unit: InventoryUnit, mode: CameraMode) => void;
   onOpenFloor: (buildingId: string, floor: number, focusUnitId?: string) => void;
+  onStandOnBalcony: (unit: InventoryUnit, bearingDeg: number) => void;
   onClearSelection: () => void;
   onToggleFilterBuilding: (bid: string) => void;
   onToggleCompare: (unitId: string) => void;
@@ -80,6 +81,7 @@ export function UnitDetailsPanel({
   onSelectUnit,
   onOpenUnit,
   onOpenFloor,
+  onStandOnBalcony,
   onClearSelection,
   onToggleFilterBuilding,
   onToggleCompare,
@@ -222,11 +224,15 @@ export function UnitDetailsPanel({
                 </dd>
               </>
             )}
-            {view && bear != null && (
+            {view && (
               <>
                 <dt className="text-slate-400">{t(lang, 'viewCheck')}</dt>
                 <dd className="font-semibold text-end">
-                  {view.openView ? (
+                  {view.parkView ? (
+                    <span className="text-emerald-300">
+                      🌳 {lang === 'he' ? 'חזית פתוחה לפארק' : 'Protected park frontage'}
+                    </span>
+                  ) : view.openView ? (
                     <span className="text-emerald-300">
                       👁 {t(lang, 'openView')}
                       {view.facingBuildingId && view.clearsFacingRoof
@@ -240,6 +246,47 @@ export function UnitDetailsPanel({
                   ) : (
                     '—'
                   )}
+                </dd>
+
+                {(view.seaView !== 'none' || view.seaBreeze) && (
+                  <>
+                    <dt className="text-slate-400">{t(lang, 'seaViewRow')}</dt>
+                    <dd className="font-semibold text-end">
+                      {view.seaView === 'direct' ? (
+                        <span className="text-sky-300">
+                          🌊 {t(lang, 'seaViewDirect')} ({view.seaViewPct}%)
+                        </span>
+                      ) : view.seaView === 'partial' ? (
+                        <span className="text-sky-200">
+                          🌊 {t(lang, 'seaViewPartial')} ({view.seaViewPct}%)
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 font-normal">{t(lang, 'seaViewBlocked')}</span>
+                      )}
+                    </dd>
+                  </>
+                )}
+
+                {view.blockingNeighbor && (
+                  <>
+                    <dt className="text-slate-400">{t(lang, 'neighborAhead')}</dt>
+                    <dd className="font-semibold text-end text-amber-200/90 text-[11px]">
+                      {lang === 'he' ? view.blockingNeighbor.labelHe : view.blockingNeighbor.labelEn} ·{' '}
+                      {view.blockingNeighbor.distM} m
+                    </dd>
+                  </>
+                )}
+
+                <dt className="text-slate-400">{t(lang, 'hwy4Dist')}</dt>
+                <dd className="font-semibold text-end text-slate-300">
+                  🛣️ {view.highway4DistM} m{' '}
+                  <span className="text-[10.5px] text-slate-400 font-normal">
+                    ({view.highway4DistM >= 450
+                      ? lang === 'he' ? 'שקט מאוד' : 'very quiet'
+                      : view.highway4DistM >= 350
+                        ? lang === 'he' ? 'שקט' : 'quiet'
+                        : lang === 'he' ? 'קרוב יותר לכביש' : 'closer to road'})
+                  </span>
                 </dd>
               </>
             )}
@@ -288,79 +335,110 @@ export function UnitDetailsPanel({
             </div>
           )}
 
-          <div className="mt-3 space-y-1.5">
+          <div className="mt-3 space-y-2">
+            {/* 1. One clear primary action */}
             {u.m ? (
-              <>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onOpenUnit(u, 'dollhouse')}
-                    className="btn primary"
-                  >
-                    {t(lang, 'open3d')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenFloor(u.b, u.floor, u.id)}
-                    className="btn !bg-sky-500/20 !text-sky-200 !border-sky-400/40 hover:!bg-sky-500/30"
-                  >
-                    🏢 {t(lang, 'openFloor3d')}
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button type="button" onClick={() => onOpenUnit(u, 'topdown')} className="btn">
-                    {t(lang, 'planSheet')}
-                  </button>
-                  <button type="button" onClick={() => onOpenUnit(u, 'fps')} className="btn">
-                    {t(lang, 'walkInside')}
-                  </button>
-                </div>
-              </>
+              <button
+                type="button"
+                data-testid="open-3d-primary"
+                onClick={() => onOpenUnit(u, 'dollhouse')}
+                className="btn primary w-full !py-2 font-bold"
+              >
+                {t(lang, 'open3d')} ▸
+              </button>
             ) : (
               <div className="space-y-1.5">
                 <button
                   type="button"
                   onClick={() => onOpenFloor(u.b, u.floor, u.id)}
-                  className="btn w-full !bg-sky-500/20 !text-sky-200 !border-sky-400/40 hover:!bg-sky-500/30"
+                  className="btn primary w-full !py-2 font-bold"
                 >
                   🏢 {t(lang, 'openFloor3d')}
                 </button>
                 <div className="text-[11px] text-slate-400 leading-snug">
-                  No 3D model for {u.type} yet: the developer has not published a plan sheet for this penthouse.
+                  {lang === 'he'
+                    ? `אין עדיין מודל תלת־ממד ל-${u.type}: היזם טרם פרסם תוכנית מכר לפנטהאוז זה.`
+                    : `No 3D model for ${u.type} yet: the developer has not published a plan sheet for this penthouse.`}
                 </div>
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={() => onToggleWishlist(u.id)}
-                className={`btn text-[11px] ${
-                  isWish ? '!bg-amber-400/20 !text-amber-200 !border-amber-400/40' : ''
-                }`}
-              >
-                {isWish ? t(lang, 'inWishlist') : t(lang, 'addWishlist')}
-              </button>
-              <button
-                type="button"
-                onClick={() => onToggleCompare(u.id)}
-                className={`btn text-[11px] ${
-                  isCompared ? '!bg-sky-500/25 !text-sky-200 !border-sky-400/40' : ''
-                }`}
-              >
-                {isCompared ? t(lang, 'inCompare') : t(lang, 'addCompare')}
-              </button>
-            </div>
+            {/* 2. Other ways to look at this apartment */}
+            {(view || u.m) && (
+              <div role="group" aria-label={t(lang, 'exploreGroup')}>
+                <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                  {t(lang, 'exploreGroup')}
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {view && (
+                    <button
+                      type="button"
+                      data-testid="stand-on-balcony-btn"
+                      onClick={() => onStandOnBalcony(u, view.effectiveBearing)}
+                      className="btn text-[11px] !bg-amber-400/10 !text-amber-100 !border-amber-400/40 hover:!bg-amber-400/20"
+                    >
+                      🌅 {t(lang, 'standOnBalcony')} · {compass8Label(view.effectiveBearing)}
+                    </button>
+                  )}
+                  {u.m && (
+                    <>
+                      <button type="button" onClick={() => onOpenUnit(u, 'fps')} className="btn text-[11px]">
+                        🚶 {t(lang, 'walkInside')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenFloor(u.b, u.floor, u.id)}
+                        className="btn text-[11px]"
+                      >
+                        🏢 {t(lang, 'openFloor3d')}
+                      </button>
+                      <button type="button" onClick={() => onOpenUnit(u, 'topdown')} className="btn text-[11px]">
+                        📐 {t(lang, 'planSheet')}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
 
-            <button
-              type="button"
-              onClick={() => onToggleTaken(u.id)}
-              className={`btn w-full text-[11px] !py-1.5 ${
-                isTaken ? '!bg-rose-500/25 !text-rose-200 !border-rose-400/40' : '!bg-white/5 text-slate-300'
-              }`}
-            >
-              {isTaken ? t(lang, 'markedTaken') : t(lang, 'markTaken')}
-            </button>
+            {/* 3. Personal decision toggles */}
+            <div role="group" aria-label={t(lang, 'decisionGroup')}>
+              <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                {t(lang, 'decisionGroup')}
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={isWish}
+                  onClick={() => onToggleWishlist(u.id)}
+                  className={`btn text-[10.5px] leading-tight !px-1.5 ${
+                    isWish ? '!bg-amber-400/20 !text-amber-200 !border-amber-400/40' : ''
+                  }`}
+                >
+                  {isWish ? t(lang, 'inWishlist') : t(lang, 'addWishlist')}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={isCompared}
+                  onClick={() => onToggleCompare(u.id)}
+                  className={`btn text-[10.5px] leading-tight !px-1.5 ${
+                    isCompared ? '!bg-sky-500/25 !text-sky-200 !border-sky-400/40' : ''
+                  }`}
+                >
+                  {isCompared ? t(lang, 'inCompare') : t(lang, 'addCompare')}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={isTaken}
+                  onClick={() => onToggleTaken(u.id)}
+                  className={`btn text-[10.5px] leading-tight !px-1.5 ${
+                    isTaken ? '!bg-rose-500/25 !text-rose-200 !border-rose-400/40' : ''
+                  }`}
+                >
+                  {isTaken ? t(lang, 'markedTaken') : t(lang, 'markTaken')}
+                </button>
+              </div>
+            </div>
 
             {u.m && u.fit && (
               <div className="text-[11px] text-slate-400 pt-1 leading-snug">{FIT_NOTE[lang][u.fit]}</div>

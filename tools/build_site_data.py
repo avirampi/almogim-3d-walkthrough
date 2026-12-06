@@ -160,9 +160,17 @@ print('no model:', sorted({u['type'] for u in units if not u['m']}))
 print('no air directions:', [(u['b'], u['apt']) for u in units if 'air' not in u])
 
 # ---------------------------------------------------------------------------------------------
-# 4. Building footprints from the site map (illustrative; ≈ 6.3 px per metre at 2000 px)
+# 4. Building footprints from the site map.
+#    Scale: the illustrated site map is not to scale by itself, so it is calibrated against the official
+#    1:250 plot plans (מגרש-211/214-שטחים-משותפים-קומת-קרקע.pdf, 16.04 pt per metre on the exported
+#    sheet). Four outer-wall spans (2B->4B, 1A->2B, 12B->10B, 12B->8B) give 7.06-7.25 px/m: mean 7.2.
+#    Size: the map draws each building as a dark fill inside a light rim, a little smaller than the real
+#    floor plate, so the traced outline is pushed out by FOOTPRINT_GROW_M (1.5 m). This brings the
+#    B-series footprints to ~23-26 m and the plot-215 span (D13 west to D15 east) to ~88 m, matching
+#    the plot plans (B ~25 x 26 m; plot 215 ~83-88 m) and the 3D floor plates (B 25.1 x 24.3 m).
 # ---------------------------------------------------------------------------------------------
-RENDER_W, PX_PER_M, CELL = 2000, 6.3, 0.5
+RENDER_W, PX_PER_M, CELL = 2000, 7.2, 0.5
+FOOTPRINT_GROW_M = 1.5
 pg = pypdfium2.PdfDocument(str(SITEMAP))[0]
 w, h = pg.get_size()
 img = np.asarray(pg.render(scale=RENDER_W / max(w, h)).to_pil().convert('RGB')).astype(int)
@@ -247,6 +255,9 @@ for name, (lx, ly) in LABEL_PX.items():
             grid[r, c] = blk.size and blk.mean() > 0.5
     grid = fill_holes(morph(morph(grid, 'dilate', 2), 'erode', 2))   # close letter gaps
     grid = morph(morph(grid, 'erode', 2), 'dilate', 2)               # drop 1–2 m slivers
+    grow = int(round(FOOTPRINT_GROW_M / CELL))
+    grid = morph(np.pad(grid, grow), 'dilate', grow)                 # light rim -> true floor-plate edge
+    y0, x0 = y0 - grow * cell_px, x0 - grow * cell_px
     pts = trace(grid)
     poly = [[round((x0 + c * cell_px - ORIGIN[0]) / PX_PER_M, 1), round(-(y0 + r * cell_px - ORIGIN[1]) / PX_PER_M, 1)]
             for c, r in pts]

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApartmentHeader } from './components/ApartmentHeader';
 import { ApartmentSidebar } from './components/ApartmentSidebar';
+import { AvailabilityImportModal } from './components/AvailabilityImportModal';
+import { BalconyViewHud } from './components/BalconyViewHud';
 import { CompareDrawer } from './components/CompareDrawer';
 import { CompassHud } from './components/CompassHud';
 import { MapLayersControl } from './components/MapLayersControl';
@@ -12,11 +14,12 @@ import { UnitDetailsPanel } from './components/UnitDetailsPanel';
 import { WalkZoomControls } from './components/WalkZoomControls';
 import { WishlistDrawer } from './components/WishlistDrawer';
 import { APARTMENTS } from './data/apartments';
-import { FILTER_DEFAULT, toggleCompareId } from './domain/explorer';
-import { DEFAULT_FINANCE, type FinanceProfile } from './domain/finance';
+import { FILTER_DEFAULT, matchesUnitSearch, toggleCompareId } from './domain/explorer';
+import { DEFAULT_FINANCE, evaluateUnitFinance, type FinanceProfile } from './domain/finance';
 import type { Lang } from './domain/i18n';
 import { computeBalconyBearing, resolveUnitKey } from './domain/orientation';
 import { localISO, sunPosition, sunTimes } from './domain/solar';
+import type { SheetImportMeta } from './domain/spreadsheetImport';
 import {
   analyzeUnitView,
   computeMatchScore,
@@ -77,7 +80,12 @@ function loadStoredCompare(): string[] {
 
 interface StoredWinner {
   lotteryPosition: number;
+  /** Units the user marked taken by hand. */
   takenIds: string[];
+  /** Units marked taken by the last imported availability sheet (kept apart so clearing or
+   *  re-importing a sheet never erases manual marks). */
+  sheetTakenIds: string[];
+  sheetImport: SheetImportMeta | null;
   wishlist: WishlistEntry[];
   finance: FinanceProfile;
   weights: PreferenceWeights;
@@ -86,6 +94,8 @@ interface StoredWinner {
 const DEFAULT_WINNER: StoredWinner = {
   lotteryPosition: DEFAULT_LOTTERY_POSITION,
   takenIds: [],
+  sheetTakenIds: [],
+  sheetImport: null,
   wishlist: [],
   finance: DEFAULT_FINANCE,
   weights: DEFAULT_WEIGHTS,
@@ -96,6 +106,7 @@ const INITIAL_SNAPSHOT: EngineSnapshot = {
   camMode: 'dollhouse',
   currentAptKey: 'T-T5G',
   floorInfo: null,
+  balconyView: null,
   fpsFov: DEFAULT_FPS_FOV,
   showNeighbors: true,
   showParking: true,
@@ -157,15 +168,24 @@ export default function App() {
   );
   const [winner, setWinner] = useState<StoredWinner>(() => {
     const loaded = loadJson(WINNER_STORAGE_KEY, DEFAULT_WINNER);
+    // Older saves kept sheet-imported taken units inside `takenIds`
+    const migrated =
+      loaded.sheetImport && !Array.isArray((loaded as Partial<StoredWinner>).sheetTakenIds)
+        ? { takenIds: [], sheetTakenIds: loaded.takenIds ?? [] }
+        : {};
     return {
       ...DEFAULT_WINNER,
       ...loaded,
+      ...migrated,
       finance: { ...DEFAULT_FINANCE, ...(loaded.finance ?? {}) },
       weights: { ...DEFAULT_WEIGHTS, ...(loaded.weights ?? {}) },
     };
   });
-  const [hideTaken, setHideTaken] = useState(false);
+  const [hideTaken, setHideTaken] = useState(() => Boolean(winner.sheetImport));
   const [fitsBudgetOnly, setFitsBudgetOnly] = useState(false);
+  const [seaViewOnly, setSeaViewOnly] = useState(false);
+  const [parkViewOnly, setParkViewOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [selectedUnit, setSelectedUnit] = useState<InventoryUnit | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<string | null>(null);
@@ -175,6 +195,7 @@ export default function App() {
   const [compareOpen, setCompareOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [surroundingsOpen, setSurroundingsOpen] = useState(false);
+  const [uploadSheetOpen, setUploadSheetOpen] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
@@ -207,7 +228,20 @@ export default function App() {
     });
   }, []);
 
-  const takenSet = useMemo(() => new Set(winner.takenIds), [winner.takenIds]);
+  const takenSet = useMemo(
+    () => new Set([...winner.takenIds, ...winner.sheetTakenIds]),
+    [winner.takenIds, winner.sheetTakenIds],
+  );
+  // Toggling a unit the sheet marked taken overrides the sheet for that unit only
+  const toggleTaken = useCallback(
+    (id: string) =>
+      updateWinner((w) =>
+        w.sheetTakenIds.includes(id)
+          ? { ...w, sheetTakenIds: w.sheetTakenIds.filter((x) => x !== id), takenIds: w.takenIds.filter((x) => x !== id) }
+          : { ...w, takenIds: toggleTakenId(w.takenIds, id) },
+      ),
+    [updateWinner],
+  );
   const wishlistIds = useMemo(() => new Set(winner.wishlist.map((w) => w.id)), [winner.wishlist]);
 
   const scoresById = useMemo(
@@ -284,6 +318,48 @@ export default function App() {
     setSelectedFloor(null);
     history.replaceState(null, '', '#site');
   }, []);
+
+  const handleStandOnBalcony = useCallback((u: InventoryUnit, bearingDeg: number) => {
+    setMobileSheetOpen(false);
+    setSelectedUnit(u);
+    setSelectedBuilding(u.b);
+    setSelectedFloor(u.floor);
+    engineRef.current?.enterBalconyView(u, bearingDeg);
+  }, []);
+
+  const findAdjacentFloorUnit = useCallback(
+    (delta: 1 | -1): InventoryUnit | null => {
+      const bv = snapshot.balconyView;
+      if (!bv) return null;
+      const b = BLD_BY_ID[bv.buildingId];
+      if (!b) return null;
+      const currentUnit = UNIT_BY_ID[bv.unitId];
+      for (let f = bv.floor + delta; f >= b.minFloor && f <= b.maxFloor; f += delta) {
+        const candidates = UNITS_ON[`${bv.buildingId}|${f}`] ?? [];
+        if (candidates.length === 0) continue;
+        // Prefer exact same apartment type / balcony direction on the next floor up or down
+        const sameType = currentUnit
+          ? candidates.find((c) => c.type === currentUnit.type)
+          : undefined;
+        if (sameType) return sameType;
+        const sameBearing = candidates.find(
+          (c) => Math.abs(((VIEWS_BY_ID[c.id].effectiveBearing - bv.bearingDeg + 540) % 360) - 180) <= 35,
+        );
+        return sameBearing ?? candidates[0];
+      }
+      return null;
+    },
+    [snapshot.balconyView],
+  );
+
+  const stepBalconyFloor = useCallback(
+    (delta: 1 | -1) => {
+      const next = findAdjacentFloorUnit(delta);
+      if (!next) return;
+      handleStandOnBalcony(next, VIEWS_BY_ID[next.id].effectiveBearing);
+    },
+    [findAdjacentFloorUnit, handleStandOnBalcony],
+  );
 
   const openUnitIn3D = useCallback((u: InventoryUnit, mode: CameraMode = 'dollhouse') => {
     if (!u.m) return;
@@ -385,30 +461,84 @@ export default function App() {
     };
   }, [selectUnit, selectBuilding, openUnitIn3D]);
 
+  // Compute extra-filtered allowed unit IDs so 3D buildings showcase ONLY available / matching units!
+  const allowedUnitIds = useMemo<Set<string> | null>(() => {
+    const hasExtra =
+      (hideTaken && takenSet.size > 0) ||
+      fitsBudgetOnly ||
+      seaViewOnly ||
+      parkViewOnly ||
+      searchQuery.trim().length > 0;
+    if (!hasExtra) return null;
+    const set = new Set<string>();
+    for (const u of UNITS) {
+      if (hideTaken && takenSet.has(u.id)) continue;
+      if (fitsBudgetOnly) {
+        const fin = evaluateUnitFinance(u, winner.finance);
+        if (!fin || fin.fit === 'over') continue;
+      }
+      if (seaViewOnly && VIEWS_BY_ID[u.id]?.seaView === 'none') continue;
+      if (parkViewOnly && !VIEWS_BY_ID[u.id]?.parkView) continue;
+      if (searchQuery.trim() && !matchesUnitSearch(u, searchQuery)) continue;
+      set.add(u.id);
+    }
+    return set;
+  }, [hideTaken, takenSet, fitsBudgetOnly, winner.finance, seaViewOnly, parkViewOnly, searchQuery]);
+
   useEffect(() => {
     engineRef.current?.setRightPanelOpen(Boolean(selectedUnit || selectedBuilding));
     if (snapshot.appMode === 'site') {
-      engineRef.current?.updateSiteState(filters, selectedUnit, selectedBuilding, selectedFloor);
+      engineRef.current?.updateSiteState(
+        filters,
+        selectedUnit,
+        selectedBuilding,
+        selectedFloor,
+        allowedUnitIds,
+      );
     }
-  }, [filters, selectedUnit, selectedBuilding, selectedFloor, snapshot.appMode]);
+  }, [filters, selectedUnit, selectedBuilding, selectedFloor, allowedUnitIds, snapshot.appMode]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (snapshot.appMode !== 'site') return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('select, input, button, textarea')) return;
       if (e.key === 'Escape') {
-        if (compareOpen) setCompareOpen(false);
+        // Already handled by an inner layer (e.g. a map popover closing itself)
+        if (e.defaultPrevented) return;
+        // Dialogs close on Esc wherever focus is (focus usually sits on the button that opened them)
+        if (snapshot.balconyView) engineRef.current?.exitBalconyView(true);
+        else if (uploadSheetOpen) setUploadSheetOpen(false);
+        else if (compareOpen) setCompareOpen(false);
         else if (wishlistOpen) setWishlistOpen(false);
         else if (surroundingsOpen) setSurroundingsOpen(false);
-        else clearSelection();
-      } else if (e.key === 'Enter' && selectedUnit?.m && !compareOpen && !wishlistOpen && !surroundingsOpen) {
+        else if (!target?.closest('select, input, textarea')) clearSelection();
+        return;
+      }
+      if (target?.closest('select, input, button, textarea')) return;
+      if (
+        e.key === 'Enter' &&
+        selectedUnit?.m &&
+        !uploadSheetOpen &&
+        !compareOpen &&
+        !wishlistOpen &&
+        !surroundingsOpen
+      ) {
         openUnitIn3D(selectedUnit);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [snapshot.appMode, compareOpen, wishlistOpen, surroundingsOpen, selectedUnit, clearSelection, openUnitIn3D]);
+  }, [
+    snapshot.appMode,
+    snapshot.balconyView,
+    uploadSheetOpen,
+    compareOpen,
+    wishlistOpen,
+    surroundingsOpen,
+    selectedUnit,
+    clearSelection,
+    openUnitIn3D,
+  ]);
 
   const activeRooms = useMemo(() => {
     if (snapshot.appMode === 'floor' && snapshot.floorInfo) {
@@ -449,8 +579,13 @@ export default function App() {
             filters={filters}
             hideTaken={hideTaken}
             fitsBudgetOnly={fitsBudgetOnly}
+            seaViewOnly={seaViewOnly}
+            parkViewOnly={parkViewOnly}
+            searchQuery={searchQuery}
             takenSet={takenSet}
+            sheetImport={winner.sheetImport}
             wishlistIds={wishlistIds}
+            viewsById={VIEWS_BY_ID}
             scoresById={scoresById}
             badgesById={BADGES_BY_ID}
             lotteryPosition={winner.lotteryPosition}
@@ -465,6 +600,9 @@ export default function App() {
             onFiltersChange={updateFilters}
             onHideTakenChange={setHideTaken}
             onFitsBudgetOnlyChange={setFitsBudgetOnly}
+            onSeaViewOnlyChange={setSeaViewOnly}
+            onParkViewOnlyChange={setParkViewOnly}
+            onSearchQueryChange={setSearchQuery}
             onLotteryPositionChange={(pos) => updateWinner((w) => ({ ...w, lotteryPosition: pos }))}
             onFinanceChange={(f) => updateWinner((w) => ({ ...w, finance: f }))}
             onWeightsChange={(wt) => updateWinner((w) => ({ ...w, weights: wt }))}
@@ -472,6 +610,13 @@ export default function App() {
               updateFilters({ ...FILTER_DEFAULT, sort: filters.sort, group: filters.group });
               setHideTaken(false);
               setFitsBudgetOnly(false);
+              setSeaViewOnly(false);
+              setParkViewOnly(false);
+              setSearchQuery('');
+            }}
+            onClearAvailability={() => {
+              updateWinner((w) => ({ ...w, sheetTakenIds: [], sheetImport: null }));
+              setHideTaken(false);
             }}
             onSelectUnit={(u) => selectUnit(u)}
             onOpenUnit={(u) => openUnitIn3D(u)}
@@ -486,7 +631,7 @@ export default function App() {
             onOpenCompare={() => setCompareOpen(true)}
             onOpenWishlist={() => setWishlistOpen(true)}
             onOpenSurroundings={() => setSurroundingsOpen(true)}
-            onToggleNeighbors={() => engineRef.current?.setShowNeighbors(!snapshot.showNeighbors)}
+            onOpenUploadSheet={() => setUploadSheetOpen(true)}
             onSunDate={(iso) => engineRef.current?.setSunDate(iso)}
             onSunHour={(h) => engineRef.current?.setSunHour(h)}
           />
@@ -497,47 +642,77 @@ export default function App() {
             showNeighbors={snapshot.showNeighbors}
             showParking={snapshot.showParking}
             showRoadLabels={snapshot.showRoadLabels}
-            rightPanelOpen={Boolean(selectedUnit || selectedBuilding)}
+            rightPanelOpen={!snapshot.balconyView && Boolean(selectedUnit || selectedBuilding)}
+            sunDate={snapshot.sunDate}
+            sunHour={snapshot.sunHour}
+            sunRise={snapshot.sunRise}
+            sunSet={snapshot.sunSet}
+            sunInfo={snapshot.sunInfo}
             onMapLayerChange={(layer) => engineRef.current?.setMapLayer(layer)}
             onToggleNeighbors={() => engineRef.current?.setShowNeighbors(!snapshot.showNeighbors)}
             onToggleParking={() => engineRef.current?.setShowParking(!snapshot.showParking)}
             onToggleRoadLabels={() => engineRef.current?.setShowRoadLabels(!snapshot.showRoadLabels)}
+            onFlyLandmark={(landmark) => engineRef.current?.flyToLandmark(landmark)}
+            onSunDate={(iso) => engineRef.current?.setSunDate(iso)}
+            onSunHour={(h) => engineRef.current?.setSunHour(h)}
           />
 
-          <UnitDetailsPanel
-            lang={lang}
-            selectedUnit={selectedUnit}
-            selectedBuilding={selectedBuilding}
-            selectedFloor={selectedFloor}
-            bldById={BLD_BY_ID}
-            units={UNITS}
-            unitsOn={UNITS_ON}
-            filters={filters}
-            finance={winner.finance}
-            viewsById={VIEWS_BY_ID}
-            scoresById={scoresById}
-            badgesById={BADGES_BY_ID}
-            compareIds={compareIds}
-            wishlistIds={wishlistIds}
-            takenSet={takenSet}
-            onSelectUnit={(u) => selectUnit(u)}
-            onOpenUnit={(u, mode) => openUnitIn3D(u, mode)}
-            onOpenFloor={(bid, fl, focusId) => openFloorIn3D(bid, fl, focusId)}
-            onClearSelection={clearSelection}
-            onToggleFilterBuilding={(bid) =>
-              updateFilters({ ...filters, b: filters.b === bid ? '' : bid })
-            }
-            onToggleCompare={handleToggleCompare}
-            onToggleWishlist={(id) =>
-              updateWinner((w) => ({
-                ...w,
-                wishlist: w.wishlist.some((x) => x.id === id)
-                  ? removeFromWishlist(w.wishlist, id)
-                  : addToWishlist(w.wishlist, id),
-              }))
-            }
-            onToggleTaken={(id) => updateWinner((w) => ({ ...w, takenIds: toggleTakenId(w.takenIds, id) }))}
-          />
+          {snapshot.balconyView && (
+            <BalconyViewHud
+              lang={lang}
+              balcony={snapshot.balconyView}
+              unit={UNIT_BY_ID[snapshot.balconyView.unitId] ?? null}
+              building={BLD_BY_ID[snapshot.balconyView.buildingId] ?? null}
+              view={VIEWS_BY_ID[snapshot.balconyView.unitId] ?? null}
+              showNeighbors={snapshot.showNeighbors}
+              canStepUp={Boolean(findAdjacentFloorUnit(1))}
+              canStepDown={Boolean(findAdjacentFloorUnit(-1))}
+              onStepFloor={stepBalconyFloor}
+              onToggleNeighbors={() => engineRef.current?.setShowNeighbors(!snapshot.showNeighbors)}
+              onZoomIn={() => engineRef.current?.adjustBalconyZoom(-6)}
+              onZoomOut={() => engineRef.current?.adjustBalconyZoom(6)}
+              onResetLook={() => engineRef.current?.resetBalconyLook()}
+              onExit={() => engineRef.current?.exitBalconyView(true)}
+            />
+          )}
+
+          {!snapshot.balconyView && (
+            <UnitDetailsPanel
+              lang={lang}
+              selectedUnit={selectedUnit}
+              selectedBuilding={selectedBuilding}
+              selectedFloor={selectedFloor}
+              bldById={BLD_BY_ID}
+              units={UNITS}
+              unitsOn={UNITS_ON}
+              filters={filters}
+              finance={winner.finance}
+              viewsById={VIEWS_BY_ID}
+              scoresById={scoresById}
+              badgesById={BADGES_BY_ID}
+              compareIds={compareIds}
+              wishlistIds={wishlistIds}
+              takenSet={takenSet}
+              onSelectUnit={(u) => selectUnit(u)}
+              onOpenUnit={(u, mode) => openUnitIn3D(u, mode)}
+              onOpenFloor={(bid, fl, focusId) => openFloorIn3D(bid, fl, focusId)}
+              onStandOnBalcony={handleStandOnBalcony}
+              onClearSelection={clearSelection}
+              onToggleFilterBuilding={(bid) =>
+                updateFilters({ ...filters, b: filters.b === bid ? '' : bid })
+              }
+              onToggleCompare={handleToggleCompare}
+              onToggleWishlist={(id) =>
+                updateWinner((w) => ({
+                  ...w,
+                  wishlist: w.wishlist.some((x) => x.id === id)
+                    ? removeFromWishlist(w.wishlist, id)
+                    : addToWishlist(w.wishlist, id),
+                }))
+              }
+              onToggleTaken={toggleTaken}
+            />
+          )}
         </>
       )}
 
@@ -652,7 +827,7 @@ export default function App() {
           updateWinner((w) => ({ ...w, wishlist: updateWishlistEntry(w.wishlist, id, patch) }))
         }
         onRemove={(id) => updateWinner((w) => ({ ...w, wishlist: removeFromWishlist(w.wishlist, id) }))}
-        onToggleTaken={(id) => updateWinner((w) => ({ ...w, takenIds: toggleTakenId(w.takenIds, id) }))}
+        onToggleTaken={toggleTaken}
         onImportPlan={(raw) => {
           const parsed = parseWinnerPlan(raw, VALID_UNIT_IDS);
           if (!parsed) return false;
@@ -669,6 +844,26 @@ export default function App() {
 
       {/* Haifa Surroundings, Map & Target-Price Guide Modal */}
       <NeighborhoodModal open={surroundingsOpen} lang={lang} onClose={() => setSurroundingsOpen(false)} />
+
+      {/* Spreadsheet Upload Modal for Leftover/Available or Selected/Taken Apartments */}
+      {uploadSheetOpen && (
+        <AvailabilityImportModal
+          lang={lang}
+          units={UNITS}
+          takenCount={takenSet.size}
+          activeImport={winner.sheetImport}
+          onApply={(takenIds, meta) => {
+            updateWinner((w) => ({ ...w, sheetTakenIds: takenIds, sheetImport: meta }));
+            setHideTaken(true);
+            setSelectedUnit(null);
+          }}
+          onClearAvailability={() => {
+            updateWinner((w) => ({ ...w, sheetTakenIds: [], sheetImport: null }));
+            setHideTaken(false);
+          }}
+          onClose={() => setUploadSheetOpen(false)}
+        />
+      )}
     </div>
   );
 }

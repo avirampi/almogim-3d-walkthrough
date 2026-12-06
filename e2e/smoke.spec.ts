@@ -30,12 +30,14 @@ test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surrounding
   await expect(explorer.getByLabel('Lottery position')).toHaveValue('249');
   await explorer.getByRole('button', { name: /Budget/ }).click();
 
-  // 4. Site Sunlight simulator toggle works
-  await explorer.getByTitle('Toggle 3D site sunlight simulator').click();
-  await expect(explorer.getByLabel('Time of day')).toBeVisible();
-  await explorer.getByRole('button', { name: '21 Jun' }).click();
+  // 4. Site Sunlight simulator toggle (now clearly labeled in the top-right 3D viewport toolbar!)
+  await page.getByTestId('map-sun-btn').click();
+  await expect(page.getByLabel('Time of day')).toBeVisible();
+  await page.getByRole('button', { name: '21 Jun' }).click();
+  await page.getByTestId('map-sun-btn').click();
 
-  // 5. Verify cascading Building dropdown: selecting 6 rooms + Target price narrows buildings to A1 & A7 only!
+  // 5. Open collapsible Filters drawer & verify cascading Building dropdown
+  await explorer.getByTestId('toggle-filters-btn').click();
   const bldgSelect = explorer.getByLabel('Filter by building');
   await expect(bldgSelect.locator('option')).toHaveCount(16); // All + 15 buildings
   await explorer.getByRole('button', { name: '6', exact: true }).click();
@@ -44,6 +46,7 @@ test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surrounding
 
   // Filter 5-room apartments, add to Wishlist, mark Taken, & shortlist 2 units for Compare
   await explorer.getByRole('button', { name: '5', exact: true }).click();
+  await explorer.getByTestId('toggle-filters-btn').click(); // collapse filters drawer for spacious list
   await explorer.locator('[data-unit]').first().click();
 
   const details = page.getByLabel('Selected apartment and building details');
@@ -139,6 +142,47 @@ test('Desktop: Map Layers switcher (Satellite, Hybrid, Street Map, Plot Plan) an
   await checkboxes.nth(2).click(); // Road & Street Names off
   await checkboxes.nth(1).click(); // back on
   await checkboxes.nth(2).click(); // back on
+  await layersBtn.click(); // close layers panel
+
+  // Test "Stand on Balcony" 3D first-person viewpoint, floor stepping, neighbor toggle & exit
+  const explorer = page.getByRole('region', { name: 'Site and Units Explorer' });
+  await explorer.locator('[data-unit="A1-76"]').or(explorer.locator('[data-unit]').first()).first().click();
+  const standBtn = page.getByTestId('stand-on-balcony-btn');
+  await expect(standBtn).toBeVisible();
+  await standBtn.click();
+
+  const balconyHud = page.getByTestId('balcony-view-hud');
+  await expect(balconyHud).toBeVisible();
+  await expect(page.getByText(/Balcony View · Drag to look around/)).toBeVisible();
+  await balconyHud.getByRole('button', { name: /Neighbors:/ }).click();
+  await balconyHud.getByRole('button', { name: /Neighbors:/ }).click();
+  await page.getByTestId('exit-balcony-btn').click();
+  await expect(balconyHud).toBeHidden();
+
+  // Test Quick Landmark Jump to Sammy Ofer Stadium & Neot Peres, then back to Site
+  await page.getByTestId('jump-peres-btn').click();
+  await expect(page.getByText(/Looking north: Shmurat Almogim in front/)).toBeVisible();
+  await page.getByTestId('jump-stadium-btn').click();
+  await expect(page.getByText(/Sammy Ofer Stadium · 30,780 seats/)).toBeVisible();
+  await page.getByTestId('jump-site-btn').click();
+
+  // Test Spreadsheet Availability Import (Leftover/Available apartments showcase)
+  await explorer.getByTestId('upload-sheet-btn').click();
+  const sheetModal = page.getByTestId('availability-import-modal');
+  await expect(sheetModal).toBeVisible();
+  await sheetModal.getByTestId('sheet-paste-area').fill('בניין,דירה\nA1,45\n7A,60\n14,9');
+  await expect(sheetModal.getByTestId('sheet-preview')).toContainText('Matched 3 apartments');
+  await sheetModal.getByTestId('sheet-apply-btn').click();
+  await expect(sheetModal).toBeHidden();
+  await expect(explorer.getByTestId('active-sheet-banner')).toContainText('Showing 3 available');
+  await expect(explorer.getByText('3 of 406 apartments')).toBeVisible();
+  // Quick search inside filtered available list
+  await explorer.getByTestId('unit-search-input').fill('A1 45');
+  await expect(explorer.getByText('1 of 406 apartments')).toBeVisible();
+  await explorer.getByTestId('unit-search-input').fill('');
+  // Reset availability back to all 406
+  await explorer.getByTestId('active-sheet-banner').getByTitle('Clear availability list').click();
+  await expect(explorer.getByText('406 of 406 apartments')).toBeVisible();
 
   expect(errors).toEqual([]);
 });

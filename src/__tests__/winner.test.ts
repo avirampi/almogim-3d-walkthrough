@@ -220,4 +220,36 @@ describe('Winner Decision Platform — Finance, View Analysis, Wishlist, and i18
       expect(nb.floors).toBeGreaterThanOrEqual(1);
     }
   });
+
+  it('computes real 3D sea-view clearance, park frontage, neighbor towers & Highway 4 acoustic distance', () => {
+    let seaCount = 0;
+    let parkCount = 0;
+    let blockingNbCount = 0;
+    for (const u of units) {
+      const v = analyzeUnitView(u, APARTMENTS, BUILDINGS, bldById);
+      expect(v.effectiveBearing).toBeGreaterThanOrEqual(0);
+      expect(v.effectiveBearing).toBeLessThan(360);
+      expect(v.seaViewPct).toBeGreaterThanOrEqual(0);
+      expect(v.seaViewPct).toBeLessThanOrEqual(100);
+      expect(v.highway4DistM).toBeGreaterThan(250);
+      expect(v.highway4DistM).toBeLessThan(700);
+      if (v.seaView !== 'none') seaCount++;
+      if (v.parkView) parkCount++;
+      if (v.blockingNeighbor) blockingNbCount++;
+    }
+    // Upper west-facing tower units should clear western buildings to see the Mediterranean Sea
+    expect(seaCount).toBeGreaterThan(10);
+    // Park-facing units (SW Park & Central Green Spine) should be detected
+    expect(parkCount).toBeGreaterThan(20);
+    // Adjacent north/west/east units should detect surrounding future neighbor plots
+    expect(blockingNbCount).toBeGreaterThan(20);
+
+    // High floor on Tower A1 west stack should have strictly better or equal sea visibility than floor 1
+    const a1Low = units.find((u) => u.b === 'A1' && u.floor === 1 && u.air.includes('W'))!;
+    const a1High = units.find((u) => u.b === 'A1' && u.floor === 16 && u.air.includes('W'))!;
+    const vLow = analyzeUnitView(a1Low, APARTMENTS, BUILDINGS, bldById);
+    const vHigh = analyzeUnitView(a1High, APARTMENTS, BUILDINGS, bldById);
+    expect(vHigh.seaViewPct).toBeGreaterThanOrEqual(vLow.seaViewPct);
+    expect(vHigh.seaView).not.toBe('none');
+  });
 });

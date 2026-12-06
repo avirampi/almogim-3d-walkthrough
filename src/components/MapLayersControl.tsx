@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import type { Lang } from '../domain/i18n';
+import { useEffect, useState } from 'react';
+import { t, type Lang } from '../domain/i18n';
 import type { SiteMapLayer } from '../engine/mapTileLayers';
+import type { SiteLandmark } from '../engine/WalkthroughEngine';
+import { SunPanel } from './SunPanel';
 
 interface MapLayersControlProps {
   lang: Lang;
@@ -9,10 +11,18 @@ interface MapLayersControlProps {
   showParking: boolean;
   showRoadLabels: boolean;
   rightPanelOpen: boolean;
+  sunDate: string;
+  sunHour: number;
+  sunRise: string;
+  sunSet: string;
+  sunInfo: string;
   onMapLayerChange: (layer: SiteMapLayer) => void;
   onToggleNeighbors: () => void;
   onToggleParking: () => void;
   onToggleRoadLabels: () => void;
+  onFlyLandmark: (landmark: SiteLandmark) => void;
+  onSunDate: (iso: string) => void;
+  onSunHour: (h: number) => void;
 }
 
 const LAYER_OPTIONS: {
@@ -65,6 +75,20 @@ const LAYER_OPTIONS: {
   },
 ];
 
+
+const LANDMARKS: {
+  id: SiteLandmark;
+  icon: string;
+  labelKey: 'viewSite' | 'viewPeres' | 'viewStadium' | 'viewCoast';
+  titleEn: string;
+  titleHe: string;
+}[] = [
+  { id: 'site', icon: '🏠', labelKey: 'viewSite', titleEn: 'Focus on Shmurat Almogim', titleHe: 'מבט על שמורת אלמוגים' },
+  { id: 'peres', icon: '🏙', labelKey: 'viewPeres', titleEn: 'Look north to Neot Peres & the stadium', titleHe: 'מבט צפונה לנאות פרס ולאצטדיון' },
+  { id: 'stadium', icon: '🏟', labelKey: 'viewStadium', titleEn: 'Fly to Sammy Ofer Stadium & Neot Peres', titleHe: 'קפיצה לאצטדיון סמי עופר ונאות פרס' },
+  { id: 'coast', icon: '🌊', labelKey: 'viewCoast', titleEn: 'Fly to Mediterranean Sea Coast', titleHe: 'מבט על קו החוף והים התיכון' },
+];
+
 export function MapLayersControl({
   lang,
   mapLayer,
@@ -72,14 +96,37 @@ export function MapLayersControl({
   showParking,
   showRoadLabels,
   rightPanelOpen,
+  sunDate,
+  sunHour,
+  sunRise,
+  sunSet,
+  sunInfo,
   onMapLayerChange,
   onToggleNeighbors,
   onToggleParking,
   onToggleRoadLabels,
+  onFlyLandmark,
+  onSunDate,
+  onSunHour,
 }: MapLayersControlProps) {
-  const [open, setOpen] = useState(false);
+  const [openPopover, setOpenPopover] = useState<'none' | 'layers' | 'sun'>('none');
+
+  useEffect(() => {
+    if (openPopover === 'none') return;
+    // Capture phase + preventDefault: Esc closes only this popover, not the selected unit too
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      setOpenPopover('none');
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [openPopover]);
   const he = lang === 'he';
   const active = LAYER_OPTIONS.find((l) => l.id === mapLayer) ?? LAYER_OPTIONS[0];
+
+  const togglePopover = (which: 'layers' | 'sun') =>
+    setOpenPopover((cur) => (cur === which ? 'none' : which));
 
   return (
     <div
@@ -89,36 +136,88 @@ export function MapLayersControl({
           : 'top-[62px] right-3 md:top-3 md:right-3'
       }`}
     >
-      {/* Compact Google-Maps-style Map Layers Pill Button */}
-      <div className="flex justify-end">
+      {/* Unified Top-Right 3D Viewport Toolbar: Quick Landmarks + Sunlight + Map Layers */}
+      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+        {/* Quick Camera View Jump Pills (Desktop / Tablet) */}
+        <div
+          className="hidden lg:flex glass p-1 items-center gap-0.5 text-[11px] font-semibold"
+          role="group"
+          aria-label={he ? 'נקודות מבט מהירות' : 'Quick camera views'}
+        >
+          {LANDMARKS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              data-testid={`jump-${l.id}-btn`}
+              onClick={() => onFlyLandmark(l.id)}
+              className="px-2 py-1 rounded-lg text-slate-200 hover:bg-white/10 transition cursor-pointer"
+              title={he ? l.titleHe : l.titleEn}
+            >
+              <span aria-hidden="true">{l.icon}</span> {t(lang, l.labelKey)}
+            </button>
+          ))}
+        </div>
+
+        {/* Labeled Sunlight Simulator Pill */}
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
+          onClick={() => togglePopover('sun')}
+          aria-expanded={openPopover === 'sun'}
+          aria-label={he ? 'סימולטור שמש וצל' : 'Toggle 3D sunlight simulator'}
+          data-testid="map-sun-btn"
+          className={`hidden md:inline-flex glass px-2.5 py-1.5 items-center gap-1.5 text-xs font-semibold cursor-pointer transition hover:bg-slate-800/95 ${
+            openPopover === 'sun' ? 'ring-1 ring-amber-400/60 text-amber-200' : 'text-amber-200/90'
+          }`}
+        >
+          <span aria-hidden="true">☀️</span>
+          <span>{t(lang, 'sunlight')}</span>
+        </button>
+
+        {/* Map Layers Pill Button */}
+        <button
+          type="button"
+          onClick={() => togglePopover('layers')}
+          aria-expanded={openPopover === 'layers'}
           aria-label={he ? 'שכבות מפה' : 'Map layers'}
           data-testid="map-layers-btn"
           className={`glass px-3 py-1.5 flex items-center gap-2 text-xs font-bold cursor-pointer transition hover:bg-slate-800/95 ${
-            open ? 'ring-1 ring-amber-400/60 text-amber-200' : 'text-slate-100'
+            openPopover === 'layers' ? 'ring-1 ring-amber-400/60 text-amber-200' : 'text-slate-100'
           }`}
         >
           <span aria-hidden="true">{active.icon}</span>
           <span>{he ? `שכבות · ${active.he}` : `Layers · ${active.en}`}</span>
-          <span className="text-[10px] text-slate-400">{open ? '▴' : '▾'}</span>
+          <span className="text-[10px] text-slate-400">{openPopover === 'layers' ? '▴' : '▾'}</span>
         </button>
       </div>
 
+      {/* Sunlight Popover */}
+      {openPopover === 'sun' && (
+        <div className="glass mt-2 w-[280px] p-2.5 shadow-2xl ms-auto">
+          <SunPanel
+            compact
+            dateISO={sunDate}
+            hour={sunHour}
+            rise={sunRise}
+            set={sunSet}
+            info={sunInfo}
+            onDateChange={onSunDate}
+            onHourChange={onSunHour}
+          />
+        </div>
+      )}
+
       {/* Expandable Layer Switcher Panel */}
-      {open && (
+      {openPopover === 'layers' && (
         <div
           data-testid="map-layers-panel"
-          className="glass mt-2 w-[272px] p-3 space-y-3 text-xs shadow-2xl"
+          className="glass mt-2 w-[278px] p-3 space-y-3 text-xs shadow-2xl ms-auto"
         >
           <div className="flex items-center justify-between">
             <span className="font-bold text-slate-100">
               {he ? 'שכבת מפת בסיס (1:1)' : 'Base Map Layer (1:1 Scale)'}
             </span>
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200">
-              {he ? '~1.1 ק״מ לים' : '~1.1 km to Sea'}
+              {he ? '~1.26 ק״מ לים' : '~1.26 km to Sea'}
             </span>
           </div>
 
@@ -149,13 +248,36 @@ export function MapLayersControl({
             })}
           </div>
 
+          {/* Mobile / Compact Quick Landmark Jumps inside Layers panel */}
+          <div className="lg:hidden pt-2 border-t border-white/10">
+            <div className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">
+              {he ? 'קפיצה מהירה במפה' : 'Quick Map Views'}
+            </div>
+            <div className="grid grid-cols-2 gap-1">
+              {LANDMARKS.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => {
+                    onFlyLandmark(l.id);
+                    setOpenPopover('none');
+                  }}
+                  title={he ? l.titleHe : l.titleEn}
+                  className="py-1.5 px-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[10.5px] font-semibold text-slate-200 cursor-pointer truncate"
+                >
+                  <span aria-hidden="true">{l.icon}</span> {t(lang, l.labelKey)}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="pt-2 border-t border-white/10 space-y-1.5">
             <div className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wide">
               {he ? 'שכבות תלת-ממד' : '3D Overlays'}
             </div>
             <label className="flex items-center justify-between gap-2 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer">
               <span className="text-[11.5px] text-slate-200">
-                🏘 {he ? 'מבנים סובבים וקו החוף' : 'Surrounding & Coastal 3D'}
+                🏘 {he ? 'שכונות, סמי עופר וקו החוף' : 'Neighbors, Stadium & Coast'}
               </span>
               <input
                 type="checkbox"

@@ -12,7 +12,7 @@ import {
   isFiltered,
   matchesFilters,
 } from '../domain/explorer';
-import { computeBalconyBearing, resolveUnitKey } from '../domain/orientation';
+import { computeBalconyBearing, facadeDistance, resolveUnitKey } from '../domain/orientation';
 import {
   fmtHM,
   formatSunInfo,
@@ -24,6 +24,7 @@ import {
 import type {
   ApartmentDef,
   AppMode,
+  BalconyViewInfo,
   CameraMode,
   ClickTool,
   EngineSnapshot,
@@ -34,7 +35,7 @@ import type {
   SunHoursReport,
   UnderlayUiState,
 } from '../types/apartment';
-import type { SiteRoadLabelDef } from '../data/neighborhoodData';
+import { SAMMY_OFER_STADIUM, type SiteRoadLabelDef } from '../data/neighborhoodData';
 import type { BuildingDef, ExplorerFilters, InventoryUnit } from '../types/site';
 import { clearGroup, createBuilderApi, pz } from './builders';
 import { buildEntireFloor } from './floorBuilder';
@@ -54,6 +55,8 @@ import {
 
 export const UNITS: InventoryUnit[] = hydrateUnits(UNITS_RAW);
 export const UNIT_BY_ID: Record<string, InventoryUnit> = Object.fromEntries(UNITS.map((u) => [u.id, u]));
+export type SiteLandmark = 'site' | 'stadium' | 'peres' | 'coast';
+
 export const SORTED_BUILDINGS: BuildingDef[] = [...BUILDINGS].sort((a, b) => bOrder(a.id) - bOrder(b.id));
 export const BLD_BY_ID: Record<string, BuildingDef> = Object.fromEntries(
   SORTED_BUILDINGS.map((b) => [b.id, b]),
@@ -77,6 +80,9 @@ const DEFAULT_APT_FOV = 48;
 export const DEFAULT_FPS_FOV = 70;
 export const MIN_FPS_FOV = 38;
 export const MAX_FPS_FOV = 92;
+export const DEFAULT_BALCONY_FOV = 58;
+export const MIN_BALCONY_FOV = 32;
+export const MAX_BALCONY_FOV = 84;
 
 export interface EngineCallbacks {
   onSnapshot: (snap: EngineSnapshot) => void;
@@ -138,6 +144,11 @@ export class WalkthroughEngine {
   private currentAptKey = 'T-T5G';
   private floorInfo: FloorViewInfo | null = null;
   private floorPickMeshes: THREE.Mesh[] = [];
+  private balconyView: BalconyViewInfo | null = null;
+  private balconyBaseYaw = 0;
+  private balconyYawOffset = 0;
+  private balconyPitch = -0.05;
+  private balconyFov = DEFAULT_BALCONY_FOV;
   private fpsFov = DEFAULT_FPS_FOV;
   private view: MappedView | null = null;
   private openedUnit: InventoryUnit | null = null;
@@ -196,6 +207,7 @@ export class WalkthroughEngine {
   private downPos: { x: number; y: number } | null = null;
   private hoverPending = false;
   private currentFilters: ExplorerFilters | null = null;
+  private allowedUnitIds: Set<string> | null = null;
   private selectedBuilding: string | null = null;
 
   private readonly raycaster = new THREE.Raycaster();
@@ -362,6 +374,118 @@ export class WalkthroughEngine {
     this.setFpsFov(this.fpsFov + deltaDeg);
   }
 
+  /** Enter immersive 3D "Stand on Balcony" panoramic viewpoint at the unit's exact floor & facade. */
+  enterBalconyView(unit: InventoryUnit, bearingDeg: number): void {
+    const b = BLD_BY_ID[unit.b];
+    if (!b) return;
+    if (this.appMode !== 'site') {
+      this.enterSite(
+        this.currentFilters ?? {
+          rooms: [],
+          b: '',
+          fmin: -1,
+          fmax: 17,
+          air: [],
+          kind: [],
+          target: false,
+          sort: 'rooms-desc',
+          group: 'rooms',
+        },
+        unit,
+        unit.b,
+        unit.floor,
+        { fly: false },
+      );
+    }
+    this.animGoal = null;
+    const rad = THREE.MathUtils.degToRad(bearingDeg);
+    const dx = Math.sin(rad);
+    const dy = Math.cos(rad);
+    const fd = facadeDistance(b, dx, dy);
+    const base = baseFloor(b);
+    const eyeY = (unit.floor - base) * FLOOR_H + 1.65;
+
+    const wasSameBuilding = this.balconyView?.buildingId === unit.b;
+    const prevYawOffset = wasSameBuilding ? this.balconyYawOffset : 0;
+    const prevPitch = wasSameBuilding ? this.balconyPitch : -0.05;
+
+    this.balconyView = {
+      unitId: unit.id,
+      buildingId: unit.b,
+      floor: unit.floor,
+      apt: unit.apt,
+      bearingDeg,
+      fov: this.balconyFov,
+    };
+    this.balconyBaseYaw = -rad;
+    this.balconyYawOffset = prevYawOffset;
+    this.balconyPitch = prevPitch;
+
+    this.controls.enabled = false;
+    // 1.5 m keeps depth precision for the 7.6 km site far plane (camera stands 2.85 m off the facade)
+    this.camera.near = 1.5;
+    this.camera.fov = this.balconyFov;
+    this.camera.updateProjectionMatrix();
+    this.camera.position.set(b.label[0] + dx * (fd + 2.85), eyeY, -(b.label[1] + dy * (fd + 2.85)));
+    this.updateBalconyRotation();
+
+    // Hide the amber cone marker so it doesn't float in front of the viewer on the balcony
+    this.siteCtrl.placeMarker(null);
+    this.renderer.domElement.style.cursor = 'grab';
+    this.hint = this.modeHintText();
+    this.emit();
+  }
+
+  /** Exit "Stand on Balcony" mode smoothly back to 3D Site Orbit. */
+  exitBalconyView(flyOut = true): void {
+    if (!this.balconyView) return;
+    const { buildingId, floor, unitId } = this.balconyView;
+    this.balconyView = null;
+    this.isDraggingFps = false;
+    this.activeLookPointerId = null;
+    this.camera.near = 2.0;
+    this.camera.fov = DEFAULT_APT_FOV;
+    this.camera.updateProjectionMatrix();
+    this.controls.enabled = true;
+    this.renderer.domElement.style.cursor = '';
+    const u = UNIT_BY_ID[unitId] ?? null;
+    this.siteCtrl.placeMarker(u);
+    if (flyOut) this.flyToBuilding(buildingId, floor);
+    this.hint = this.modeHintText();
+    this.emit();
+  }
+
+  /** Zoom Balcony View telephoto/wide FOV (32°..84°). */
+  setBalconyFov(fov: number): void {
+    const next = Math.round(THREE.MathUtils.clamp(fov, MIN_BALCONY_FOV, MAX_BALCONY_FOV));
+    if (next === this.balconyFov && (!this.balconyView || this.camera.fov === next)) return;
+    this.balconyFov = next;
+    if (this.balconyView) {
+      this.balconyView = { ...this.balconyView, fov: next };
+      this.camera.fov = next;
+      this.camera.updateProjectionMatrix();
+      this.emit();
+    }
+  }
+
+  adjustBalconyZoom(deltaDeg: number): void {
+    this.setBalconyFov(this.balconyFov + deltaDeg);
+  }
+
+  resetBalconyLook(): void {
+    if (!this.balconyView) return;
+    this.balconyYawOffset = 0;
+    this.balconyPitch = -0.05;
+    this.updateBalconyRotation();
+    this.setBalconyFov(DEFAULT_BALCONY_FOV);
+  }
+
+  private updateBalconyRotation(): void {
+    this.camera.quaternion.setFromEuler(
+      new THREE.Euler(this.balconyPitch, this.balconyBaseYaw + this.balconyYawOffset, 0, 'YXZ'),
+    );
+  }
+
   /** Toggle 3D surrounding Neot Navon neighboring-plot massing envelopes on/off. */
   setShowNeighbors(visible: boolean): void {
     this.siteCtrl.setShowNeighbors(visible);
@@ -459,15 +583,18 @@ export class WalkthroughEngine {
     selectedUnit: InventoryUnit | null,
     selectedBuilding: string | null,
     selectedFloor: number | null,
+    allowedUnitIds: Set<string> | null = null,
   ): void {
     this.currentFilters = filters;
+    this.allowedUnitIds = allowedUnitIds;
     this.selectedBuilding = selectedBuilding;
-    this.siteCtrl.updateColors(filters, selectedUnit, selectedBuilding, selectedFloor);
-    this.siteCtrl.placeMarker(selectedUnit);
+    this.siteCtrl.updateColors(filters, selectedUnit, selectedBuilding, selectedFloor, allowedUnitIds);
+    this.siteCtrl.placeMarker(this.balconyView ? null : selectedUnit);
     this.updateSiteLabelContent();
   }
 
   flyToBuilding(bid: string, floor: number | null = null): void {
+    if (this.balconyView) this.exitBalconyView(false);
     const b = BLD_BY_ID[bid];
     if (!b) return;
     const base = baseFloor(b);
@@ -486,16 +613,66 @@ export class WalkthroughEngine {
   }
 
   flyOverview(): void {
+    if (this.balconyView) this.exitBalconyView(false);
     const aspect = (this.container.clientWidth || window.innerWidth) / Math.max(1, this.container.clientHeight || window.innerHeight);
     const portraitScale = aspect < 1 ? Math.min(1.85, 1 / Math.max(aspect, 0.5)) : 1;
     this.flyTo(
       new THREE.Vector3(SITE_CENTER.x, 0, SITE_CENTER.z),
-      new THREE.Vector3(70, 200, 210).normalize(),
-      330 * portraitScale,
+      new THREE.Vector3(65, 185, 195).normalize(),
+      295 * portraitScale,
+    );
+  }
+
+  flyToLandmark(landmark: SiteLandmark): void {
+    if (this.appMode !== 'site') return;
+    if (this.balconyView) this.exitBalconyView(false);
+    const he = this.lang === 'he';
+    if (landmark === 'site') {
+      this.flyOverview();
+      this.hint = this.modeHintText();
+      this.emit();
+      return;
+    }
+    if (landmark === 'stadium') {
+      // Frame Sammy Ofer Stadium with the Neot Peres towers immediately to its east
+      this.flyTo(
+        new THREE.Vector3(SAMMY_OFER_STADIUM.cx + 115, 22, -SAMMY_OFER_STADIUM.cy),
+        new THREE.Vector3(90, 290, 410).normalize(),
+        680,
+      );
+      const km = (Math.hypot(SAMMY_OFER_STADIUM.cx, SAMMY_OFER_STADIUM.cy) / 1000).toFixed(1);
+      this.hint = he
+        ? `אצטדיון סמי עופר · 30,780 מושבים · כ-${km} ק״מ צפון-מערבית לשמורת אלמוגים · נאות פרס ממזרח`
+        : `Sammy Ofer Stadium · 30,780 seats · ~${km} km north-west of Shmurat Almogim · Neot Peres to its east`;
+      this.emit();
+      return;
+    }
+    if (landmark === 'peres') {
+      // Look north from behind the project: Shmurat Almogim in front, the Neot Navon infill,
+      // then Neot Peres and Sammy Ofer Stadium on the horizon
+      this.flyTo(
+        new THREE.Vector3(-70, 20, -560),
+        new THREE.Vector3(0.18, 0.62, 1).normalize(),
+        980,
+      );
+      this.hint = he
+        ? 'מבט צפונה: שמורת אלמוגים בחזית → נאות נבון צפון → נאות פרס ואצטדיון סמי עופר (כ-0.6–1.2 ק״מ)'
+        : 'Looking north: Shmurat Almogim in front → North Neot Navon → Neot Peres & Sammy Ofer Stadium (~0.6–1.2 km)';
+      this.emit();
+      return;
+    }
+    this.hint = this.modeHintText();
+    this.emit();
+    // Coast / Sea corridor overview from Shmurat Almogim out to Dado Beach & Mediterranean Sea
+    this.flyTo(
+      new THREE.Vector3(-560, 18, -140),
+      new THREE.Vector3(460, 340, 260).normalize(),
+      1150,
     );
   }
 
   openApartment(key: string, mode: CameraMode = 'dollhouse', unit: InventoryUnit | null = null): void {
+    this.balconyView = null;
     this.openedUnit = unit;
     this.floorInfo = null;
     this.floorPickMeshes = [];
@@ -530,6 +707,7 @@ export class WalkthroughEngine {
 
     this.cancelClickTools();
     this.unloadUnderlay();
+    this.balconyView = null;
     this.appMode = 'floor';
     this.camMode = 'dollhouse';
     this.setSiteRendering(false);
@@ -976,6 +1154,11 @@ export class WalkthroughEngine {
       (window.innerWidth < 768 || 'ontouchstart' in window || navigator.maxTouchPoints > 0);
     const he = this.lang === 'he';
     if (this.appMode === 'site') {
+      if (this.balconyView) {
+        return he
+          ? 'מבט מהמרפסת · גררו להביט סביב (180°) · גלגלת לזום · Esc ליציאה'
+          : 'Balcony View · Drag to look around (180°) · Scroll to zoom · Esc to exit';
+      }
       if (isTouch) {
         return he
           ? 'לחצו על בניין · אצבע לסיבוב · 2 אצבעות לזום/הזזה'
@@ -1049,13 +1232,13 @@ export class WalkthroughEngine {
     }
     // Raise camera.near in site mode (2.0 vs 0.08) for ~28× better depth-buffer precision (zero coastal Z-fighting!)
     this.camera.near = on ? 2.0 : 0.08;
-    this.camera.far = on ? 6800 : this.aptDefaults.far;
+    this.camera.far = on ? 7600 : this.aptDefaults.far;
     this.camera.updateProjectionMatrix();
     this.controls.minDistance = on ? 12 : this.aptDefaults.minDist;
-    this.controls.maxDistance = on ? 1650 : this.aptDefaults.maxDist;
+    this.controls.maxDistance = on ? 2200 : this.aptDefaults.maxDist;
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = on ? 1400 : this.aptDefaults.fogNear;
-    fog.far = on ? 4600 : this.aptDefaults.fogFar;
+    fog.near = on ? 1750 : this.aptDefaults.fogNear;
+    fog.far = on ? 5400 : this.aptDefaults.fogFar;
     const sc = this.sunLight.shadow.camera;
     const s = on ? 220 : this.aptDefaults.shadow;
     sc.left = -s;
@@ -1105,9 +1288,14 @@ export class WalkthroughEngine {
 
   private updateSiteLabelContent(): void {
     const f = this.currentFilters;
-    const filtered = f ? isFiltered(f) : false;
+    const allowed = this.allowedUnitIds;
+    const filtered = (f ? isFiltered(f) : false) || allowed !== null;
     for (const l of this.bldLabels) {
-      const n = f ? UNITS.filter((u) => u.b === l.b.id && matchesFilters(u, f)).length : 0;
+      const n = f
+        ? UNITS.filter(
+            (u) => u.b === l.b.id && matchesFilters(u, f) && (allowed === null || allowed.has(u.id)),
+          ).length
+        : 0;
       l.el.innerHTML = `${l.b.id}<small>${filtered ? n : l.b.plot}</small>`;
       l.el.title = `Building ${l.b.id} · plot ${l.b.plot} · ${n} matching apartments`;
       l.el.classList.toggle('on', this.selectedBuilding === l.b.id);
@@ -1392,6 +1580,19 @@ export class WalkthroughEngine {
     const target = e.target as HTMLElement | null;
     if (target?.closest('input, select, textarea, button')) return;
     this.keys[e.code] = true;
+    if (this.appMode === 'site' && this.balconyView) {
+      // Esc is handled by the React app (App.tsx) so it is never processed twice
+      if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
+        e.preventDefault();
+        this.adjustBalconyZoom(-5);
+      } else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') {
+        e.preventDefault();
+        this.adjustBalconyZoom(5);
+      } else if (e.key === '0') {
+        this.resetBalconyLook();
+      }
+      return;
+    }
     if (this.appMode !== 'site' && this.camMode === 'fps') {
       if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
         e.preventDefault();
@@ -1406,6 +1607,11 @@ export class WalkthroughEngine {
   };
 
   private readonly onWheel = (e: WheelEvent) => {
+    if (this.appMode === 'site' && this.balconyView) {
+      e.preventDefault();
+      this.adjustBalconyZoom(Math.sign(e.deltaY) * 3);
+      return;
+    }
     if (this.appMode !== 'site' && this.camMode === 'fps') {
       e.preventDefault();
       this.adjustFpsZoom(Math.sign(e.deltaY) * 3);
@@ -1429,13 +1635,16 @@ export class WalkthroughEngine {
   private readonly onPointerDown = (e: PointerEvent) => {
     this.downPos = { x: e.clientX, y: e.clientY };
     if (this.clickTool) return;
-    if (this.appMode !== 'site' && this.camMode === 'fps') {
+    const isLookMode =
+      (this.appMode !== 'site' && this.camMode === 'fps') ||
+      (this.appMode === 'site' && this.balconyView !== null);
+    if (isLookMode) {
       if (e.pointerType === 'touch') {
         this.activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (this.activeTouchPointers.size === 2) {
           const pts = [...this.activeTouchPointers.values()];
           this.pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-          this.pinchStartFov = this.fpsFov;
+          this.pinchStartFov = this.balconyView ? this.balconyFov : this.fpsFov;
           this.isDraggingFps = false;
           this.activeLookPointerId = null;
           return;
@@ -1445,20 +1654,24 @@ export class WalkthroughEngine {
         this.isDraggingFps = true;
         this.activeLookPointerId = e.pointerId;
         this.lastPointer = { x: e.clientX, y: e.clientY };
+        if (this.balconyView) this.renderer.domElement.style.cursor = 'grabbing';
       }
     }
   };
 
   private readonly onWindowPointerMove = (e: PointerEvent) => {
-    if (this.appMode !== 'site' && this.camMode === 'fps') {
+    const isLookMode =
+      (this.appMode !== 'site' && this.camMode === 'fps') ||
+      (this.appMode === 'site' && this.balconyView !== null);
+    if (isLookMode) {
       if (this.activeTouchPointers.has(e.pointerId)) {
         this.activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (this.activeTouchPointers.size === 2 && this.pinchStartDist > 10) {
           const pts = [...this.activeTouchPointers.values()];
           const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-          // Pinch apart (dist > start) -> zoom in (smaller FOV); pinch together -> zoom out (wider FOV)
           const ratio = this.pinchStartDist / Math.max(10, dist);
-          this.setFpsFov(this.pinchStartFov * ratio);
+          if (this.balconyView) this.setBalconyFov(this.pinchStartFov * ratio);
+          else this.setFpsFov(this.pinchStartFov * ratio);
           return;
         }
       }
@@ -1466,9 +1679,15 @@ export class WalkthroughEngine {
         const dx = e.clientX - this.lastPointer.x;
         const dy = e.clientY - this.lastPointer.y;
         this.lastPointer = { x: e.clientX, y: e.clientY };
-        this.fpsYaw -= dx * 0.0045;
-        this.fpsPitch = Math.max(-1.1, Math.min(1.1, this.fpsPitch - dy * 0.0045));
-        this.updateFpsRotation();
+        if (this.balconyView) {
+          this.balconyYawOffset = THREE.MathUtils.clamp(this.balconyYawOffset + dx * 0.0042, -1.65, 1.65);
+          this.balconyPitch = THREE.MathUtils.clamp(this.balconyPitch + dy * 0.0042, -0.85, 0.65);
+          this.updateBalconyRotation();
+        } else {
+          this.fpsYaw -= dx * 0.0045;
+          this.fpsPitch = Math.max(-1.1, Math.min(1.1, this.fpsPitch - dy * 0.0045));
+          this.updateFpsRotation();
+        }
       }
     }
   };
@@ -1479,16 +1698,20 @@ export class WalkthroughEngine {
     if (e.pointerId === this.activeLookPointerId) {
       this.isDraggingFps = false;
       this.activeLookPointerId = null;
+      if (this.balconyView) this.renderer.domElement.style.cursor = 'grab';
     }
   };
 
   private readonly onCanvasClick = (e: MouseEvent) => {
     if (this.downPos && Math.hypot(e.clientX - this.downPos.x, e.clientY - this.downPos.y) > 5) return;
     if (this.appMode === 'site') {
+      if (this.balconyView) return;
       const s = this.pickSlab(e);
       if (!s) return;
-      const fu = (UNITS_ON[`${s.b}|${s.f}`] ?? []).filter((u) =>
-        this.currentFilters ? matchesFilters(u, this.currentFilters) : true,
+      const fu = (UNITS_ON[`${s.b}|${s.f}`] ?? []).filter(
+        (u) =>
+          (this.currentFilters ? matchesFilters(u, this.currentFilters) : true) &&
+          (this.allowedUnitIds === null || this.allowedUnitIds.has(u.id)),
       );
       if (fu.length === 1) this.callbacks.onSitePickUnit(fu[0].id);
       else this.callbacks.onSitePickBuilding(s.b, s.f);
@@ -1516,7 +1739,7 @@ export class WalkthroughEngine {
   };
 
   private readonly onCanvasPointerMove = (e: PointerEvent) => {
-    if (this.appMode !== 'site' || this.hoverPending || e.buttons) return;
+    if (this.appMode !== 'site' || this.balconyView || this.hoverPending || e.buttons) return;
     this.hoverPending = true;
     requestAnimationFrame(() => {
       this.hoverPending = false;
@@ -1582,7 +1805,7 @@ export class WalkthroughEngine {
     const dt = Math.min(Math.max((nowMs - this.lastFrameMs) / 1000, 0), 0.05);
     this.lastFrameMs = nowMs;
 
-    if (this.animGoal && (this.appMode === 'site' || this.camMode !== 'fps')) {
+    if (this.animGoal && (this.appMode === 'site' || this.camMode !== 'fps') && !this.balconyView) {
       this.camera.position.lerp(this.animGoal.pos, 0.09);
       this.controls.target.lerp(this.animGoal.target, 0.09);
       if (this.camera.position.distanceTo(this.animGoal.pos) < 0.05) this.animGoal = null;
@@ -1608,7 +1831,7 @@ export class WalkthroughEngine {
       if (moveF !== 0) this.camera.position.addScaledVector(forward, speed * THREE.MathUtils.clamp(moveF, -1, 1));
       if (moveR !== 0) this.camera.position.addScaledVector(right, speed * THREE.MathUtils.clamp(moveR, -1, 1));
       this.camera.position.y = 1.6;
-    } else {
+    } else if (!this.balconyView) {
       this.controls.update();
     }
 
@@ -1629,8 +1852,8 @@ export class WalkthroughEngine {
       const vh = this.container.clientHeight || window.innerHeight;
       // Keep labels strictly inside the unobstructed 3D canvas area (never behind left sidebar, right panel, or clipped at edges!)
       const minX = vw >= 768 ? 414 : 10;
-      const maxX = this.rightPanelOpen && vw >= 900 ? vw - 368 : vw - 10;
-      const minY = vw >= 768 ? 14 : 62;
+      const maxX = !this.balconyView && this.rightPanelOpen && vw >= 900 ? vw - 368 : vw - 10;
+      const minY = this.balconyView ? 112 : vw >= 768 ? 14 : 62;
       const maxY = vh - 52;
       const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
       const overlapsPlaced = (x1: number, y1: number, x2: number, y2: number, pad = 5): boolean => {
@@ -1647,6 +1870,10 @@ export class WalkthroughEngine {
         : this.bldLabels;
 
       for (const l of orderedBlds) {
+        if (this.balconyView && l.b.id === this.balconyView.buildingId) {
+          l.el.style.display = 'none';
+          continue;
+        }
         if (siteDist > 860 && l.b.id !== this.selectedBuilding) {
           l.el.style.display = 'none';
           continue;
@@ -1744,6 +1971,7 @@ export class WalkthroughEngine {
       camMode: this.camMode,
       currentAptKey: this.currentAptKey,
       floorInfo: this.floorInfo,
+      balconyView: this.balconyView,
       fpsFov: this.fpsFov,
       showNeighbors: this.siteCtrl.getShowNeighbors(),
       showParking: this.siteCtrl.getShowParking(),
@@ -1769,6 +1997,7 @@ export class WalkthroughEngine {
       camMode: this.camMode,
       currentAptKey: this.currentAptKey,
       floorInfo: this.floorInfo,
+      balconyView: this.balconyView,
       fpsFov: this.fpsFov,
       showNeighbors: this.siteCtrl.getShowNeighbors(),
       showParking: this.siteCtrl.getShowParking(),

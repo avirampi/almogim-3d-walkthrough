@@ -8,12 +8,14 @@ import {
   groupUnits,
   isFiltered,
   matchesFilters,
+  matchesUnitSearch,
   roomColor,
   SORTS,
 } from '../domain/explorer';
 import { evaluateUnitFinance, type FinanceProfile } from '../domain/finance';
 import { localizeFloor, localizeOutdoor, sqmUnit, t, type Lang } from '../domain/i18n';
-import type { PreferenceWeights, SmartBadge } from '../domain/viewAnalysis';
+import type { SheetImportMeta } from '../domain/spreadsheetImport';
+import type { PreferenceWeights, SmartBadge, ViewAnalysis } from '../domain/viewAnalysis';
 import type { EngineSnapshot } from '../types/apartment';
 import type {
   BuildingDef,
@@ -36,8 +38,13 @@ interface SiteExplorerProps {
   filters: ExplorerFilters;
   hideTaken: boolean;
   fitsBudgetOnly: boolean;
+  seaViewOnly: boolean;
+  parkViewOnly: boolean;
+  searchQuery: string;
   takenSet: Set<string>;
+  sheetImport: SheetImportMeta | null;
   wishlistIds: Set<string>;
+  viewsById: Record<string, ViewAnalysis>;
   scoresById: Record<string, number>;
   badgesById: Record<string, SmartBadge[]>;
   lotteryPosition: number;
@@ -52,10 +59,14 @@ interface SiteExplorerProps {
   onFiltersChange: (next: ExplorerFilters) => void;
   onHideTakenChange: (v: boolean) => void;
   onFitsBudgetOnlyChange: (v: boolean) => void;
+  onSeaViewOnlyChange: (v: boolean) => void;
+  onParkViewOnlyChange: (v: boolean) => void;
+  onSearchQueryChange: (q: string) => void;
   onLotteryPositionChange: (pos: number) => void;
   onFinanceChange: (next: FinanceProfile) => void;
   onWeightsChange: (next: PreferenceWeights) => void;
   onResetFilters: () => void;
+  onClearAvailability: () => void;
   onSelectUnit: (unit: InventoryUnit) => void;
   onOpenUnit: (unit: InventoryUnit) => void;
   onSelectBuilding: (bid: string) => void;
@@ -63,7 +74,7 @@ interface SiteExplorerProps {
   onOpenCompare: () => void;
   onOpenWishlist: () => void;
   onOpenSurroundings: () => void;
-  onToggleNeighbors: () => void;
+  onOpenUploadSheet: () => void;
   onSunDate: (iso: string) => void;
   onSunHour: (h: number) => void;
 }
@@ -88,6 +99,14 @@ const BADGE_TONE: Record<SmartBadge['tone'], string> = {
 const AIR_DIRS: CardinalDir[] = ['N', 'E', 'S', 'W'];
 const FLOORS = Array.from({ length: 19 }, (_, i) => i - 1);
 
+
+const TOOL_TONE = {
+  emerald: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45 hover:bg-emerald-500/30',
+  sky: 'bg-sky-500/25 text-sky-200 border-sky-400/45',
+  amber: 'bg-amber-400/20 text-amber-200 border-amber-400/45 hover:bg-amber-400/30',
+  slate: 'bg-white/10 text-slate-100 border-white/20',
+} as const;
+
 export function SiteExplorer({
   lang,
   onToggleLang,
@@ -97,8 +116,13 @@ export function SiteExplorer({
   filters,
   hideTaken,
   fitsBudgetOnly,
+  seaViewOnly,
+  parkViewOnly,
+  searchQuery,
   takenSet,
+  sheetImport,
   wishlistIds,
+  viewsById,
   scoresById,
   badgesById,
   lotteryPosition,
@@ -113,10 +137,14 @@ export function SiteExplorer({
   onFiltersChange,
   onHideTakenChange,
   onFitsBudgetOnlyChange,
+  onSeaViewOnlyChange,
+  onParkViewOnlyChange,
+  onSearchQueryChange,
   onLotteryPositionChange,
   onFinanceChange,
   onWeightsChange,
   onResetFilters,
+  onClearAvailability,
   onSelectUnit,
   onOpenUnit,
   onSelectBuilding,
@@ -124,22 +152,42 @@ export function SiteExplorer({
   onOpenCompare,
   onOpenWishlist,
   onOpenSurroundings,
-  onToggleNeighbors,
+  onOpenUploadSheet,
   onSunDate,
   onSunHour,
 }: SiteExplorerProps) {
   const [tab, setTab] = useState<'units' | 'buildings'>('units');
-  const [showSiteSun, setShowSiteSun] = useState(false);
+  const [showMobileSun, setShowMobileSun] = useState(false);
   const [showBudget, setShowBudget] = useState(false);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
+  const he = lang === 'he';
   const roomValues = useMemo(() => [...new Set(units.map((u) => u.rooms))].sort((a, b) => a - b), [units]);
+  const availableCount = units.length - takenSet.size;
   const targetUnits = useMemo(() => units.filter((u) => u.target), [units]);
   const availableTargetCount = useMemo(
     () => targetUnits.filter((u) => !takenSet.has(u.id)).length,
     [targetUnits, takenSet],
   );
-  const activeFilterFlag = isFiltered(filters) || hideTaken || fitsBudgetOnly;
+
+  // Count how many detailed drawer filters are currently active (for the Filters pill badge)
+  const detailedFilterCount = useMemo(() => {
+    let n = 0;
+    if (filters.rooms.length > 0) n++;
+    if (filters.b) n++;
+    if (filters.fmin > -1 || filters.fmax < 17) n++;
+    if (filters.air.length > 0) n++;
+    if (filters.kind.length > 0) n++;
+    return n;
+  }, [filters]);
+
+  const activeFilterFlag =
+    isFiltered(filters) ||
+    hideTaken ||
+    fitsBudgetOnly ||
+    seaViewOnly ||
+    parkViewOnly ||
+    searchQuery.trim().length > 0;
 
   const extraPredicate = useCallback(
     (u: InventoryUnit) => {
@@ -148,12 +196,20 @@ export function SiteExplorer({
         const fin = evaluateUnitFinance(u, finance);
         if (!fin || fin.fit === 'over') return false;
       }
+      if (seaViewOnly) {
+        const v = viewsById[u.id];
+        if (!v || v.seaView === 'none') return false;
+      }
+      if (parkViewOnly) {
+        const v = viewsById[u.id];
+        if (!v || !v.parkView) return false;
+      }
+      if (searchQuery.trim() && !matchesUnitSearch(u, searchQuery)) return false;
       return true;
     },
-    [hideTaken, takenSet, fitsBudgetOnly, finance],
+    [hideTaken, takenSet, fitsBudgetOnly, finance, seaViewOnly, parkViewOnly, viewsById, searchQuery],
   );
 
-  // Cascading dropdown options: narrow Building & Floor selectors to options available under the other active filters
   const availableCountByBldg = useMemo(
     () => getAvailableBuildingCounts(units, filters, extraPredicate),
     [units, filters, extraPredicate],
@@ -167,7 +223,6 @@ export function SiteExplorer({
     return fl.length > 0 ? fl : FLOORS;
   }, [units, filters, extraPredicate]);
 
-  // If the currently selected building no longer has any matching units after another filter changed, auto-reset it to All
   useEffect(() => {
     if (filters.b && !(availableCountByBldg[filters.b] > 0)) {
       onFiltersChange({ ...filters, b: '' });
@@ -197,7 +252,7 @@ export function SiteExplorer({
     arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val];
 
   const openMobileList = (withFilters: boolean) => {
-    setMobileFiltersOpen(withFilters);
+    setFiltersOpen(withFilters);
     onMobileSheetChange(true);
   };
 
@@ -220,7 +275,7 @@ export function SiteExplorer({
 
   return (
     <>
-      {/* Mobile-only compact top bar (lets the user see & orbit the 3D site immediately) */}
+      {/* Mobile-only compact top bar */}
       <div className="md:hidden fixed top-[max(0.75rem,env(safe-area-inset-top))] inset-x-3 z-20 flex flex-col gap-2 pointer-events-none">
         <div className="glass px-3 py-2 flex items-center justify-between gap-2 pointer-events-auto">
           <div className="min-w-0">
@@ -236,24 +291,26 @@ export function SiteExplorer({
               aria-label="Switch language"
               className="btn !py-1.5 !px-2 min-h-[36px] text-[11px] font-bold"
             >
-              {lang === 'he' ? 'EN' : 'עב'}
+              {he ? 'EN' : 'עב'}
             </button>
             <button
               type="button"
-              onClick={onOpenSurroundings}
-              aria-label={t(lang, 'surroundings')}
-              title={t(lang, 'surroundings')}
-              className="btn !py-1.5 !px-2 min-h-[36px] text-xs"
+              onClick={onOpenUploadSheet}
+              aria-label={t(lang, 'uploadSheet')}
+              title={t(lang, 'uploadSheet')}
+              className={`btn !py-1.5 !px-2 min-h-[36px] text-xs ${
+                takenSet.size > 0 ? '!bg-emerald-500/20 !text-emerald-200 !border-emerald-400/40' : ''
+              }`}
             >
-              🗺
+              📊
             </button>
             <button
               type="button"
-              onClick={() => setShowSiteSun((v) => !v)}
-              title="Toggle 3D site sunlight simulator"
-              aria-label="Toggle site sunlight"
+              onClick={() => setShowMobileSun((v) => !v)}
+              title={t(lang, 'sunlight')}
+              aria-label={he ? 'סימולטור שמש' : 'Toggle site sunlight'}
               className={`btn !py-1.5 !px-2 min-h-[36px] inline-flex items-center justify-center ${
-                showSiteSun ? '!bg-amber-400/20 !text-amber-300 !border-amber-400/40' : 'text-amber-300'
+                showMobileSun ? '!bg-amber-400/20 !text-amber-300 !border-amber-400/40' : 'text-amber-300'
               }`}
             >
               {SUN_ICON}
@@ -268,7 +325,7 @@ export function SiteExplorer({
           </div>
         </div>
 
-        {showSiteSun && !mobileSheetOpen && (
+        {showMobileSun && !mobileSheetOpen && (
           <div className="glass p-2 pointer-events-auto">
             <SunPanel
               compact
@@ -284,7 +341,7 @@ export function SiteExplorer({
         )}
       </div>
 
-      {/* Mobile-only bottom action dock (hidden while a sheet or details panel is open) */}
+      {/* Mobile-only bottom action dock */}
       {!mobileSheetOpen && !hasSelection && (
         <nav
           aria-label="Mobile quick actions"
@@ -329,7 +386,7 @@ export function SiteExplorer({
         </nav>
       )}
 
-      {/* Mobile backdrop when Explorer bottom sheet is open */}
+      {/* Mobile backdrop */}
       {mobileSheetOpen && (
         <div
           className="md:hidden fixed inset-0 z-20 bg-slate-950/50 backdrop-blur-[2px]"
@@ -337,11 +394,11 @@ export function SiteExplorer({
         />
       )}
 
-      {/* Main Explorer Panel: persistent left rail on desktop (`md:`), bottom sheet on mobile */}
+      {/* Main Explorer Panel */}
       <section
         aria-label="Site and Units Explorer"
         className={`glass fixed z-30 md:z-20 flex flex-col overflow-hidden transition-transform duration-200
-          inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[84dvh]
+          inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] max-h-[85dvh]
           md:inset-x-auto md:top-3 md:left-3 md:bottom-3 md:max-h-none md:w-[392px] md:translate-y-0 md:pointer-events-auto
           ${mobileSheetOpen ? 'translate-y-0 pointer-events-auto' : 'translate-y-[115%] pointer-events-none md:flex'}`}
       >
@@ -350,63 +407,50 @@ export function SiteExplorer({
           <div className="w-10 h-1 rounded-full bg-white/25" />
         </div>
 
-        {/* Header */}
-        <div className="p-3.5 pb-2.5 border-b border-white/10 shrink-0">
+        {/* Clean, Spacious Header */}
+        <div className="px-3.5 pt-3 pb-2.5 border-b border-white/10 shrink-0 space-y-2.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h1 className="text-sm font-bold tracking-tight truncate">{t(lang, 'appTitle')}</h1>
-              <div className="text-[11px] text-slate-400 truncate">
-                {t(lang, 'lotterySub')} · #{lotteryPosition}/325 · {availableTargetCount}{' '}
-                {lang === 'he' ? 'פנויות' : 'free'}
+              <h1 className="text-[15px] font-bold tracking-tight truncate text-slate-50">
+                {t(lang, 'appTitle')}
+              </h1>
+              <div className="text-[11px] text-slate-400 mt-0.5">{t(lang, 'lotterySub')}</div>
+              <div className="flex flex-wrap items-center gap-1 mt-1 text-[10.5px] font-semibold whitespace-nowrap">
+                <span
+                  className="px-1.5 py-0.5 rounded-md bg-amber-400/15 text-amber-200 border border-amber-400/30"
+                  title={he ? 'המיקום שלך בתור ההגרלה' : 'Your position in the lottery queue'}
+                >
+                  {he ? 'התור שלך' : 'Your queue'} #{lotteryPosition}/325
+                </span>
+                <span
+                  className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-200 border border-emerald-400/30"
+                  title={he ? 'דירות פנויות במחיר מטרה' : 'Apartments still free at target price'}
+                >
+                  {availableTargetCount} {he ? 'פנויות' : 'free'}
+                </span>
               </div>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={onToggleLang}
                 title="Switch Hebrew / English"
-                className="hidden md:inline-flex btn !py-1.5 !px-2 text-[11px] font-bold"
+                aria-label="Switch Hebrew / English"
+                className="hidden md:inline-flex btn !py-1.5 !px-2.5 text-[11px] font-bold"
               >
-                {lang === 'he' ? 'EN' : 'עב'}
-              </button>
-              <button
-                type="button"
-                onClick={onToggleNeighbors}
-                title={
-                  snapshot.showNeighbors
-                    ? 'Hide surrounding Neot Navon neighbor buildings'
-                    : 'Show surrounding Neot Navon neighbor buildings'
-                }
-                aria-label="Toggle surrounding neighbor buildings"
-                className={`hidden md:inline-flex items-center justify-center btn !py-1.5 !px-2 text-xs ${
-                  snapshot.showNeighbors
-                    ? '!bg-emerald-500/20 !text-emerald-200 !border-emerald-400/40'
-                    : 'text-slate-400'
-                }`}
-              >
-                🏘
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowSiteSun((v) => !v)}
-                title="Toggle 3D site sunlight simulator"
-                className={`hidden md:inline-flex items-center justify-center btn !py-1.5 !px-2 ${
-                  showSiteSun ? '!bg-amber-400/20 !text-amber-300 !border-amber-400/40' : 'text-amber-300'
-                }`}
-              >
-                {SUN_ICON}
+                {he ? 'EN' : 'עב'}
               </button>
               <button
                 type="button"
                 onClick={onOpenModels}
-                title="Open the 3D apartment models"
-                className="hidden md:inline-flex btn shrink-0 !py-1.5 text-xs"
+                title={he ? 'פתיחת הדירה הנבחרת בתלת־ממד' : 'Open the selected apartment in 3D'}
+                className="hidden md:inline-flex btn primary shrink-0 !py-1.5 !px-2.5 text-xs"
               >
                 {t(lang, 'models3d')} ▸
               </button>
               <button
                 type="button"
-                aria-label="Close explorer sheet"
+                aria-label={he ? 'סגירת הרשימה' : 'Close explorer sheet'}
                 onClick={() => onMobileSheetChange(false)}
                 className="md:hidden btn !py-1.5 !px-2.5 text-xs"
               >
@@ -415,80 +459,183 @@ export function SiteExplorer({
             </div>
           </div>
 
-          {/* Quick Winner Tools Strip: Budget/Queue, Wishlist, Surroundings */}
-          <div className="grid grid-cols-3 gap-1.5 mt-2.5">
-            <button
-              type="button"
-              onClick={() => setShowBudget((v) => !v)}
-              className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer truncate ${
-                showBudget
-                  ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40'
-                  : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
-              }`}
+          {/* Instant Search Bar */}
+          <div className="relative">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 start-2.5 flex items-center text-slate-400 text-xs"
             >
-              💰 {t(lang, 'budget')}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenWishlist}
-              className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer truncate ${
-                wishlistIds.size > 0
-                  ? 'bg-amber-400/20 text-amber-200 border-amber-400/40 hover:bg-amber-400/30'
-                  : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
-              }`}
-            >
-              ★ {t(lang, 'wishlist')} ({wishlistIds.size})
-            </button>
-            <button
-              type="button"
-              onClick={onOpenSurroundings}
-              className="px-2 py-1.5 rounded-lg text-[11px] font-semibold border bg-white/5 text-slate-200 border-white/10 hover:bg-white/10 transition cursor-pointer truncate"
-            >
-              🗺 {t(lang, 'surroundings')}
-            </button>
+              🔍
+            </span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchQueryChange(e.target.value)}
+              placeholder={t(lang, 'searchPlaceholder')}
+              aria-label={t(lang, 'searchPlaceholder')}
+              data-testid="unit-search-input"
+              className="w-full rounded-xl bg-slate-900/75 border border-white/12 ps-8 pe-7 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-amber-400/60 transition"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onSearchQueryChange('')}
+                aria-label={he ? 'ניקוי חיפוש' : 'Clear search'}
+                className="absolute inset-y-0 end-2 flex items-center text-slate-400 hover:text-white text-xs cursor-pointer"
+              >
+                ✕
+              </button>
+            )}
           </div>
+
+          {/* Personal tools: icon over a full, never-truncated label */}
+          <div role="group" aria-label={t(lang, 'toolsGroup')} className="grid grid-cols-4 gap-1.5">
+            {(
+              [
+                {
+                  key: 'upload',
+                  icon: '📊',
+                  label: t(lang, 'uploadSheet'),
+                  aria: t(lang, 'uploadSheet'),
+                  title: he ? 'העלאת קובץ דירות זמינות / שנבחרו' : 'Upload a sheet of available or taken apartments',
+                  onClick: onOpenUploadSheet,
+                  active: Boolean(sheetImport || takenSet.size > 0),
+                  tone: 'emerald',
+                  testId: 'upload-sheet-btn',
+                  badge: null,
+                },
+                {
+                  key: 'budget',
+                  icon: '💰',
+                  label: t(lang, 'budget'),
+                  aria: t(lang, 'budget'),
+                  title: he ? 'תקציב, משכנתא ומיקום בתור' : 'Budget, mortgage and lottery queue',
+                  onClick: () => setShowBudget((v) => !v),
+                  active: showBudget,
+                  tone: 'sky',
+                  testId: 'budget-btn',
+                  badge: null,
+                  expanded: showBudget,
+                },
+                {
+                  key: 'wishlist',
+                  icon: '★',
+                  label: t(lang, 'wishlist'),
+                  aria: `${t(lang, 'wishlist')} (${wishlistIds.size})`,
+                  title: he ? 'רשימת העדיפויות שלך ליום הבחירה' : 'Your ranked wishlist for choosing day',
+                  onClick: onOpenWishlist,
+                  active: wishlistIds.size > 0,
+                  tone: 'amber',
+                  testId: 'wishlist-btn',
+                  badge: wishlistIds.size || null,
+                },
+                {
+                  key: 'surroundings',
+                  icon: '🗺',
+                  label: t(lang, 'surroundings'),
+                  aria: t(lang, 'surroundings'),
+                  title: he ? 'סביבה, נוף ושכונות סמוכות' : 'Surroundings, views and nearby neighbourhoods',
+                  onClick: onOpenSurroundings,
+                  active: false,
+                  tone: 'slate',
+                  testId: 'surroundings-btn',
+                  badge: null,
+                },
+              ] as const
+            ).map((tool) => (
+              <button
+                key={tool.key}
+                type="button"
+                data-testid={tool.testId}
+                onClick={tool.onClick}
+                aria-label={tool.aria}
+                aria-expanded={'expanded' in tool ? tool.expanded : undefined}
+                title={tool.title}
+                className={`relative flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl border transition cursor-pointer min-h-[46px] ${
+                  tool.active
+                    ? TOOL_TONE[tool.tone]
+                    : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
+                }`}
+              >
+                <span aria-hidden="true" className="text-[15px] leading-none">
+                  {tool.icon}
+                </span>
+                <span className="text-[10.5px] font-semibold leading-tight text-center">{tool.label}</span>
+                {tool.badge != null && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1 -end-1 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold flex items-center justify-center"
+                  >
+                    {tool.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* Active Uploaded Availability Banner */}
+          {(sheetImport || (takenSet.size > 0 && hideTaken)) && (
+            <div
+              data-testid="active-sheet-banner"
+              className="rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]"
+            >
+              <div className="min-w-0 truncate text-emerald-100 font-medium">
+                ✅{' '}
+                {hideTaken
+                  ? he
+                    ? `מציג ${availableCount} זמינות`
+                    : `Showing ${availableCount} available`
+                  : he
+                    ? `${availableCount} זמינות · ${takenSet.size} תפוסות`
+                    : `${availableCount} available · ${takenSet.size} taken`}
+                {sheetImport && (
+                  <span className="text-emerald-300/75 ms-1">· {sheetImport.fileName}</span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onHideTakenChange(!hideTaken)}
+                  className="text-[10.5px] font-bold text-emerald-200 hover:underline cursor-pointer"
+                >
+                  {hideTaken ? (he ? 'הצג הכל' : 'Show all') : he ? 'זמינות בלבד' : 'Avail only'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClearAvailability}
+                  title={he ? 'נקה רשימה מיובאת' : 'Clear availability list'}
+                  aria-label={he ? 'נקה רשימה מיובאת' : 'Clear availability list'}
+                  className="text-[10.5px] text-rose-300 hover:text-rose-200 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Collapsible Budget & Queue Panel */}
           {showBudget && (
-            <div className="mt-2.5">
-              <BudgetPanel
-                lang={lang}
-                lotteryPosition={lotteryPosition}
-                availableTargetCount={availableTargetCount}
-                takenCount={takenSet.size}
-                finance={finance}
-                weights={weights}
-                onLotteryPositionChange={onLotteryPositionChange}
-                onFinanceChange={onFinanceChange}
-                onWeightsChange={onWeightsChange}
-              />
-            </div>
+            <BudgetPanel
+              lang={lang}
+              lotteryPosition={lotteryPosition}
+              availableTargetCount={availableTargetCount}
+              takenCount={takenSet.size}
+              finance={finance}
+              weights={weights}
+              onLotteryPositionChange={onLotteryPositionChange}
+              onFinanceChange={onFinanceChange}
+              onWeightsChange={onWeightsChange}
+            />
           )}
 
-          {/* Desktop collapsible Sun slider inside panel */}
-          {showSiteSun && (
-            <div className="hidden md:block mt-2.5">
-              <SunPanel
-                compact
-                dateISO={snapshot.sunDate}
-                hour={snapshot.sunHour}
-                rise={snapshot.sunRise}
-                set={snapshot.sunSet}
-                info={snapshot.sunInfo}
-                onDateChange={onSunDate}
-                onHourChange={onSunHour}
-              />
-            </div>
-          )}
-
-          {/* Tabs + Compare pill + Mobile filter accordion button */}
-          <div className="flex items-center gap-1.5 mt-2.5">
-            <div className="flex flex-1 gap-1 bg-white/5 p-1 rounded-lg">
+          {/* Primary Navigation Tabs + Compare */}
+          <div className="flex items-center gap-1.5">
+            <div className="flex flex-1 gap-1 bg-white/5 p-1 rounded-xl">
               <button
                 type="button"
                 onClick={() => setTab('units')}
-                className={`flex-1 py-1.5 md:py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
-                  tab === 'units' ? 'bg-slate-200 text-slate-900' : 'text-slate-400 hover:text-slate-200'
+                className={`flex-1 py-1.5 md:py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  tab === 'units' ? 'bg-slate-100 text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {t(lang, 'apartments')}
@@ -496,8 +643,8 @@ export function SiteExplorer({
               <button
                 type="button"
                 onClick={() => setTab('buildings')}
-                className={`flex-1 py-1.5 md:py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
-                  tab === 'buildings' ? 'bg-slate-200 text-slate-900' : 'text-slate-400 hover:text-slate-200'
+                className={`flex-1 py-1.5 md:py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  tab === 'buildings' ? 'bg-slate-100 text-slate-900 shadow-sm' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {t(lang, 'buildings')}
@@ -505,22 +652,11 @@ export function SiteExplorer({
             </div>
             <button
               type="button"
-              onClick={() => setMobileFiltersOpen((v) => !v)}
-              className={`md:hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
-                mobileFiltersOpen || activeFilterFlag
-                  ? 'bg-amber-400/20 text-amber-200 border-amber-400/40'
-                  : 'bg-white/5 text-slate-300 border-white/10'
-              }`}
-            >
-              {mobileFiltersOpen ? t(lang, 'hideFilters') : t(lang, 'filters')}
-            </button>
-            <button
-              type="button"
               onClick={onOpenCompare}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                 compareIds.length > 0
-                  ? 'bg-sky-500/25 text-sky-200 border-sky-400/40 hover:bg-sky-500/35'
-                  : 'bg-white/5 text-slate-400 border-white/10 hover:text-slate-200'
+                  ? 'bg-sky-500/25 text-sky-200 border-sky-400/45 hover:bg-sky-500/35'
+                  : 'bg-white/5 text-slate-300 border-white/10 hover:text-white'
               }`}
             >
               {t(lang, 'compare')} ({compareIds.length})
@@ -528,228 +664,287 @@ export function SiteExplorer({
           </div>
         </div>
 
-        {/* Filters */}
-        <div
-          className={`${
-            mobileFiltersOpen ? 'block' : 'hidden md:block'
-          } shrink-0 px-3.5 py-2.5 space-y-2 border-b border-white/10 text-xs overflow-y-auto custom-scroll max-h-[40dvh] md:max-h-[36dvh]`}
-        >
-          <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'rooms')}</span>
-            <div className="flex flex-wrap gap-1">
-              {roomValues.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => onFiltersChange({ ...filters, rooms: toggleArr(filters.rooms, r) })}
-                  className={`chip ${filters.rooms.includes(r) ? 'on' : ''}`}
-                >
-                  <span
-                    className="inline-block w-1.5 h-1.5 rounded-full me-1 align-middle"
-                    style={{ background: roomColor(r) }}
-                  />
-                  {r}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'building')}</span>
-            <select
-              aria-label="Filter by building"
-              value={filters.b}
-              onChange={(e) => onFiltersChange({ ...filters, b: e.target.value })}
-              className="sel flex-1"
-            >
-              <option value="">
-                {t(lang, 'allBuildings')}
-                {availableBuildings.length < buildings.length ? ` (${availableBuildings.length})` : ''}
-              </option>
-              {availableBuildings.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.id} · {t(lang, 'plot')} {b.plot} ({availableCountByBldg[b.id]})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'floor')}</span>
-            <select
-              aria-label="Minimum floor"
-              value={Math.max(filters.fmin, availableFloors[0])}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                onFiltersChange({ ...filters, fmin: Math.min(v, filters.fmax), fmax: Math.max(v, filters.fmax) });
-              }}
-              className="sel flex-1"
-            >
-              {availableFloors.map((f) => (
-                <option key={f} value={f}>
-                  {localizeFloor(lang, f)}
-                </option>
-              ))}
-            </select>
-            <span className="text-slate-500">{t(lang, 'to')}</span>
-            <select
-              aria-label="Maximum floor"
-              value={Math.min(filters.fmax, availableFloors[availableFloors.length - 1])}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                onFiltersChange({ ...filters, fmin: Math.min(filters.fmin, v), fmax: Math.max(filters.fmin, v) });
-              }}
-              className="sel flex-1"
-            >
-              {availableFloors.map((f) => (
-                <option key={f} value={f}>
-                  {localizeFloor(lang, f)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'air')}</span>
-            <div className="flex gap-1" dir="ltr">
-              {AIR_DIRS.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => onFiltersChange({ ...filters, air: toggleArr(filters.air, d) })}
-                  className={`chip ${filters.air.includes(d) ? 'on' : ''}`}
-                >
-                  {d}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'kind')}</span>
-            <div className="flex flex-wrap gap-1">
-              {kinds.map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => onFiltersChange({ ...filters, kind: toggleArr(filters.kind, k) })}
-                  className={`chip ${filters.kind.includes(k) ? 'on' : ''}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-1 pt-0.5">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <span className="w-14 shrink-0" />
-              <input
-                type="checkbox"
-                checked={filters.target}
-                onChange={(e) => onFiltersChange({ ...filters, target: e.target.checked })}
-                className="accent-amber-400 w-3.5 h-3.5"
-              />
-              {t(lang, 'targetOnly')}
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <span className="w-14 shrink-0" />
-              <input
-                type="checkbox"
-                checked={fitsBudgetOnly}
-                onChange={(e) => onFitsBudgetOnlyChange(e.target.checked)}
-                className="accent-emerald-400 w-3.5 h-3.5"
-              />
-              {t(lang, 'fitsBudgetOnly')}
-            </label>
+        {/* Smart 1-Click Quick-Filter Chips + Collapsible Advanced Filters Trigger */}
+        <div className="px-3.5 py-2 border-b border-white/10 shrink-0 space-y-2 bg-slate-950/20">
+          {/* Quick smart filter pills */}
+          <div className="flex flex-wrap gap-1">
             {takenSet.size > 0 && (
-              <label className="flex items-center gap-2 cursor-pointer">
-                <span className="w-14 shrink-0" />
-                <input
-                  type="checkbox"
-                  checked={hideTaken}
-                  onChange={(e) => onHideTakenChange(e.target.checked)}
-                  className="accent-rose-400 w-3.5 h-3.5"
-                />
-                {t(lang, 'hideTaken')} ({takenSet.size})
-              </label>
+              <button
+                type="button"
+                data-testid="chip-available-only"
+                onClick={() => onHideTakenChange(!hideTaken)}
+                className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                  hideTaken
+                    ? 'bg-emerald-500/25 text-emerald-100 border-emerald-400/60'
+                    : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                }`}
+              >
+                ✅ {t(lang, 'availableOnly')} ({availableCount})
+              </button>
             )}
+            <button
+              type="button"
+              data-testid="chip-sea-view"
+              onClick={() => onSeaViewOnlyChange(!seaViewOnly)}
+              className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                seaViewOnly
+                  ? 'bg-sky-500/25 text-sky-100 border-sky-400/60'
+                  : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+              }`}
+            >
+              🌊 {t(lang, 'seaViewOnly')}
+            </button>
+            <button
+              type="button"
+              data-testid="chip-park-view"
+              onClick={() => onParkViewOnlyChange(!parkViewOnly)}
+              className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                parkViewOnly
+                  ? 'bg-emerald-500/25 text-emerald-100 border-emerald-400/60'
+                  : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+              }`}
+            >
+              🌳 {t(lang, 'parkViewOnly')}
+            </button>
+            <button
+              type="button"
+              data-testid="chip-fits-budget"
+              onClick={() => onFitsBudgetOnlyChange(!fitsBudgetOnly)}
+              className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                fitsBudgetOnly
+                  ? 'bg-emerald-500/25 text-emerald-100 border-emerald-400/60'
+                  : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+              }`}
+            >
+              💰 {t(lang, 'fitsBudgetChip')}
+            </button>
+            <button
+              type="button"
+              data-testid="chip-target-only"
+              onClick={() => onFiltersChange({ ...filters, target: !filters.target })}
+              className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                filters.target
+                  ? 'bg-amber-400/25 text-amber-100 border-amber-400/60'
+                  : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+              }`}
+            >
+              🏷 {t(lang, 'targetChip')}
+            </button>
           </div>
 
-          <div className="flex items-center gap-2 pt-1 border-t border-white/5">
-            <span className="w-14 shrink-0 text-slate-400 pt-1">{t(lang, 'sort')}</span>
+          {/* Collapsible Advanced Filters Trigger + Inline Sort */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="toggle-filters-btn"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((v) => !v)}
+              className={`px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold border transition cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                filtersOpen || detailedFilterCount > 0
+                  ? 'bg-amber-400/20 text-amber-100 border-amber-400/50'
+                  : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
+              }`}
+            >
+              <span aria-hidden="true">⚙</span>
+              <span>{t(lang, 'filters')}</span>
+              {detailedFilterCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold">
+                  {detailedFilterCount}
+                </span>
+              )}
+              <span className="text-[10px] opacity-75">{filtersOpen ? '▴' : '▾'}</span>
+            </button>
+
             <select
               aria-label="Sort apartments"
               value={filters.sort}
               onChange={(e) => onFiltersChange({ ...filters, sort: e.target.value as SortKey })}
-              className="sel flex-1 mt-1"
+              className="sel flex-1 min-w-0 !py-1.5 text-[11.5px]"
             >
               <option value="score-desc">
-                {lang === 'he' ? 'ציון התאמה אישי · הגבוה ביותר' : 'Personal match score · best first'}
+                {he ? 'מיון: ציון התאמה אישי' : 'Sort: Best match score'}
               </option>
               <option value="rooms-desc">
-                {lang === 'he' ? 'חדרים · מהגדול לקטן' : 'Rooms · most first'}
+                {he ? 'מיון: חדרים (מהגדול לקטן)' : 'Sort: Rooms (most first)'}
               </option>
               <option value="rooms-asc">
-                {lang === 'he' ? 'חדרים · מהקטן לגדול' : 'Rooms · fewest first'}
+                {he ? 'מיון: חדרים (מהקטן לגדול)' : 'Sort: Rooms (fewest first)'}
               </option>
               <option value="bldg">
-                {lang === 'he' ? 'בניין → קומה → דירה' : 'Building → floor → apt'}
+                {he ? 'מיון: בניין → קומה → דירה' : 'Sort: Building → floor'}
               </option>
               <option value="floor-desc">
-                {lang === 'he' ? 'קומה · מהגבוהה לנמוכה' : 'Floor · highest first'}
+                {he ? 'מיון: קומה (מהגבוהה)' : 'Sort: Floor (highest)'}
               </option>
               <option value="floor-asc">
-                {lang === 'he' ? 'קומה · מהנמוכה לגבוהה' : 'Floor · lowest first'}
+                {he ? 'מיון: קומה (מהנמוכה)' : 'Sort: Floor (lowest)'}
               </option>
               <option value="area-desc">
-                {lang === 'he' ? 'שטח דירה · הגדול ביותר' : 'Apartment area · largest'}
+                {he ? 'מיון: שטח דירה (הגדול)' : 'Sort: Area (largest)'}
               </option>
               <option value="bal-desc">
-                {lang === 'he' ? 'מרפסת / גינה · הגדול ביותר' : 'Balcony / garden · largest'}
+                {he ? 'מיון: מרפסת / גינה' : 'Sort: Balcony / garden'}
               </option>
               <option value="price-asc">
-                {lang === 'he' ? 'מחיר · מהנמוך לגבוה' : 'Price · lowest'}
+                {he ? 'מיון: מחיר (מהנמוך)' : 'Sort: Price (lowest)'}
               </option>
               <option value="ppm-asc">
-                {lang === 'he' ? 'מחיר למ״ר · הנמוך ביותר' : 'Price per m² · lowest'}
+                {he ? 'מיון: מחיר למ״ר (הנמוך)' : 'Sort: Price / m² (lowest)'}
               </option>
             </select>
           </div>
-
-          <div className="flex items-center gap-2">
-            <span className="w-14 shrink-0 text-slate-400">{t(lang, 'group')}</span>
-            <select
-              aria-label="Group apartments"
-              value={filters.group}
-              onChange={(e) => onFiltersChange({ ...filters, group: e.target.value as GroupKey })}
-              className="sel flex-1"
-            >
-              <option value="rooms">{lang === 'he' ? 'לפי חדרים' : 'By rooms'}</option>
-              <option value="b">{lang === 'he' ? 'לפי בניין' : 'By building'}</option>
-              <option value="bf">{lang === 'he' ? 'לפי בניין וקומה' : 'By building & floor'}</option>
-              <option value="floor">{lang === 'he' ? 'לפי קומה' : 'By floor'}</option>
-              <option value="type">{lang === 'he' ? 'לפי דגם דירה' : 'By apartment type'}</option>
-              <option value="none">{lang === 'he' ? 'ללא קיבוץ' : 'No grouping'}</option>
-            </select>
-          </div>
         </div>
 
-        {/* Count bar */}
-        <div className="flex items-center justify-between px-3.5 py-1.5 text-[11px] text-slate-400 shrink-0">
-          <span>
-            {filtered.length} {t(lang, 'of')} {units.length} {t(lang, 'apartments').toLowerCase()}
-          </span>
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="hover:text-white underline-offset-2 hover:underline cursor-pointer"
+        {/* Expandable Detailed Filters Drawer (Hidden by default so 6–8 apartment cards fit immediately!) */}
+        {filtersOpen && (
+          <div
+            data-testid="advanced-filters-drawer"
+            className="shrink-0 px-3.5 py-2.5 space-y-2 border-b border-white/10 text-xs overflow-y-auto custom-scroll max-h-[38dvh] bg-slate-900/50"
           >
-            {t(lang, 'resetFilters')}
-          </button>
+            <div className="flex items-center gap-2">
+              <span className="w-14 shrink-0 text-slate-400">{t(lang, 'rooms')}</span>
+              <div className="flex flex-wrap gap-1">
+                {roomValues.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => onFiltersChange({ ...filters, rooms: toggleArr(filters.rooms, r) })}
+                    className={`chip ${filters.rooms.includes(r) ? 'on' : ''}`}
+                  >
+                    <span
+                      className="inline-block w-1.5 h-1.5 rounded-full me-1 align-middle"
+                      style={{ background: roomColor(r) }}
+                    />
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="w-14 shrink-0 text-slate-400">{t(lang, 'building')}</span>
+              <select
+                aria-label="Filter by building"
+                value={filters.b}
+                onChange={(e) => onFiltersChange({ ...filters, b: e.target.value })}
+                className="sel flex-1"
+              >
+                <option value="">
+                  {t(lang, 'allBuildings')}
+                  {availableBuildings.length < buildings.length ? ` (${availableBuildings.length})` : ''}
+                </option>
+                {availableBuildings.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.id} · {t(lang, 'plot')} {b.plot} ({availableCountByBldg[b.id]})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="w-14 shrink-0 text-slate-400">{t(lang, 'floor')}</span>
+              <select
+                aria-label="Minimum floor"
+                value={Math.max(filters.fmin, availableFloors[0])}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  onFiltersChange({ ...filters, fmin: Math.min(v, filters.fmax), fmax: Math.max(v, filters.fmax) });
+                }}
+                className="sel flex-1"
+              >
+                {availableFloors.map((f) => (
+                  <option key={f} value={f}>
+                    {localizeFloor(lang, f)}
+                  </option>
+                ))}
+              </select>
+              <span className="text-slate-500">{t(lang, 'to')}</span>
+              <select
+                aria-label="Maximum floor"
+                value={Math.min(filters.fmax, availableFloors[availableFloors.length - 1])}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  onFiltersChange({ ...filters, fmin: Math.min(filters.fmin, v), fmax: Math.max(filters.fmin, v) });
+                }}
+                className="sel flex-1"
+              >
+                {availableFloors.map((f) => (
+                  <option key={f} value={f}>
+                    {localizeFloor(lang, f)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="w-14 shrink-0 text-slate-400">{t(lang, 'air')}</span>
+              <div className="flex gap-1" dir="ltr">
+                {AIR_DIRS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => onFiltersChange({ ...filters, air: toggleArr(filters.air, d) })}
+                    className={`chip ${filters.air.includes(d) ? 'on' : ''}`}
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="w-14 shrink-0 text-slate-400">{t(lang, 'kind')}</span>
+              <div className="flex flex-wrap gap-1">
+                {kinds.map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => onFiltersChange({ ...filters, kind: toggleArr(filters.kind, k) })}
+                    className={`chip ${filters.kind.includes(k) ? 'on' : ''}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 pt-1 border-t border-white/5">
+              <span className="w-14 shrink-0 text-slate-400">{t(lang, 'group')}</span>
+              <select
+                aria-label="Group apartments"
+                value={filters.group}
+                onChange={(e) => onFiltersChange({ ...filters, group: e.target.value as GroupKey })}
+                className="sel flex-1"
+              >
+                <option value="rooms">{he ? 'לפי חדרים' : 'By rooms'}</option>
+                <option value="b">{he ? 'לפי בניין' : 'By building'}</option>
+                <option value="bf">{he ? 'לפי בניין וקומה' : 'By building & floor'}</option>
+                <option value="floor">{he ? 'לפי קומה' : 'By floor'}</option>
+                <option value="type">{he ? 'לפי דגם דירה' : 'By apartment type'}</option>
+                <option value="none">{he ? 'ללא קיבוץ' : 'No grouping'}</option>
+              </select>
+            </div>
+          </div>
+        )}
+
+        {/* Results Count Bar */}
+        <div className="flex items-center justify-between px-3.5 py-1.5 text-[11px] text-slate-400 shrink-0 border-b border-white/5">
+          <span>
+            <strong className="text-slate-200">{filtered.length}</strong> {t(lang, 'of')} {units.length}{' '}
+            {t(lang, 'apartments').toLowerCase()}
+          </span>
+          {activeFilterFlag && (
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="text-amber-300 hover:text-amber-200 underline-offset-2 hover:underline cursor-pointer font-medium"
+            >
+              {t(lang, 'resetFilters')}
+            </button>
+          )}
         </div>
 
-        {/* Scrollable List */}
+        {/* Scrollable Apartment / Building List (Now ~2.5× taller & effortless to browse!) */}
         <div className="flex-1 overflow-y-auto custom-scroll px-1.5 pb-2">
           {tab === 'buildings' ? (
             (activeFilterFlag ? availableBuildings : buildings).map((b) => {
@@ -797,13 +992,20 @@ export function SiteExplorer({
               );
             })
           ) : filtered.length === 0 ? (
-            <div className="text-center text-xs text-slate-400 py-10">{t(lang, 'noMatches')}</div>
+            <div className="text-center text-xs text-slate-400 py-10 space-y-2">
+              <div>{t(lang, 'noMatches')}</div>
+              {activeFilterFlag && (
+                <button type="button" onClick={onResetFilters} className="btn !py-1 !px-3 text-xs">
+                  {t(lang, 'resetFilters')}
+                </button>
+              )}
+            </div>
           ) : (
             groups.map((grp) => (
               <div key={grp.key}>
                 {grp.label && (
                   <div className="sticky top-0 z-[1] bg-slate-900/95 text-[11px] font-bold tracking-wide text-slate-300 px-2.5 pt-2.5 pb-1 flex justify-between">
-                    {lang === 'he' ? grp.label.replace(/\brooms\b/g, 'חדרים').replace(/^Building /, 'בניין ') : grp.label}
+                    {he ? grp.label.replace(/\brooms\b/g, 'חדרים').replace(/^Building /, 'בניין ') : grp.label}
                     <span className="text-slate-500 font-semibold">{grp.units.length}</span>
                   </div>
                 )}
@@ -869,7 +1071,7 @@ export function SiteExplorer({
                             {score}%
                           </span>
                           <span className="text-[12px] font-bold" style={{ color: roomColor(u.rooms) }}>
-                            {lang === 'he' ? `${u.rooms} ח׳` : `${u.rooms}r`}
+                            {he ? `${u.rooms} ח׳` : `${u.rooms}r`}
                           </span>
                         </div>
                         <div className={`text-[11px] ${u.price ? 'text-slate-200' : 'text-slate-500'}`}>

@@ -132,6 +132,15 @@ export function getAvailableFloors(
   return [...set].sort((a, b) => a - b);
 }
 
+/** Fast multi-token text search across building, apartment number, model type, room count & floor. */
+export function matchesUnitSearch(u: InventoryUnit, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  const tokens = q.split(/[\s,/-]+/).filter(Boolean);
+  const hay = `${u.id} ${u.b} ${u.apt} ${u.type} ${u.rooms} ${u.rooms}r fl${u.floor}`.toLowerCase();
+  return tokens.every((tok) => hay.includes(tok));
+}
+
 const cmpNull = (a: number | null, b: number | null): number =>
   a == null ? (b == null ? 0 : 1) : b == null ? -1 : a - b;
 

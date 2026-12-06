@@ -111,11 +111,21 @@ export interface UnderlayUiState {
   hasUnderlay: boolean;
 }
 
+export interface BalconyViewInfo {
+  unitId: string;
+  buildingId: string;
+  floor: number;
+  apt: number;
+  bearingDeg: number;
+  fov: number;
+}
+
 export interface EngineSnapshot {
   appMode: AppMode;
   camMode: CameraMode;
   currentAptKey: string;
   floorInfo: FloorViewInfo | null;
+  balconyView: BalconyViewInfo | null;
   fpsFov: number;
   showNeighbors: boolean;
   showParking: boolean;

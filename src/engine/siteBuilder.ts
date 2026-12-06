@@ -320,15 +320,18 @@ export class SiteMassingController {
     selectedUnit: InventoryUnit | null,
     selectedBuilding: string | null,
     selectedFloor: number | null,
+    allowedUnitIds: Set<string> | null = null,
   ): void {
     if (!this.built) return;
-    const filtered = isFiltered(filters);
+    const filtered = isFiltered(filters) || allowedUnitIds !== null;
     if (this.exteriorGroup) this.exteriorGroup.visible = !filtered;
 
     for (const mesh of this.slabs) {
       const { b, f, isDarkBand } = mesh.userData as SiteSlabUserData;
       const fu = this.unitsOn[`${b}|${f}`] ?? [];
-      const hit = fu.filter((u) => matchesFilters(u, filters));
+      const hit = fu.filter(
+        (u) => matchesFilters(u, filters) && (allowedUnitIds === null || allowedUnitIds.has(u.id)),
+      );
       const mat = mesh.material as THREE.MeshStandardMaterial;
       mat.emissive.setHex(0x000000);
       mat.opacity = 1;
@@ -343,7 +346,7 @@ export class SiteMassingController {
         mat.color.set(roomColor(Math.max(...hit.map((u) => u.rooms))));
       } else if (filtered) {
         mat.color.copy(C_LIGHT_STONE);
-        mat.opacity = 0.18;
+        mat.opacity = 0.16;
       } else if (selectedBuilding === b) {
         mat.color.copy(isDarkBand ? C_DARK_SLATE : C_LIGHT_STONE);
         mat.emissive.setHex(0x3a2a0a);

@@ -384,3 +384,11 @@ input[type='range']::-webkit-slider-thumb {
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
+
+/* Keyboard users get a clear focus ring on every interactive control (mouse clicks stay ring-free) */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible,
+.sel:focus-visible,
+input[type='range']:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+}

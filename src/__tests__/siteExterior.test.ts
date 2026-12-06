@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { APARTMENTS } from '../data/apartments';
 import {
   NEIGHBOR_CONTEXT_BLOCKS,
+  SAMMY_OFER_STADIUM,
   SITE_GARAGE_RAMPS,
   SITE_GEO_ORIGIN,
   SITE_PARKING_LOTS,
@@ -16,7 +17,7 @@ import {
   getBuildingBalconyBearings,
 } from '../engine/buildingExteriorBuilder';
 import { latLonToTileFrac, worldToLatLon } from '../engine/mapTileLayers';
-import { buildSiteSurroundings } from '../engine/siteEnvironment';
+import { buildResidentialFacadeBands, buildSiteSurroundings } from '../engine/siteEnvironment';
 import type { InventoryUnit } from '../types/site';
 
 function buildUnitsOn(): Record<string, InventoryUnit[]> {
@@ -138,7 +139,7 @@ describe('buildingExteriorBuilder', () => {
         expect(lot.w).toBeGreaterThanOrEqual(4.8);
         expect(lot.w).toBeLessThanOrEqual(6.5);
         // East curbside lots must NEVER block the Plot 214/215 entrance driveway at wy = -34
-        if (lot.cx > 140) {
+        if (lot.cx > 105) {
           const minY = lot.cy - lot.d / 2;
           const maxY = lot.cy + lot.d / 2;
           expect(maxY < -38 || minY > -30, `${lot.id} must not overlap wy=-34 driveway`).toBe(true);
@@ -149,25 +150,76 @@ describe('buildingExteriorBuilder', () => {
       }
     }
 
-    // 2. Verify ZERO neighbor/coastal buildings overlap any N-S or E-W street or highway corridor!
+    // 1b. Scale invariants, measured on the official plot plans (מגרש-211/214/215 ground-floor sheets)
+    const allXs = BUILDINGS.flatMap((b) => b.poly.map((p) => p[0]));
+    expect(Math.min(...allXs)).toBeGreaterThan(-115);
+    expect(Math.max(...allXs)).toBeLessThan(115);
+    // Plot 215: D13 west wall -> D15 east wall measures ~83-88 m on the 1:100 sheet
+    const p215Xs = BUILDINGS.filter((b) => b.plot === 215).flatMap((b) => b.poly.map((p) => p[0]));
+    const p215Span = Math.max(...p215Xs) - Math.min(...p215Xs);
+    expect(p215Span).toBeGreaterThan(80);
+    expect(p215Span).toBeLessThan(90);
+    // Plot 211: B2 west wall -> B4 east wall measures ~99 m on the 1:250 sheet
+    const spanX = (ids: string[]) => {
+      const xs = BUILDINGS.filter((b) => ids.includes(b.id)).flatMap((b) => b.poly.map((p) => p[0]));
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(spanX(['B2', 'B4'])).toBeGreaterThan(94);
+    expect(spanX(['B2', 'B4'])).toBeLessThan(104);
+    // Every footprint must be able to hold its own floor: footprint area >= net apartment area of its
+    // largest floor (a too-small scale makes the 3D floor plates spill out of their buildings).
+    const polyArea = (p: [number, number][]) =>
+      Math.abs(p.reduce((a, [x, y], i) => a + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0)) / 2;
+    const netByFloor = new Map<string, number>();
+    for (const u of UNITS_RAW) {
+      const k = `${u[0]}|${u[2]}`;
+      netByFloor.set(k, (netByFloor.get(k) ?? 0) + u[5]);
+    }
+    for (const b of BUILDINGS) {
+      const maxNet = Math.max(...[...netByFloor].filter(([k]) => k.startsWith(`${b.id}|`)).map(([, v]) => v));
+      expect(polyArea(b.poly), `${b.id} footprint smaller than its apartments`).toBeGreaterThan(maxNet * 1.1);
+    }
+    // No project building may sit on a surface parking lot or garage ramp
+    for (const b of BUILDINGS) {
+      const xs = b.poly.map((p) => p[0]);
+      const ys = b.poly.map((p) => p[1]);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const rects = [
+        ...SITE_PARKING_LOTS.map((l) => ({ id: l.id, cx: l.cx, cy: l.cy, w: l.w, d: l.d })),
+        ...SITE_GARAGE_RAMPS.map((r) => {
+          const ns = r.descendDir === 'N' || r.descendDir === 'S';
+          return { id: r.id, cx: r.cx, cy: r.cy, w: ns ? r.w : r.len, d: ns ? r.len : r.w };
+        }),
+      ];
+      for (const r of rects) {
+        const hit = x1 > r.cx - r.w / 2 && x0 < r.cx + r.w / 2 && y1 > r.cy - r.d / 2 && y0 < r.cy + r.d / 2;
+        expect(hit, `${b.id} overlaps ${r.id}`).toBe(false);
+      }
+    }
+
+    // 2. Verify ZERO neighbor/coastal/Neot-Peres buildings overlap any N-S or E-W street or highway corridor!
     const nsRoads: { name: string; x: number; halfW: number; yMin: number; yMax: number }[] = [
-      { name: 'David Elazar Blvd', x: -1045, halfW: 7.5, yMin: -850, yMax: 950 },
-      { name: 'Coastal Railway', x: -1010, halfW: 7.0, yMin: -900, yMax: 900 },
-      { name: 'Highway 2', x: -960, halfW: 15.0, yMin: -900, yMax: 900 },
-      { name: 'Coastal Spine', x: -710, halfW: 6.5, yMin: -395, yMax: 610 },
-      { name: 'Highway 4', x: -445, halfW: 16.0, yMin: -900, yMax: 900 },
-      { name: 'Neot Yam Blvd', x: -286, halfW: 7.0, yMin: -220, yMax: 385 },
-      { name: 'Shweger St', x: -162, halfW: 7.0, yMin: -238, yMax: 385 },
-      { name: 'Benedikt St', x: 162, halfW: 7.0, yMin: -240, yMax: 385 },
-      { name: 'Route 11', x: 360, halfW: 12.0, yMin: -900, yMax: 900 },
+      { name: 'David Elazar Blvd', x: -1165, halfW: 7.5, yMin: -850, yMax: 1350 },
+      { name: 'Coastal Railway', x: -1127, halfW: 7.0, yMin: -900, yMax: 1350 },
+      { name: 'Highway 2', x: -1080, halfW: 15.0, yMin: -900, yMax: 1350 },
+      { name: 'Coastal Spine', x: -790, halfW: 6.5, yMin: -395, yMax: 1080 },
+      { name: 'Highway 4', x: -495, halfW: 16.0, yMin: -900, yMax: 1350 },
+      { name: 'Neot Yam Blvd', x: -345, halfW: 7.0, yMin: -220, yMax: 610 },
+      { name: 'Shweger / Sammy Ofer Blvd', x: -129, halfW: 7.5, yMin: -240, yMax: 1320 },
+      { name: 'Benedikt St', x: 129, halfW: 7.0, yMin: -240, yMax: 610 },
+      { name: 'Neot Peres East Ring', x: 205, halfW: 6.5, yMin: 610, yMax: 1280 },
+      { name: 'Route 11', x: 314, halfW: 12.0, yMin: -900, yMax: 1350 },
     ];
     const ewRoads: { name: string; y: number; halfW: number; xMin: number; xMax: number }[] = [
-      { name: 'Yitzhak Navon Blvd', y: 114, halfW: 8.5, xMin: -445, xMax: 352 },
-      { name: 'South Park Rd', y: -144, halfW: 7.0, xMin: -445, xMax: 352 },
-      { name: 'North Hwy4 Connector', y: 204, halfW: 7.0, xMin: -445, xMax: -286 },
-      { name: 'Coastal E-W S', y: 198, halfW: 7.0, xMin: -1045, xMax: -445 },
-      { name: 'Coastal E-W N', y: 490, halfW: 7.5, xMin: -1045, xMax: -445 },
-      { name: 'North Perimeter', y: 385, halfW: 7.5, xMin: -435, xMax: 352 },
+      { name: 'Yitzhak Navon Blvd', y: 119, halfW: 8.5, xMin: -495, xMax: 310 },
+      { name: 'South Park Rd', y: -150, halfW: 7.0, xMin: -495, xMax: 310 },
+      { name: 'Mid Neot Navon Cross', y: 250, halfW: 7.0, xMin: -495, xMax: 310 },
+      { name: 'North Neot Navon Rd', y: 388, halfW: 7.5, xMin: -495, xMax: 310 },
+      { name: 'Sammy Ofer South Rd', y: 610, halfW: 8.0, xMin: -495, xMax: 310 },
+      { name: 'Flieman Ave (Stadium N)', y: 1045, halfW: 8.0, xMin: -495, xMax: 205 },
+      { name: 'Coastal E-W S', y: 198, halfW: 7.0, xMin: -1165, xMax: -495 },
+      { name: 'Coastal E-W N', y: 510, halfW: 7.5, xMin: -1165, xMax: -495 },
+      { name: 'Coastal E-W MATAM N', y: 880, halfW: 7.0, xMin: -1165, xMax: -495 },
     ];
     for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
       const bMinX = nb.cx - nb.w / 2;
@@ -184,28 +236,58 @@ describe('buildingExteriorBuilder', () => {
         const yHits = bMaxY > rd.y - rd.halfW && bMinY < rd.y + rd.halfW;
         expect(xHits && yHits, `Building ${nb.id} must not overlap ${rd.name}`).toBe(false);
       }
+      // Must not overlap Sammy Ofer Stadium footprint
+      const stadOverlap =
+        Math.abs(nb.cx - SAMMY_OFER_STADIUM.cx) < (nb.w + SAMMY_OFER_STADIUM.w) / 2 &&
+        Math.abs(nb.cy - SAMMY_OFER_STADIUM.cy) < (nb.d + SAMMY_OFER_STADIUM.d) / 2;
+      expect(stadOverlap, `Building ${nb.id} must not overlap Sammy Ofer Stadium`).toBe(false);
     }
 
-    // 3. True 1:1 Haifa scale: coastal towers sit ~1,080 m west of Shmurat Almogim (~1.14 km to sea)
+    // 2b. Context blocks never overlap each other (Neot Navon / Neot Peres infill stays on its own plots)
+    const blocks = NEIGHBOR_CONTEXT_BLOCKS;
+    for (let i = 0; i < blocks.length; i++) {
+      for (let j = i + 1; j < blocks.length; j++) {
+        const a = blocks[i];
+        const c = blocks[j];
+        const hit = Math.abs(a.cx - c.cx) < (a.w + c.w) / 2 && Math.abs(a.cy - c.cy) < (a.d + c.d) / 2;
+        expect(hit, `${a.id} overlaps ${c.id}`).toBe(false);
+      }
+    }
+    // Neot Peres reads as a full neighbourhood (more than 25 blocks north of Sammy Ofer South Rd)
+    expect(blocks.filter((b) => b.id.startsWith('NP-')).length).toBeGreaterThan(25);
+    const bands = buildResidentialFacadeBands([], []);
+    const counts = bands.children.map((m) => (m as THREE.InstancedMesh).count);
+    expect(counts).toHaveLength(2);
+    expect(Math.min(...counts)).toBeGreaterThan(500);
+
+    // 3. True 1:1 Haifa scale: coastal towers sit ~1,200 m west (~1.26 km to sea), Neot Peres extends north > +1100 m
     const minWx = Math.min(...NEIGHBOR_CONTEXT_BLOCKS.map((b) => b.cx));
-    expect(minWx).toBeLessThan(-1050);
+    const maxWy = Math.max(...NEIGHBOR_CONTEXT_BLOCKS.map((b) => b.cy));
+    expect(minWx).toBeLessThan(-1180);
+    expect(maxWy).toBeGreaterThan(1100);
+    expect(NEIGHBOR_CONTEXT_BLOCKS.some((b) => b.id.startsWith('NP-'))).toBe(true);
     expect(NEIGHBOR_CONTEXT_BLOCKS.some((b) => b.kind === 'beach-tower')).toBe(true);
     expect(NEIGHBOR_CONTEXT_BLOCKS.some((b) => b.kind === 'office')).toBe(true);
     expect(NEIGHBOR_CONTEXT_BLOCKS.some((b) => b.kind === 'industrial')).toBe(true);
     expect(NEIGHBOR_CONTEXT_BLOCKS.some((b) => b.kind === 'campus')).toBe(true);
 
-    // 4. Web Mercator geodetic projection around Shmurat Almogim produces valid Haifa tiles
+    // 4. Web Mercator geodetic projection around Shmurat Almogim & Sammy Ofer Stadium (32.7831°N, 34.9652°E)
     const origin = worldToLatLon(0, 0);
     expect(origin.lat).toBeCloseTo(SITE_GEO_ORIGIN.lat, 5);
     expect(origin.lon).toBeCloseTo(SITE_GEO_ORIGIN.lon, 5);
+    const stadiumGeo = worldToLatLon(SAMMY_OFER_STADIUM.cx, SAMMY_OFER_STADIUM.cy);
+    expect(stadiumGeo.lat).toBeCloseTo(32.78311, 3);
+    expect(stadiumGeo.lon).toBeCloseTo(34.96517, 3);
     const tile = latLonToTileFrac(origin.lat, origin.lon, 16);
     expect(Math.floor(tile.x)).toBeGreaterThan(39100);
     expect(Math.floor(tile.x)).toBeLessThan(39200);
     expect(Math.floor(tile.y)).toBeGreaterThan(26400);
     expect(Math.floor(tile.y)).toBeLessThan(26500);
 
-    // 5. Every road/street/parking/landmark label has both EN and HE text
-    expect(SITE_ROAD_LABELS.length).toBeGreaterThanOrEqual(20);
+    // 5. Every road/street/parking/landmark label has both EN and HE text (including Stadium & Neot Peres)
+    expect(SITE_ROAD_LABELS.length).toBeGreaterThanOrEqual(24);
+    expect(SITE_ROAD_LABELS.some((l) => l.id === 'lbl-stadium')).toBe(true);
+    expect(SITE_ROAD_LABELS.some((l) => l.id === 'lbl-nperes')).toBe(true);
     for (const lbl of SITE_ROAD_LABELS) {
       expect(lbl.en.trim().length).toBeGreaterThan(0);
       expect(lbl.he.trim().length).toBeGreaterThan(0);
