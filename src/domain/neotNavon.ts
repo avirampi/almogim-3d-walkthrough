@@ -32,7 +32,11 @@ export const NEOT_NAVON_MASSING: NeighborMassing[] = PLAN_FOOTPRINTS.map((f, i) 
   const dev = DEVELOPERS.find((d) => d.id === proj?.developerId);
   const def = f.id ? PROJECT_BUILDINGS.find((b) => b.project === f.project && b.id === f.id) : undefined;
   const info = plotInfo(f.plot);
-  const kind = def?.kind ?? f.kind;
+  const towerRank = PLAN_FOOTPRINTS.filter(
+    (o) => o.plot === f.plot && o.kind === 'tower' && o.areaM2 > f.areaM2,
+  ).length;
+  const kind =
+    def?.kind ?? (f.kind === 'tower' && towerRank < (info?.maxTowers ?? Infinity) ? 'tower' : 'midrise');
   // A building's own published top floor wins; otherwise the plot's tower / midrise storeys.
   const storeys =
     def?.floors != null ? def.floors + 1 : ((kind === 'tower' ? info?.towerStoreys : info?.midStoreys) ?? 8);

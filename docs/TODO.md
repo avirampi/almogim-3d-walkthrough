@@ -1,0 +1,75 @@
+# Neot Navon: validation log and TODO
+
+_Last updated 2026-12-06. Status: ✅ verified · 🟡 partly verified / inferred · ❌ open (no public source yet) ·
+🔁 needs a recheck when the source appears. Data lives in `src/data/neotNavonPlots.ts` (who / tender / storeys),
+`src/data/neotNavonPlan.ts` (generated footprints), `src/data/projects.ts` (registry and caveats)._
+
+## 1. Automated checks (run on every `npm run validate`)
+
+| Check                                                                          | Where                            | Result                                                             |
+| ------------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------ |
+| Neighbourhood map fits Almogim's 15 buildings                                  | `tools/build_neot_navon_plan.py` | ✅ 0.92 m RMS                                                      |
+| Every traced footprint lies inside its zoning-plan plot                        | `neotNavonPlan.test.ts`          | ✅ all 153 within 4 m                                              |
+| Footprints per plot frozen (218: 9, 222: 4, 223: 2, 207/208: 6 …)              | generator + test                 | ✅                                                                 |
+| Every published building (Shbiro 218/222/223, Eshel towers) found exactly once | `neotNavonPlan.test.ts`          | ✅                                                                 |
+| Published programs match the map                                               | `neotNavonPlan.test.ts`          | ✅ Sela 6 towers, Shoval 2 + 12, Sharabat 6, Shbiro rental 1 tower |
+| Every plot's project is in the registry and lists that plot                    | `neotNavonPlan.test.ts`          | ✅                                                                 |
+| No building sits on a street, highway or the stadium                           | `siteExterior.test.ts`           | ✅                                                                 |
+| Density: floor area per plan unit within 120–240 m²                            | `neotNavonPlan.test.ts`          | ✅ after one fix (plot 205, below)                                 |
+| Unit tables: counts and room mix match the lottery PDFs                        | `tools/build_project_units.py`   | ✅ Shbiro 164 / 38 / 54, Eshel 356                                 |
+| Browser E2E (desktop + mobile)                                                 | CI                               | ✅ green on PR 3                                                   |
+
+**Density check, how to read it.** Footprint × storeys ÷ units the plan allows. Almogim's own buildings give
+162–169 m²/unit and the neighbours with published heights 157–224. Results for the plots with assumed heights
+(midrise 8 floors, tower 20): 201: 165 · 202: 171 · 204: 153 · 206: 163 · 217: 137 · 224: 181 · 225: 180 ·
+226: 180 · 227: 230. Plot 205 came out at 262 with two towers, far above anything published, so it now has one
+tower (216, close to Eshel's 207–213 on plots 207/208).
+
+## 2. Ownership and program: what was checked
+
+| Item                                          | Status | Finding                                                                                                                                                                                                                       | Source                                          |
+| --------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Plots 203 + 205 belong to Eshel (2nd complex) | ✅     | Tender 159/2022 complex ב lists "304-0086512 — 203" and "— 205", 427 units, winner אשל הירדן                                                                                                                                  | wizbid.co.il/tenders/20220159                   |
+| Plots 228 + 229 tender winner                 | ✅     | Complex א, 387 units, winner אפי קפיטל                                                                                                                                                                                        | wizbid.co.il/tenders/20220159                   |
+| Who bought 228 + 229 from Afi Capital         | 🟡     | No source names the buyer. Shoval Touch (401 units, 14 buildings: 2 × 22-floor towers + 8–9-floor buildings) matches the plots and the map; Madlan has a page "מגרשים 228 229 במבואות הדרומיים" that did not load             | nadlancenter 7860, 15486                        |
+| Which pair of 224–227 went to Shtit           | ❌     | It is one whole tender unit (249 Mechir LaMishtaken = half of Kaham's 498), so either 224 + 225 or 226 + 227; no article names the plots. Article 8315 calls part of it "Neot Peres A", which conflicts with plan 304-0086512 | nadlancenter 2318, 8315, 9214; bizportal 821966 |
+| Plot 217                                      | ❌     | No tender found in ILA results or news; modelled as drawn on the neighbourhood map, low confidence                                                                                                                            | takanon 3050301                                 |
+| Topaz = plot 201 (178), Z.N. = plot 202 (159) | 🟡     | Tender 362/2023 per wizbid; but 178 and 159 are also the plan figures of plots 224 / 226, so the unit split should be confirmed on the tender page itself                                                                     | wizbid 20230362, nadlancenter 10336             |
+| Sharabat HIFA = plot 216                      | ✅     | Tender 165/2020; Yad2: 6 buildings (5 boutique + 1 tower), floors 0–22                                                                                                                                                        | wizbid 20200165, yad2 18390                     |
+| Shbiro 218 heights                            | ✅     | Eight 8-floor buildings + one 25-floor tower (Shvager); 223 tower 24 floors (Benedikt)                                                                                                                                        | ice 1020967, calcalist s1uleiwwye               |
+
+## 3. Heights: what is assumed
+
+| Plots                | Developer           | In the model                                     | Status                                                 | What would confirm it                                                                            |
+| -------------------- | ------------------- | ------------------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| 204, 206             | Y.A. Alon           | 1 tower × 20 + midrise × 8                       | ❌ assumed                                             | Lottery 2182 booklet / permit                                                                    |
+| 203, 205             | Eshel (2nd complex) | towers × 20, midrise × 8; 205 limited to 1 tower | ❌ assumed                                             | Lottery 2241 booklet                                                                             |
+| 201, 202             | Topaz, Z.N.         | 1 tower × 20 + midrise × 8                       | ❌ assumed                                             | Lotteries 2505 / 2506                                                                            |
+| 224–227              | Hanan Mor / Shtit   | towers × 20, midrise × 8                         | ❌ assumed                                             | Shtit / Kaham permits (419 units permitted vs 356 in the plan: real buildings are likely taller) |
+| 217                  | not marketed        | 1 tower × 20 + midrise × 8                       | ❌ assumed                                             | A future tender                                                                                  |
+| 209–213, 221         | Sela                | towers × 20, midrise × 9                         | 🟡 "up to 9" is the maximum, real midrise may be lower | Sela floor plans                                                                                 |
+| 216                  | Sharabat            | tower 23, midrise × 8                            | 🟡 midrise height not published                        | Yad2 project page details                                                                        |
+| 228, 229             | Shoval              | towers × 22, midrise × 9                         | 🟡 "8–9" published                                     | Shoval floor plans                                                                               |
+| 207, 208 (non-tower) | Eshel               | 7 floors each                                    | 🟡 range 3–7 published, building numbers not           | Eshel building annex                                                                             |
+
+Not found online: Eshel's building numbers per footprint (207-2 … 208-6) and the plan's building annex
+(נספח בינוי) with per-building heights. These would let every midrise get its own height.
+
+## 4. Known approximations in the 3D scene
+
+- Streets are drawn in the gaps between plots, not as surveyed; widths are typical, not measured.
+- Small retail pavilions (< 150 m²) on the map are not modelled.
+- The Almogim site frame comes from an illustrated map: against the zoning plan's grid it is ~7% larger, so
+  distances far from Almogim (coast, Highway 2) are approximate.
+- The "Surroundings" panel (`NeighborhoodModal`) still lists the older developer directory from
+  `neighborhoodData.ts`, not the new registry.
+
+## 5. TODO
+
+1. 🔁 Recheck the Shoval purchase of 228–229 and the Shtit pair (Madlan project pages, Shtit's site) when reachable.
+2. 🔁 Confirm Topaz / Z.N. unit counts on the tender 362/2023 page.
+3. Point the "Surroundings" panel at `projects.ts` + `neotNavonPlots.ts` so the app shows the validated owners.
+4. Click a neighbour building in 3D → show developer, plot, floors and the confidence above.
+5. Floor by floor: Shbiro 218 first (booklets per building are public), then 222 / 223, then Eshel 207 / 208.
+6. Apartment by apartment: model Shbiro and Eshel apartment types from the 1:50 / 1:100 plans like `src/data/apartments/`.
+7. When the plan's building annex or a developer booklet appears, replace each "assumed" height above.

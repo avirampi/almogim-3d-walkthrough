@@ -116,6 +116,8 @@ export interface PlotInfo {
   midStoreys: number;
   /** Whether the storey counts were published for this project, or assumed from the plan and the area. */
   storeysFrom: 'published' | 'assumed';
+  /** At most this many towers on the plot (the largest ≥ 600 m² footprints); the rest are midrise. */
+  maxTowers?: number;
   tender: string | null;
   confidence: Confidence;
   note?: string;

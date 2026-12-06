@@ -65,8 +65,10 @@ export const PLOT_INFO: PlotInfo[] = [
     towerStoreys: 20,
     midStoreys: 8,
     storeysFrom: 'assumed',
+    maxTowers: 1,
     tender: '159/2022',
     confidence: 'high',
+    note: 'Two footprints are tower-sized, but two 20-floor towers would give 262 m² per plan unit (Eshel builds ~210): one tower.',
   },
   {
     plot: 206,

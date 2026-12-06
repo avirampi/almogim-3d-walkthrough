@@ -107,6 +107,26 @@ describe('Neot Navon buildings placed from the zoning plan', () => {
           ).toBe(false);
   });
 
+  // Density check of the storey counts: built floor area (footprint × storeys) per unit the plan allows.
+  // Almogim's own buildings give 162–169 m²/unit and the published neighbours 157–224, so a plot far outside
+  // 120–240 means a wrong storey count or tower count.
+  it('keeps every plot near the neighbourhood density (120–240 m² of floor area per plan unit)', () => {
+    const area = (p: [number, number][]) =>
+      Math.abs(
+        p.reduce((s, [x, y], i) => s + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0),
+      ) / 2;
+    for (const info of PLOT_INFO) {
+      if (!info.planUnits || info.project === 'almogim-shmurat') continue;
+      const gfa = NEOT_NAVON_MASSING.filter((m) => m.plot === info.plot).reduce(
+        (s, m) => s + area(m.poly) * m.storeys,
+        0,
+      );
+      const perUnit = gfa / info.planUnits;
+      expect(perUnit, `plot ${info.plot}`).toBeGreaterThan(120);
+      expect(perUnit, `plot ${info.plot}`).toBeLessThan(240);
+    }
+  });
+
   it('finds the nearest edge of a footprint along a ray', () => {
     const sq: [number, number][] = [
       [10, -5],

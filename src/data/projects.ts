@@ -288,7 +288,7 @@ export const PROJECTS: ProjectDef[] = [
       'https://www.nadlancenter.co.il/article/7860',
     ],
     caveats:
-      'No documents on the project page. Plots 228–229 (387 units) were won by Afi Capital in tender 159/2022 (lottery 2242) and sold on; that Shoval bought them is inferred from its matching program (2 towers + 12 buildings on the map).',
+      'No documents on the project page. Plots 228–229 (387 units) were won by Afi Capital in tender 159/2022 (lottery 2242) and sold on; that Shoval bought them is inferred: no source names the buyer, but Shoval Touch (401 units, 14 buildings: 2 × 22-floor towers + 8–9-floor buildings) matches the 387-unit plots and the 2 towers + 12 buildings on the map.',
   },
   {
     id: 'y-alon',
@@ -399,8 +399,13 @@ export const PROJECTS: ProjectDef[] = [
     website: null,
     ingest: 'listed',
     docs: [],
-    sources: ['https://wizbid.co.il/tenders/20180337', 'https://www.nadlancenter.co.il/article/9214'],
-    caveats: 'Hanan Mor sold two of its four plots (419 units) to Shtit Group; which pair is not published.',
+    sources: [
+      'https://wizbid.co.il/tenders/20180337',
+      'https://www.nadlancenter.co.il/article/9214',
+      'https://www.nadlancenter.co.il/article/8315',
+    ],
+    caveats:
+      'Hanan Mor sold one of its two tender units (2 plots, 419 permitted units, 249 Mechir LaMishtaken = half of 498) to Shtit Group; which pair is not published.',
   },
   {
     id: 'hanan-mor-a',
@@ -415,8 +420,13 @@ export const PROJECTS: ProjectDef[] = [
     website: null,
     ingest: 'listed',
     docs: [],
-    sources: ['https://wizbid.co.il/tenders/20180337', 'https://www.nadlancenter.co.il/article/9214'],
-    caveats: 'Hanan Mor sold two of its four plots (419 units) to Shtit Group; which pair is not published.',
+    sources: [
+      'https://wizbid.co.il/tenders/20180337',
+      'https://www.nadlancenter.co.il/article/9214',
+      'https://www.nadlancenter.co.il/article/8315',
+    ],
+    caveats:
+      'Hanan Mor sold one of its two tender units (2 plots, 419 permitted units, 249 Mechir LaMishtaken = half of 498) to Shtit Group; which pair is not published.',
   },
   {
     id: 'ila-217',
