@@ -10,6 +10,7 @@ import { CompassHud } from './components/CompassHud';
 import { MapLayersControl } from './components/MapLayersControl';
 import { MobileJoystick } from './components/MobileJoystick';
 import { ModeHint } from './components/ModeHint';
+import { createHintStore, sameSnapshotExceptHint } from './components/hintStore';
 import { NeighborhoodModal } from './components/NeighborhoodModal';
 import { SiteExplorer } from './components/SiteExplorer';
 import { UnitDetailsPanel } from './components/UnitDetailsPanel';
@@ -187,6 +188,15 @@ export default function App() {
     }
   });
   const [snapshot, setSnapshot] = useState<EngineSnapshot>(INITIAL_SNAPSHOT);
+  const [hintStore] = useState(() => createHintStore(INITIAL_SNAPSHOT.hint));
+  // Hover over buildings only changes the hint: update the hint store and skip the app-wide re-render.
+  const onEngineSnapshot = useCallback(
+    (next: EngineSnapshot) => {
+      hintStore.set(next.hint);
+      setSnapshot((prev) => (sameSnapshotExceptHint(prev, next) ? prev : next));
+    },
+    [hintStore],
+  );
   const [filters, setFilters] = useState<ExplorerFilters>(() =>
     loadJson(FILTERS_STORAGE_KEY, { ...FILTER_DEFAULT }),
   );
@@ -500,7 +510,7 @@ export default function App() {
   useEffect(() => {
     if (!canvasHostRef.current || !labelsHostRef.current) return;
     const engine = new WalkthroughEngine(canvasHostRef.current, labelsHostRef.current, {
-      onSnapshot: setSnapshot,
+      onSnapshot: onEngineSnapshot,
       onSitePickUnit: (unitId) => {
         const u = UNIT_BY_ID[unitId];
         if (u) selectUnit(u);
@@ -554,7 +564,7 @@ export default function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, [selectUnit, selectBuilding, openUnitIn3D]);
+  }, [selectUnit, selectBuilding, openUnitIn3D, onEngineSnapshot]);
 
   // Compute extra-filtered allowed unit IDs so 3D buildings showcase ONLY available / matching units!
   const allowedUnitIds = useMemo<Set<string> | null>(() => {
@@ -991,7 +1001,7 @@ export default function App() {
             }
           />
           <ModeHint
-            text={snapshot.hint}
+            store={hintStore}
             siteMode={isSiteMode}
             hideOnMobile={sidebarOpen || (!isSiteMode && snapshot.camMode === 'fps')}
           />

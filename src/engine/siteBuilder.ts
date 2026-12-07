@@ -284,7 +284,9 @@ export class SiteMassingController {
           map: isDarkBand ? facades.charcoal : facades.limestone,
           roughness: 0.78,
           metalness: 0.05,
-          transparent: true,
+          // Opaque until a filter fades the slab (see updateColors): opaque slabs skip the
+          // back-to-front transparent pass and get early depth rejection behind the facades.
+          transparent: false,
         });
         this.ownedMaterials.push(mat);
 
@@ -357,7 +359,12 @@ export class SiteMassingController {
       if (selectedBuilding === b && selectedFloor === f && !(selectedUnit && selectedUnit.floor === f)) {
         mat.emissive.setHex(0x92400e);
       }
-      mat.depthWrite = mat.opacity === 1;
+      const faded = mat.opacity < 1;
+      if (mat.transparent !== faded) {
+        mat.transparent = faded;
+        mat.needsUpdate = true; // three.js compiles opaque materials with an OPAQUE define
+      }
+      mat.depthWrite = !faded;
       if (mesh.children[0]) mesh.children[0].visible = mat.opacity === 1;
     }
   }
