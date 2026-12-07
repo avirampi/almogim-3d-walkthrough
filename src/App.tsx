@@ -174,6 +174,12 @@ export default function App() {
   const labelsHostRef = useRef<HTMLDivElement | null>(null);
   const compassDialRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<WalkthroughEngine | null>(null);
+  // The compass HUD unmounts while the full apartments list is open; a callback ref hands every
+  // new dial element to the engine (a plain ref left it rotating a detached node).
+  const setCompassDial = useCallback((el: HTMLDivElement | null) => {
+    compassDialRef.current = el;
+    engineRef.current?.setCompassElement(el);
+  }, []);
 
   const [lang, setLang] = useState<Lang>(() => {
     try {
@@ -993,7 +999,7 @@ export default function App() {
       {!listPageOpen && (
         <>
           <CompassHud
-            dialRef={compassDialRef}
+            dialRef={setCompassDial}
             siteMode={isSiteMode}
             fpsMobile={!isSiteMode && snapshot.camMode === 'fps'}
             hideOnMobile={
