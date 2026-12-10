@@ -19,7 +19,8 @@ const TEXT = {
   en: {
     signIn: 'Sign in',
     title: 'Sign in to sync',
-    blurb: 'Your wishlist, taken marks and budget follow you to every device. We email you a one-time link, no password.',
+    blurb:
+      'Your wishlist, taken marks and budget follow you to every device. We email you a one-time link, no password.',
     email: 'Email',
     send: 'Email me a link',
     sending: 'Sending…',
@@ -96,7 +97,7 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
     cloud.status === 'error' ? 'bg-rose-400' : cloud.status === 'syncing' ? 'bg-amber-300' : 'bg-emerald-400';
 
   return (
-    <div ref={rootRef} className={`relative ${className}`}>
+    <div ref={rootRef} className={`relative items-center gap-1 ${className || 'flex'}`}>
       <button
         type="button"
         data-testid="account-button"
@@ -115,6 +116,23 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
           tx.signIn
         )}
       </button>
+      {signedIn && (
+        <button
+          type="button"
+          data-testid="sign-out-button"
+          onClick={() => {
+            setOpen(false);
+            setPhase('idle');
+            void signOut();
+          }}
+          title={tx.signOut}
+          aria-label={tx.signOut}
+          className="btn !py-1.5 !px-2.5 min-h-[36px] text-[12px] font-bold whitespace-nowrap"
+        >
+          <span aria-hidden>⎋</span>
+          <span className="hidden sm:inline ms-1">{tx.signOut}</span>
+        </button>
+      )}
       {open && (
         <div
           role="dialog"
@@ -133,7 +151,11 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
                   {cloud.status === 'syncing' ? tx.syncing : cloud.status === 'error' ? tx.error : tx.synced}
                 </span>
                 {cloud.status === 'error' && (
-                  <button type="button" className="btn !py-0.5 !px-2 text-[11px] ms-auto" onClick={() => void syncNow()}>
+                  <button
+                    type="button"
+                    className="btn !py-0.5 !px-2 text-[11px] ms-auto"
+                    onClick={() => void syncNow()}
+                  >
                     {tx.retry}
                   </button>
                 )}

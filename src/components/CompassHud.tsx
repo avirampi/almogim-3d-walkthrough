@@ -7,12 +7,7 @@ interface CompassHudProps {
   hideOnMobile?: boolean;
 }
 
-export function CompassHud({
-  dialRef,
-  siteMode,
-  fpsMobile = false,
-  hideOnMobile = false,
-}: CompassHudProps) {
+export function CompassHud({ dialRef, siteMode, fpsMobile = false, hideOnMobile = false }: CompassHudProps) {
   return (
     <div
       id="compass-hud"
@@ -32,7 +27,9 @@ export function CompassHud({
           id="compass-dial"
           className="relative w-full h-full flex items-center justify-center transition-transform duration-75"
         >
-          <span className="absolute top-0.5 md:top-1 text-[9px] md:text-[10px] font-bold text-rose-400">N</span>
+          <span className="absolute top-0.5 md:top-1 text-[9px] md:text-[10px] font-bold text-rose-400">
+            N
+          </span>
           <span className="absolute bottom-0.5 md:bottom-1 text-[8px] md:text-[9px] font-semibold text-slate-400">
             S
           </span>

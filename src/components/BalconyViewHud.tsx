@@ -51,7 +51,9 @@ export function BalconyViewHud({
       <div className="glass px-3 py-2 flex flex-wrap items-center justify-center gap-2 text-xs shadow-2xl border-amber-400/40">
         {/* Title & Elevation */}
         <div className="flex items-center gap-2 pe-1">
-          <span className="text-base" aria-hidden="true">🌅</span>
+          <span className="text-base" aria-hidden="true">
+            🌅
+          </span>
           <div className="leading-tight">
             <div className="font-bold text-amber-200 flex items-center gap-1.5">
               <span>
@@ -63,7 +65,8 @@ export function BalconyViewHud({
             </div>
             <div className="text-[10.5px] text-slate-300 flex flex-wrap items-center gap-1.5">
               <span>
-                {he ? 'כיוון' : 'Facing'} {compass8Label(balcony.bearingDeg)} ({Math.round(balcony.bearingDeg)}°)
+                {he ? 'כיוון' : 'Facing'} {compass8Label(balcony.bearingDeg)} (
+                {Math.round(balcony.bearingDeg)}°)
               </span>
               {view && view.seaView === 'direct' && (
                 <span className="px-1.5 py-0.2 rounded bg-sky-500/25 text-sky-200 font-semibold">
@@ -117,12 +120,17 @@ export function BalconyViewHud({
           onClick={onToggleNeighbors}
           title={he ? 'הצג/הסתר מגדלים עתידיים מסביב' : 'Compare with/without future neighbor towers'}
           className={`btn !py-1 !px-2 text-[11px] ${
-            showNeighbors
-              ? '!bg-emerald-500/20 !text-emerald-200 !border-emerald-400/40'
-              : 'text-slate-300'
+            showNeighbors ? '!bg-emerald-500/20 !text-emerald-200 !border-emerald-400/40' : 'text-slate-300'
           }`}
         >
-          🏘 {he ? (showNeighbors ? 'שכנים: מוצגים' : 'שכנים: מוסתרים') : showNeighbors ? 'Neighbors: On' : 'Neighbors: Off'}
+          🏘{' '}
+          {he
+            ? showNeighbors
+              ? 'שכנים: מוצגים'
+              : 'שכנים: מוסתרים'
+            : showNeighbors
+              ? 'Neighbors: On'
+              : 'Neighbors: Off'}
         </button>
 
         {/* Telephoto / Wide FOV Zoom + Reset */}

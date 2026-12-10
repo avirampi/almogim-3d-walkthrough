@@ -284,11 +284,7 @@ export function AvailabilityImportModal({
               >
                 {he ? 'בחר קובץ מהמחשב' : 'Choose File'}
               </button>
-              <button
-                type="button"
-                onClick={handleDownloadSample}
-                className="btn !py-1.5 !px-3 text-xs"
-              >
+              <button type="button" onClick={handleDownloadSample} className="btn !py-1.5 !px-3 text-xs">
                 {he ? 'הורד קובץ דוגמה (CSV)' : 'Download Sample CSV'}
               </button>
             </div>
@@ -308,9 +304,7 @@ export function AvailabilityImportModal({
               value={pasteText}
               onChange={(e) => handlePasteChange(e.target.value)}
               placeholder={
-                he
-                  ? 'דוגמה:\nבניין,דירה\nA1,45\nA7,60\nC14,9'
-                  : 'Example:\nBuilding,Apt\nA1,45\nA7,60\nC14,9'
+                he ? 'דוגמה:\nבניין,דירה\nA1,45\nA7,60\nC14,9' : 'Example:\nBuilding,Apt\nA1,45\nA7,60\nC14,9'
               }
               className="w-full rounded-xl bg-slate-900/80 border border-white/15 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-amber-400/60 font-mono"
             />
@@ -379,7 +373,10 @@ export function AvailabilityImportModal({
                 }`}
               >
                 <div className="font-bold text-xs">
-                  🔎 {he ? 'זוהתה עמודת סטטוס (זמינה / נמכרה)' : 'Auto-detected Status Column (Available / Sold)'}
+                  🔎{' '}
+                  {he
+                    ? 'זוהתה עמודת סטטוס (זמינה / נמכרה)'
+                    : 'Auto-detected Status Column (Available / Sold)'}
                 </div>
                 <div className="text-[10.5px] text-slate-400 mt-0.5">
                   {he

@@ -203,7 +203,11 @@ export function CompareDrawer({
                     const bear = u.m && u.fit !== 'type' ? computeBalconyBearing(APARTMENTS, u.m) : null;
                     return (
                       <td key={u.id} className="py-2.5 px-3 font-semibold text-amber-300">
-                        {bear != null ? compass8Label(bear) : <span className="text-slate-500">unverified</span>}
+                        {bear != null ? (
+                          compass8Label(bear)
+                        ) : (
+                          <span className="text-slate-500">unverified</span>
+                        )}
                       </td>
                     );
                   })}

@@ -71,9 +71,7 @@ export function MobileJoystick({ onMove }: MobileJoystickProps) {
       {/* Movable thumb knob */}
       <div
         className={`w-12 h-12 rounded-full border-2 shadow-lg pointer-events-none transition-colors ${
-          knob.active
-            ? 'bg-sky-400/90 border-white shadow-sky-500/40'
-            : 'bg-white/25 border-white/40'
+          knob.active ? 'bg-sky-400/90 border-white shadow-sky-500/40' : 'bg-white/25 border-white/40'
         }`}
         style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
       />

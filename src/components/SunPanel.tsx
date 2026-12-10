@@ -42,7 +42,13 @@ export function SunPanel({
   };
 
   return (
-    <div className={compact ? 'bg-white/5 border border-white/10 rounded-xl p-2.5' : 'bg-white/5 border border-white/10 rounded-xl p-3'}>
+    <div
+      className={
+        compact
+          ? 'bg-white/5 border border-white/10 rounded-xl p-2.5'
+          : 'bg-white/5 border border-white/10 rounded-xl p-3'
+      }
+    >
       <div className="flex items-center justify-between mb-1.5">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
           Sun &amp; Daylight
