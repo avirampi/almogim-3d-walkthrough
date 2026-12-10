@@ -205,7 +205,7 @@ export const PLOT_INFO: PlotInfo[] = [
     storeysFrom: 'assumed',
     tender: null,
     confidence: 'low',
-    note: 'No tender found; buildings as drawn on the neighbourhood map.',
+    note: 'No tender found, but an aerial photo of Dec 2026 shows a built tower on this plot: owner unknown, not unmarketed.',
   },
   {
     plot: 218,
