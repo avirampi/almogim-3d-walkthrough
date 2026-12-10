@@ -6,7 +6,6 @@ import {
   SITE_GARAGE_RAMPS,
   SITE_PARKING_LOTS,
 } from '../data/neighborhoodData';
-import { NEOT_NAVON_ASPHALT } from '../data/neotNavonPaving';
 import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING } from '../domain/neotNavon';
 import type { BuildingDef } from '../types/site';
 
@@ -56,35 +55,7 @@ function nearNeighbor(wx: number, wy: number, pad: number): boolean {
   return false;
 }
 
-/** Asphalt traced from the neighbourhood map, with bounding boxes so most points skip the polygon test. */
-const ASPHALT_INDEX = NEOT_NAVON_ASPHALT.map((poly) => {
-  const xs = poly[0].map((p) => p[0]);
-  const ys = poly[0].map((p) => p[1]);
-  return { poly, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-});
-
-function insideRing(x: number, y: number, ring: [number, number][]): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-/** On a street, driveway or parking court of the neighbourhood map (outer ring minus its holes). */
-export function onNeotNavonAsphalt(wx: number, wy: number): boolean {
-  for (const a of ASPHALT_INDEX) {
-    if (wx < a.x0 || wx > a.x1 || wy < a.y0 || wy > a.y1) continue;
-    if (!insideRing(wx, wy, a.poly[0])) continue;
-    if (!a.poly.slice(1).some((h) => insideRing(wx, wy, h))) return true;
-  }
-  return false;
-}
-
 function onCoreRoadOrParking(wx: number, wy: number): boolean {
-  if (onNeotNavonAsphalt(wx, wy)) return true;
   // Neot Navon streets (zoning plan 304-0086512) and the roads leading out of it
   for (const r of NEOT_NAVON_ROADS) if (distanceToLocalRoad(wx, wy, r) < r.w / 2 + 4) return true;
   if (Math.abs(wx - 344) < 18) return true;  // Route 11 (Carmel Foothills)

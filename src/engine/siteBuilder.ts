@@ -14,12 +14,10 @@ import {
   buildPlotMarks,
   buildSiteSurroundings,
   createDetailedSiteGroundTexture,
-  createNeotNavonPavingTexture,
   createRegionalGroundTexture,
   REGIONAL_GROUND,
   SITE_OVERLAY_BOUNDS,
 } from './siteEnvironment';
-import { NEOT_NAVON_PAVING_BOUNDS } from '../data/neotNavonPaving';
 
 export type { SiteMapLayer };
 
@@ -59,8 +57,6 @@ export class SiteMassingController {
   private horizonPlane: THREE.Mesh | null = null;
   private regPlane: THREE.Mesh | null = null;
   private mapPlane: THREE.Mesh | null = null;
-  private pavingPlane: THREE.Mesh | null = null;
-  private pavingTextures: Partial<Record<'landscape' | 'plan', THREE.Texture | null>> = {};
   private exteriorGroup: THREE.Group | null = null;
   private landscapeGroup: THREE.Group | null = null;
   private oceanGroup: THREE.Group | null = null;
@@ -145,16 +141,6 @@ export class SiteMassingController {
     if (this.oceanGroup) this.oceanGroup.visible = !isGeoTiles;
     // Show our transparent Shmurat Almogim parking & walkway decal on Landscape, Plan, and Hybrid (hide on raw Satellite/Streets)
     if (this.mapPlane) this.mapPlane.visible = layer === 'landscape' || layer === 'plan' || layer === 'hybrid';
-    // Streets, driveways, parking courts and paths traced from the neighbourhood map: same layers as the decal
-    if (this.pavingPlane) {
-      this.pavingPlane.visible = layer === 'landscape' || layer === 'plan' || layer === 'hybrid';
-      const pMat = this.pavingPlane.material as THREE.MeshStandardMaterial;
-      const pTex = this.getPavingTexture(layer === 'plan' ? 'plan' : 'landscape');
-      if (pMat.map !== pTex) {
-        pMat.map = pTex;
-        pMat.needsUpdate = true;
-      }
-    }
     // Keep 3D parked cars/ramps visible when toggled on, except hide on pure raw Satellite so bare satellite earth stays clean
     if (this.parkingGroup) this.parkingGroup.visible = this.showParking && layer !== 'satellite';
     // Match distant horizon skirt color seamlessly to the active map layer
@@ -169,17 +155,6 @@ export class SiteMassingController {
     if (this.landscapeGroup) {
       this.landscapeGroup.visible = layer === 'landscape' || layer === 'plan' || layer === 'hybrid';
     }
-  }
-
-  private getPavingTexture(style: 'landscape' | 'plan'): THREE.Texture | null {
-    if (style in this.pavingTextures) return this.pavingTextures[style] ?? null;
-    const tex = createNeotNavonPavingTexture(style);
-    if (tex) {
-      tex.anisotropy = this.maxAnisotropy;
-      this.ownedTextures.push(tex);
-    }
-    this.pavingTextures[style] = tex;
-    return tex;
   }
 
   private getOrCreateLayerTexture(layer: SiteMapLayer): THREE.Texture | null {
@@ -234,31 +209,6 @@ export class SiteMassingController {
     this.regPlane.position.set(REGIONAL_GROUND.cx, -0.11, -REGIONAL_GROUND.cy);
     this.regPlane.receiveShadow = true;
     this.group.add(this.regPlane);
-
-    // Every Neot Navon street, internal driveway, parking court and path, traced from the neighbourhood map
-    const pavingTex = this.getPavingTexture(this.mapLayer === 'plan' ? 'plan' : 'landscape');
-    if (pavingTex) {
-      const [px0, py0, px1, py1] = NEOT_NAVON_PAVING_BOUNDS;
-      const pavingGeo = new THREE.PlaneGeometry(px1 - px0, py1 - py0);
-      const pavingMat = new THREE.MeshStandardMaterial({
-        map: pavingTex,
-        transparent: true,
-        roughness: 0.95,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -0.5,
-        polygonOffsetUnits: -0.5,
-      });
-      this.sharedGeos.push(pavingGeo);
-      this.ownedMaterials.push(pavingMat);
-      this.pavingPlane = new THREE.Mesh(pavingGeo, pavingMat);
-      this.pavingPlane.rotation.x = -Math.PI / 2;
-      this.pavingPlane.position.set((px0 + px1) / 2, -0.06, -(py0 + py1) / 2);
-      this.pavingPlane.receiveShadow = true;
-      this.pavingPlane.renderOrder = -1;
-      this.pavingPlane.visible = this.mapLayer === 'landscape' || this.mapLayer === 'plan' || this.mapLayer === 'hybrid';
-      this.group.add(this.pavingPlane);
-    }
 
     // Seamless transparent-background Shmurat Almogim internal site decal (ZERO rectangular green seam!)
     const groundTex = createDetailedSiteGroundTexture(this.buildings);
