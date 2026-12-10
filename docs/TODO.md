@@ -57,7 +57,13 @@ Not found online: Eshel's building numbers per footprint (207-2 … 208-6) and t
 
 ## 4. Known approximations in the 3D scene
 
-- Streets are drawn in the gaps between plots, not as surveyed; widths are typical, not measured.
+- Streets (`NEOT_NAVON_ROADS`) are traced from the red (approved road) areas of zoning plan 304-0086512
+  (Dec 2026 check: `/mnt/project-files/neot-navon/roads-vs-zoning-plan.jpg`). Centrelines are straight
+  approximations of the plan's curves; widths are typical, not measured. Not roads in the plan, so drawn as
+  green strips with footpaths: north of Almogim (y ≈ 106), between 215/219/220 and 229–231 (y ≈ -105),
+  y ≈ 347 and x ≈ -271. Street names other than Shweger and Benedikt are not confirmed; "Yitzhak Navon
+  Blvd" is put on the main east–west road, the one the map lines with shops.
+- Plot 215's "south bays" are removed: they sat inside plot 229 and the plan has no street there.
 - Small retail pavilions (< 150 m²) on the map are not modelled.
 - The Almogim site frame comes from an illustrated map: against the zoning plan's grid it is ~7% larger, so
   distances far from Almogim (coast, Highway 2) are approximate.

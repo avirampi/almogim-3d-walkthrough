@@ -4,6 +4,7 @@ import { APARTMENTS } from '../data/apartments';
 import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLACED_PLOT_RECTS } from '../domain/neotNavon';
 import {
   NEIGHBOR_CONTEXT_BLOCKS,
+  NEOT_NAVON_ROADS,
   SAMMY_OFER_STADIUM,
   SITE_GARAGE_RAMPS,
   SITE_GEO_ORIGIN,
@@ -132,7 +133,7 @@ describe('buildingExteriorBuilder', () => {
   });
 
   it('QA spatial & scale invariants: zero building-on-road overlaps, realistic parking scale, and 1:1 Haifa geodetic alignment', () => {
-    expect(SITE_PARKING_LOTS.length).toBe(6);
+    expect(SITE_PARKING_LOTS.length).toBe(5);
     expect(SITE_GARAGE_RAMPS.length).toBe(3);
 
     // 1. Verify realistic parking lot dimensions (5-6m single row, 15-16m double row) & no driveway blockage at wy = -34
@@ -209,22 +210,9 @@ describe('buildingExteriorBuilder', () => {
       { name: 'Highway 2', x: -1080, halfW: 15.0, yMin: -900, yMax: 1350 },
       { name: 'Coastal Spine', x: -790, halfW: 6.5, yMin: -395, yMax: 1080 },
       { name: 'Highway 4', x: -560, halfW: 16.0, yMin: -900, yMax: 1350 },
-      { name: 'Neot Yam Blvd', x: -402, halfW: 6.0, yMin: -222, yMax: 370 },
-      { name: 'Plot street 205/207', x: -271, halfW: 5.0, yMin: -30, yMax: 347 },
-      { name: 'Shweger / Sammy Ofer Blvd', x: -129, halfW: 7.5, yMin: -240, yMax: 1320 },
-      { name: 'Benedikt St', x: 129, halfW: 6.0, yMin: -105, yMax: 347 },
-      { name: 'Benedikt St north', x: 113, halfW: 6.0, yMin: 347, yMax: 610 },
-      { name: 'Neot Peres East Ring', x: 205, halfW: 6.5, yMin: 610, yMax: 1280 },
       { name: 'Route 11', x: 344, halfW: 12.0, yMin: -900, yMax: 1350 },
     ];
     const ewRoads: { name: string; y: number; halfW: number; xMin: number; xMax: number }[] = [
-      { name: 'Yitzhak Navon Blvd', y: 106, halfW: 4.5, xMin: -272, xMax: 333 },
-      { name: 'Street north of 229–231', y: -105, halfW: 4.0, xMin: 10, xMax: 333 },
-      { name: 'South Park Rd', y: -222, halfW: 5.5, xMin: -545, xMax: 333 },
-      { name: 'Mid Neot Navon Cross', y: 216, halfW: 5.5, xMin: -545, xMax: 333 },
-      { name: 'North Neot Navon Rd', y: 347, halfW: 5.5, xMin: -545, xMax: 333 },
-      { name: 'Sammy Ofer South Rd', y: 610, halfW: 6.5, xMin: -545, xMax: 333 },
-      { name: 'Flieman Ave (Stadium N)', y: 1045, halfW: 8.0, xMin: -545, xMax: 205 },
       { name: 'Coastal E-W S', y: 198, halfW: 7.0, xMin: -1165, xMax: -575 },
       { name: 'Coastal E-W N', y: 510, halfW: 7.5, xMin: -1165, xMax: -575 },
       { name: 'Coastal E-W MATAM N', y: 880, halfW: 7.0, xMin: -1165, xMax: -575 },
@@ -250,6 +238,19 @@ describe('buildingExteriorBuilder', () => {
         const xHits = bMaxX > rd.xMin && bMinX < rd.xMax;
         const yHits = bMaxY > rd.y - rd.halfW && bMinY < rd.y + rd.halfW;
         expect(xHits && yHits, `Building ${nb.id} must not overlap ${rd.name}`).toBe(false);
+      }
+      for (const rd of NEOT_NAVON_ROADS) {
+        for (let i = 0; i < rd.pts.length - 1; i++) {
+          const [ax, ay] = rd.pts[i];
+          const [bx, by] = rd.pts[i + 1];
+          const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2);
+          for (let k = 0; k <= n; k++) {
+            const x = ax + ((bx - ax) * k) / n;
+            const y = ay + ((by - ay) * k) / n;
+            const hit = x > bMinX - rd.w / 2 && x < bMaxX + rd.w / 2 && y > bMinY - rd.w / 2 && y < bMaxY + rd.w / 2;
+            expect(hit, `Building ${nb.id} must not overlap ${rd.en}`).toBe(false);
+          }
+        }
       }
       // Must not overlap Sammy Ofer Stadium footprint
       const stadOverlap =

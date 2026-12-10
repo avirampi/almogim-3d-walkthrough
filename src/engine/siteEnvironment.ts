@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  NEOT_NAVON_ROADS,
   SAMMY_OFER_STADIUM,
   SITE_GARAGE_RAMPS,
   SITE_PARKING_LOTS,
@@ -24,12 +25,12 @@ export const REGIONAL_GROUND = {
   cy: 260,
 } as const;
 
-/** Transparent internal site overlay covering Plots 211/214/215, SW Park, and all 6 parking lots cleanly without clipping outer roads/roundabouts. */
+/** Transparent internal site overlay covering Plots 211/214/215, SW Park, and all 5 parking lots cleanly without clipping outer roads/roundabouts. */
 export const SITE_OVERLAY_BOUNDS = {
   w: 256,
   h: 286,
   cx: 0,
-  cy: -16, // wy = -159 .. +127 (reaches South Park Rd at -150 & Yitzhak Navon Blvd at +106 cleanly)
+  cy: -16, // wy = -159 .. +127
 } as const;
 
 /**
@@ -483,26 +484,8 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
   drawRoadStroke([[-1165, 880], [-575, 880]], 11);
   drawRoadStroke([[-790, 1080], [-790, -395]], 10); // Clean central spine dividing MATAM / Kfar Samir / Kfar Galim!
 
-  // --- 5. Full Calibrated Neot Navon & Neot Peres Road Grid (Exact Match to Satellite!) ---
-  // East-West Avenues
-  // Every Neot Navon street runs in a gap between the plots of zoning plan 304-0086512
-  // (tools/build_neot_navon_plan.py), so none crosses a placed building.
-  drawRoadStroke([[-272, 106], [333, 106]], 9);         // Yitzhak Navon Blvd (commercial avenue)
-  drawRoadStroke([[10, -105], [333, -105]], 8);          // Street between plots 215/219/220 and 229–231
-  drawRoadStroke([[-545, -222], [333, -222]], 11);       // South Park Rd (south of plots 228–231)
-  drawRoadStroke([[-545, -200], [-190, -245], [333, -245]], 12, true); // Tirat Carmel Border Rd
-  drawRoadStroke([[-545, 216], [333, 216]], 11);         // Mid Neot Navon Cross St
-  drawRoadStroke([[-545, 347], [333, 347]], 11, true);   // North Neot Navon / School Rd
-  drawRoadStroke([[-545, 610], [333, 610]], 13, true);   // Sammy Ofer South Rd / Neot Peres South Border
-  drawRoadStroke([[-545, 1045], [205, 1045]], 13, true); // Flieman Ave / Sammy Ofer North Rd
-
-  // North-South Collectors (Neot Yam -402, plot street -271, Shweger/Sammy Ofer Blvd -129, Benedikt +129, Neot Peres East +205)
-  drawRoadStroke([[-402, 370], [-402, -222]], 11);
-  drawRoadStroke([[-271, 347], [-271, -30]], 10);
-  drawRoadStroke([[-129, 1320], [-129, -240]], 13, true); // Central Spine straight up to Sammy Ofer & Neot Peres!
-  drawRoadStroke([[129, 347], [129, -105]], 11);          // Benedikt St
-  drawRoadStroke([[113, 610], [113, 347]], 11);           // Benedikt St north (between plots 221/224 and 222/225)
-  drawRoadStroke([[205, 1280], [205, 610]], 10);          // Neot Peres East Ring Rd (bordering Carmel slope)
+  // --- 5. Neot Navon streets, traced from zoning plan 304-0086512 (see NEOT_NAVON_ROADS) ---
+  for (const r of NEOT_NAVON_ROADS) drawRoadStroke(r.pts, r.w, r.median ?? false);
 
   // Shmurat Almogim Parking Entrance Driveways painted continuously on regional layer too (ZERO seam!)
   drawRoadStroke([[-129, 95], [-110, 95]], 8.0);
@@ -531,14 +514,12 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     ctx.arc(cx, cy, rM * mToPx, 0, Math.PI * 2);
     ctx.fill();
   };
-  drawRoundabout(-129, 106, 6.5);
-  drawRoundabout(129, 106, 6.5);
   drawRoundabout(-402, 216, 6.0);
-  drawRoundabout(-129, 347, 6.0);
-  drawRoundabout(-129, 610, 7.2);   // Real Sammy Ofer South Roundabout
+  drawRoundabout(-129, 216, 6.5);
+  drawRoundabout(129, 216, 6.5);
   drawRoundabout(-129, 1045, 7.2);  // Real Sammy Ofer North Roundabout
   drawRoundabout(205, 1045, 6.0);   // Real Neot Peres East Roundabout
-  drawRoundabout(-129, -222, 5.5);
+  drawRoundabout(-150, -222, 5.5);
 
   // Crisp zebra crosswalks at Shmurat Almogim's boulevard crossings
   const drawCrosswalk = (wx: number, wy: number, horizontal: boolean) => {
@@ -552,10 +533,10 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
       }
     }
   };
-  drawCrosswalk(-2, 106, false);
-  drawCrosswalk(-78, 106, false);
-  drawCrosswalk(74, 106, false);
-  drawCrosswalk(-2, -222, false);
+  drawCrosswalk(-2, 216, false);
+  drawCrosswalk(-78, 216, false);
+  drawCrosswalk(74, 216, false);
+  drawCrosswalk(-60, -222, false);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -567,7 +548,7 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
  * for Shmurat Almogim (Plots 211, 214, 215 & SW Park):
  *   - ZERO opaque green rectangle → ZERO rectangular seams or cut roundabouts!
  *   - Composites cleanly over Architectural Landscape, Satellite Hybrid, and Plot Plan layers!
- *   - Draws all 6 properly scaled parking lots (open curb throats, realistic 5.2 m stalls, blue accessible bays)
+ *   - Draws all 5 properly scaled parking lots (open curb throats, realistic 5.2 m stalls, blue accessible bays)
  *   - Draws all 3 underground garage entry approaches cleanly clear of bike trails & plot badges
  *   - Draws Plot 211 circular lawn, limestone walkways, N–S green spine + red bike lane reaching South Park Rd, and SW park!
  */
@@ -680,7 +661,7 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
   drawDriveway(48, -34, 48, -22, 6.8);       // Plot 214/215 West Throat → Plot 214 Underground Garage Ramp
   drawDriveway(17, -46, 46, -34, 6.4);       // Plot 214/215 West Throat → Plot 215 Underground Garage Ramp
 
-  // --- 4. ALL 6 PROPERLY SCALED SURFACE PARKING LOTS (with open entry throats!) ---
+  // --- 4. ALL 5 PROPERLY SCALED SURFACE PARKING LOTS (with open entry throats!) ---
   const drawParkingLot = (lot: SiteParkingLotDef) => {
     const [x, y] = toPx(lot.cx - lot.w / 2, lot.cy + lot.d / 2);
     const pw = lot.w * mToPx;
@@ -1314,7 +1295,7 @@ function createGableRoofGeometry(widthX: number, depthZ: number, peakH: number):
  *   - Unified, zero-Z-fighting animated Mediterranean Sea + stone breakwaters (West, wx <= -1140)
  *   - Smooth sculpted Mount Carmel ridge strictly east of Route 11 (wx >= 400)
  *   - Separate `parkingGroup` (all 3 underground garage portals) & `oceanGroup` (hides cleanly on raw Satellite/Street Map if desired)
- *   - Multi-species trees, parked cars in all 6 lots, live Hwy 4 & Hwy 2 traffic, and Coastal Train
+ *   - Multi-species trees, parked cars in all 5 lots, live Hwy 4 & Hwy 2 traffic, and Coastal Train
  *   - Full 3D buildings from Shmurat Almogim all the way to the sea shore (`neighborsGroup`)
  */
 /**
@@ -1626,7 +1607,7 @@ export function buildSiteSurroundings(
     landscapeGroup.add(pole);
   }
 
-  // --- 5. Multi-Species Trees, Parked Cars in All 6 Lots, Hwy 4 & Hwy 2 Cars, Coastal Train & Street Props ---
+  // --- 5. Multi-Species Trees, Parked Cars in All 5 Lots, Hwy 4 & Hwy 2 Cars, Coastal Train & Street Props ---
   const props = buildSiteLandscapeProps(buildings, ownedGeos, ownedMats);
   landscapeGroup.add(props.group);
   parkingGroup.add(props.parkedCarsGroup);

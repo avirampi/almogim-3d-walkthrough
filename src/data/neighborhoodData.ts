@@ -319,20 +319,7 @@ export const SITE_PARKING_LOTS: SiteParkingLotDef[] = [
     labelEn: 'P · East Curb Bays (S)',
     labelHe: 'P · חניות מזרח 215',
   },
-  {
-    id: 'park-215-south',
-    plot: 215,
-    cx: 66,
-    cy: -95.3, // north curb of the street between Plot 215 (-82) and Shoval's Plot 229 (-111)
-    w: 80,
-    d: 5.4,
-    layout: 'single-ew',
-    stalls: 29,
-    accessibleStalls: 2,
-    openSide: 'S',
-    labelEn: 'P · Plot 215 South Bays',
-    labelHe: 'P · חניות דרום 215',
-  },
+
   {
     id: 'park-211-west',
     plot: 211,
@@ -559,6 +546,62 @@ export const NEIGHBOR_CONTEXT_BLOCKS: NeighborContextBlock[] = [
  * Floating 3D map labels for roads, streets, highways, parking lots, Sammy Ofer Stadium,
  * Neot Peres, and coastal landmarks.
  */
+export interface LocalRoadDef {
+  id: string;
+  en: string;
+  /** Centreline in site metres (x East, y North). */
+  pts: [number, number][];
+  /** Carriageway width in metres. */
+  w: number;
+  /** Divided carriageway with a planted median. */
+  median?: boolean;
+}
+
+/**
+ * Neot Navon's streets, traced from zoning plan 304-0086512 (red = approved road) in the site frame of
+ * tools/build_neot_navon_plan.py, plus the roads that lead out of the plan area. The ground texture, the
+ * tree / lamp placement and the "no building on a street" test all read this one list.
+ * Not roads in the plan (green open space with footpaths): the strip north of Almogim (y ≈ 106), the strip
+ * between 215/219/220 and 229–231 (y ≈ -105), y ≈ 347 and the strip between 204/205 and 206/207 (x ≈ -271).
+ */
+export const NEOT_NAVON_ROADS: LocalRoadDef[] = [
+  // East–west
+  { id: 'navon', en: 'Yitzhak Navon Blvd (main boulevard, commercial plots 201–203)', pts: [[-545, 216], [333, 216]], w: 13 },
+  { id: 'n-208-211', en: 'Street north of plots 208/211', pts: [[-215, 92], [-129, 92]], w: 9 },
+  { id: 's-214-215', en: 'Street between 214/218 and 215/219/220', pts: [[55, -33], [333, -33]], w: 9 },
+  { id: 'n-221-223', en: 'Street between 224/225 and 221–223', pts: [[40, 475], [333, 475]], w: 10 },
+  { id: 'n-201', en: 'Street north of plot 201', pts: [[-515, 497], [-185, 497]], w: 11 },
+  { id: 'south-park', en: 'South Park Rd (south of plots 228–231)', pts: [[-150, -222], [333, -222]], w: 11 },
+  { id: 'south-west', en: 'South-west road (Neot Yam → South Park Rd)', pts: [[-530, -30], [-240, -215], [-150, -222]], w: 11 },
+  { id: 'tirat-carmel', en: 'Tirat Carmel Border Rd', pts: [[-545, -200], [-190, -245], [333, -245]], w: 12, median: true },
+  { id: 'sammy-ofer-s', en: 'Sammy Ofer South Rd (west of the plan)', pts: [[-545, 610], [-185, 610]], w: 13, median: true },
+  { id: 'flieman', en: 'Flieman Ave / Sammy Ofer North Rd', pts: [[-545, 1045], [205, 1045]], w: 13, median: true },
+  // North–south
+  { id: 'neot-yam', en: 'Neot Yam Blvd (west of 202–205)', pts: [[-402, 300], [-402, 40], [-470, 40]], w: 11 },
+  { id: 'shweger', en: 'Yeshayahu Shweger St', pts: [[-129, 285], [-129, -160], [-150, -222]], w: 13 },
+  { id: 'north-link', en: 'North link to Sammy Ofer Blvd', pts: [[-185, 497], [-185, 640], [-129, 700], [-129, 1320]], w: 13, median: true },
+  { id: 'benedikt-n', en: 'Rabbi B.Z. Benedikt St (212/216 – 213/217)', pts: [[129, 290], [129, 100]], w: 11 },
+  { id: 'benedikt-s', en: 'Rabbi B.Z. Benedikt St (214 – 218)', pts: [[129, 45], [129, -33]], w: 11 },
+  { id: 'n-221-222', en: 'Street between 221/224 and 222/225', pts: [[113, 560], [113, 410]], w: 11 },
+  { id: 'cds-228-229', en: 'Cul-de-sac between Shoval 228 and 229', pts: [[18, -222], [18, -112]], w: 9 },
+  { id: 'cds-229-230', en: 'Cul-de-sac between 229 and 230', pts: [[165, -222], [165, -112]], w: 9 },
+  { id: 'neot-peres-east', en: 'Neot Peres East Ring Rd', pts: [[205, 1280], [205, 610]], w: 10 },
+];
+
+/** Distance (m) from a point to the nearest Neot Navon street centreline. */
+export function distanceToLocalRoad(wx: number, wy: number, road: LocalRoadDef): number {
+  let best = Infinity;
+  for (let i = 0; i < road.pts.length - 1; i++) {
+    const [ax, ay] = road.pts[i];
+    const [bx, by] = road.pts[i + 1];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((wx - ax) * dx + (wy - ay) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(wx - ax - t * dx, wy - ay - t * dy));
+  }
+  return best;
+}
+
 export const SITE_ROAD_LABELS: SiteRoadLabelDef[] = [
   // --- Official Israeli Highways & Regional Arterials ---
   { id: 'lbl-hw4-n',  wx: -560,  wy: 225,  elev: 8,  kind: 'highway', routeNum: '4',  en: 'Highway 4 · Sderot HaHagana',       he: 'כביש 4 · שדרות ההגנה',        minDist: 160, maxDist: 2300 },
@@ -568,7 +611,7 @@ export const SITE_ROAD_LABELS: SiteRoadLabelDef[] = [
   { id: 'lbl-rail',   wx: -1127, wy: -150, elev: 6,  kind: 'street',                  en: 'Haifa Coastal Railway',             he: 'מסילת הרכבת החופית',          minDist: 240, maxDist: 1800 },
 
   // --- Neot Navon & Neot Peres Neighborhood Streets ---
-  { id: 'lbl-navon',    wx: -2,    wy: 106,  elev: 4.5, kind: 'street', en: 'Yitzhak Navon Blvd (Commercial)', he: 'שדרות יצחק נבון (מסחר)',    minDist: 25,  maxDist: 750 },
+  { id: 'lbl-navon',    wx: 40,    wy: 216,  elev: 4.5, kind: 'street', en: 'Yitzhak Navon Blvd (Commercial)', he: 'שדרות יצחק נבון (מסחר)',    minDist: 25,  maxDist: 750 },
   { id: 'lbl-shweger',  wx: -129,  wy: 32,   elev: 4.5, kind: 'street', en: 'Yeshayahu Shweger St',            he: 'רחוב ישעיהו שווגר',         minDist: 25,  maxDist: 650 },
   { id: 'lbl-benedikt', wx: 129,   wy: 32,   elev: 4.5, kind: 'street', en: 'Rabbi B.Z. Benedikt St',          he: 'רחוב הרב בנימין זאב בנידיק', minDist: 25,  maxDist: 650 },
   { id: 'lbl-spark',    wx: 0,     wy: -222, elev: 4.5, kind: 'street', en: 'South Park Rd · Tirat Carmel',    he: 'דרך הפארק הדרומי',          minDist: 25,  maxDist: 750 },
@@ -582,7 +625,6 @@ export const SITE_ROAD_LABELS: SiteRoadLabelDef[] = [
   { id: 'lbl-p211n', wx: -78,   wy: 95,     elev: 3.5, kind: 'parking', en: 'P · Plot 211 North Lot',   he: 'P · חניון אורחים 211', minDist: 15, maxDist: 420 },
   { id: 'lbl-p215c', wx: 74,    wy: -34,    elev: 3.5, kind: 'parking', en: 'P · Plot 214/215 Lot',     he: 'P · חניון 214/215',    minDist: 15, maxDist: 420 },
   { id: 'lbl-p214e', wx: 118.7, wy: 20,     elev: 3.5, kind: 'parking', en: 'P · East Curb Bays',       he: 'P · חניות מזרח 214',   minDist: 15, maxDist: 360 },
-  { id: 'lbl-p215s', wx: 66,    wy: -138.5, elev: 3.5, kind: 'parking', en: 'P · Plot 215 South Bays',  he: 'P · חניות דרום 215',   minDist: 15, maxDist: 380 },
   { id: 'lbl-p211w', wx: -118.7, wy: 22,    elev: 3.5, kind: 'parking', en: 'P · West Curb Bays',       he: 'P · חניות מערב 211',   minDist: 15, maxDist: 360 },
 
   // --- Major Landmarks: Sammy Ofer Stadium, Neot Peres & Haifa Coast ---
