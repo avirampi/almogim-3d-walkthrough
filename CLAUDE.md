@@ -23,7 +23,9 @@ project/
 │   ├── domain/                     # Pure TS math & logic (zero Three.js / React):
 │   │   ├── solar.ts                #   Haifa solar almanac, Asia/Jerusalem DST, fmtHM, fmtDur
 │   │   ├── orientation.ts          #   resolveUnitKey, computeBalconyBearing, facadeDistance
-│   │   └── explorer.ts             #   406-unit filters, sorts, groups, compare helpers
+│   │   ├── explorer.ts             #   406-unit filters, sorts, groups, compare helpers
+│   │   ├── projects.ts             #   Project/developer registry + per-project storage keys (nn:<id>:<name>)
+│   │   └── unitStatus.ts           #   Choosing-period status (available/taken/mine), bulk marks, paste parser, undo
 │   ├── data/
 │   │   ├── siteData.ts             # Generated 406 units, 15 building polygons, SITE_MAP
 │   │   ├── projects.ts             # Neot Navon registry: developers → projects, plots, programs, public docs
@@ -36,7 +38,8 @@ project/
 │   │   ├── sunContext.ts           #   Neighbouring buildings (`ctxGroup`) + 10-min raycast sun hours
 │   │   ├── underlayStore.ts        #   Lazy pdf.js rasterizer, crimson inkify, IndexedDB persistence
 │   │   └── WalkthroughEngine.ts    #   Scene lifecycle, cameras, controls, walk, measure, align
-│   ├── components/                 # SiteExplorer, UnitDetailsPanel, CompareDrawer, SunPanel,
+│   ├── components/                 # ApartmentsPage (full-page list, #units), AppNav, UndoToast,
+│   │                               # SiteExplorer, UnitDetailsPanel, CompareDrawer, SunPanel,
 │   │                               # ApartmentHeader, ApartmentSidebar, CompassHud, ModeHint
 │   └── __tests__/                  # Vitest unit, solar, orientation, 20-model geometry & inventory tests
 ├── e2e/smoke.spec.ts               # Playwright browser E2E test

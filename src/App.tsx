@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApartmentHeader } from './components/ApartmentHeader';
+import { ApartmentsPage } from './components/ApartmentsPage';
+import { AppNav, type AppPage } from './components/AppNav';
 import { ApartmentSidebar } from './components/ApartmentSidebar';
 import { AvailabilityImportModal } from './components/AvailabilityImportModal';
 import { BalconyViewHud } from './components/BalconyViewHud';
@@ -12,12 +14,22 @@ import { NeighborhoodModal } from './components/NeighborhoodModal';
 import { SiteExplorer } from './components/SiteExplorer';
 import { UnitDetailsPanel } from './components/UnitDetailsPanel';
 import { WalkZoomControls } from './components/WalkZoomControls';
+import { UndoToast } from './components/UndoToast';
 import { WishlistDrawer } from './components/WishlistDrawer';
 import { APARTMENTS } from './data/apartments';
 import { FILTER_DEFAULT, matchesUnitSearch, toggleCompareId } from './domain/explorer';
 import { DEFAULT_FINANCE, evaluateUnitFinance, type FinanceProfile } from './domain/finance';
-import type { Lang } from './domain/i18n';
 import { NEIGHBOURHOOD_VIEWS, type NeighbourhoodView } from './domain/neotNavon';
+import { t, type Lang } from './domain/i18n';
+import { ACTIVE_PROJECT, projectStorageKey } from './domain/projects';
+import {
+  pushUndo,
+  setTaken,
+  toggleMine,
+  type ChoiceMarks,
+  type ListView,
+  LIST_VIEWS,
+} from './domain/unitStatus';
 import { computeBalconyBearing, resolveUnitKey } from './domain/orientation';
 import { localISO, sunPosition, sunTimes } from './domain/solar';
 import type { SheetImportMeta } from './domain/spreadsheetImport';
@@ -36,7 +48,6 @@ import {
   moveWishlistEntry,
   parseWinnerPlan,
   removeFromWishlist,
-  toggleTakenId,
   updateWishlistEntry,
   type WishlistEntry,
 } from './domain/winnerState';
@@ -54,7 +65,12 @@ import type { ExplorerFilters, InventoryUnit } from './types/site';
 
 const FILTERS_STORAGE_KEY = 'almogim-filters';
 const COMPARE_STORAGE_KEY = 'almogim-compare';
-const WINNER_STORAGE_KEY = 'almogim-winner-v1';
+const PROJECT_ID = ACTIVE_PROJECT.id;
+// Per-project personal state (multi-project ready). The legacy single-project key is migrated on load.
+const WINNER_STORAGE_KEY = projectStorageKey(PROJECT_ID, 'winner-v1');
+const LEGACY_WINNER_STORAGE_KEY = 'almogim-winner-v1';
+const LIST_VIEW_STORAGE_KEY = projectStorageKey(PROJECT_ID, 'list-view');
+const LIST_PREFS_STORAGE_KEY = projectStorageKey(PROJECT_ID, 'list-prefs');
 const LANG_STORAGE_KEY = 'almogim-lang';
 
 function loadJson<T>(key: string, fallback: T): T {
@@ -87,6 +103,8 @@ interface StoredWinner {
    *  re-importing a sheet never erases manual marks). */
   sheetTakenIds: string[];
   sheetImport: SheetImportMeta | null;
+  /** My own final pick (at most one). */
+  mineId: string | null;
   wishlist: WishlistEntry[];
   finance: FinanceProfile;
   weights: PreferenceWeights;
@@ -97,6 +115,7 @@ const DEFAULT_WINNER: StoredWinner = {
   takenIds: [],
   sheetTakenIds: [],
   sheetImport: null,
+  mineId: null,
   wishlist: [],
   finance: DEFAULT_FINANCE,
   weights: DEFAULT_WEIGHTS,
@@ -158,7 +177,12 @@ export default function App() {
 
   const [lang, setLang] = useState<Lang>(() => {
     try {
-      return localStorage.getItem(LANG_STORAGE_KEY) === 'he' ? 'he' : 'en';
+      const stored = localStorage.getItem(LANG_STORAGE_KEY);
+      if (stored === 'he' || stored === 'en') return stored;
+      // Most buyers are Hebrew speakers: follow the browser language on first visit
+      return typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('he')
+        ? 'he'
+        : 'en';
     } catch {
       return 'en';
     }
@@ -168,7 +192,13 @@ export default function App() {
     loadJson(FILTERS_STORAGE_KEY, { ...FILTER_DEFAULT }),
   );
   const [winner, setWinner] = useState<StoredWinner>(() => {
-    const loaded = loadJson(WINNER_STORAGE_KEY, DEFAULT_WINNER);
+    let hasNew = false;
+    try {
+      hasNew = localStorage.getItem(WINNER_STORAGE_KEY) != null;
+    } catch {
+      // ignore
+    }
+    const loaded = loadJson(hasNew ? WINNER_STORAGE_KEY : LEGACY_WINNER_STORAGE_KEY, DEFAULT_WINNER);
     // Older saves kept sheet-imported taken units inside `takenIds`
     const migrated =
       loaded.sheetImport && !Array.isArray((loaded as Partial<StoredWinner>).sheetTakenIds)
@@ -182,7 +212,32 @@ export default function App() {
       weights: { ...DEFAULT_WEIGHTS, ...(loaded.weights ?? {}) },
     };
   });
-  const [hideTaken, setHideTaken] = useState(() => Boolean(winner.sheetImport));
+  // Status view of the apartments list. During the choosing period "available" is the default,
+  // and it also drives "hide taken" on the 3D site map.
+  const [listView, setListViewState] = useState<ListView>(() => {
+    try {
+      const raw = localStorage.getItem(LIST_VIEW_STORAGE_KEY) as ListView | null;
+      if (raw && LIST_VIEWS.includes(raw)) return raw;
+    } catch {
+      // ignore
+    }
+    return ACTIVE_PROJECT.choosingPeriod ? 'available' : 'all';
+  });
+  const setListView = useCallback((v: ListView) => {
+    setListViewState(v);
+    try {
+      localStorage.setItem(LIST_VIEW_STORAGE_KEY, v);
+    } catch {
+      // ignore
+    }
+  }, []);
+  const hideTaken = listView === 'available';
+  const setHideTaken = useCallback((v: boolean) => setListView(v ? 'available' : 'all'), [setListView]);
+  const [page, setPage] = useState<AppPage>(() =>
+    typeof window !== 'undefined' && window.location.hash.startsWith('#units') ? 'list' : 'map',
+  );
+  const [undoStack, setUndoStack] = useState<ChoiceMarks[]>([]);
+  const [toast, setToast] = useState<{ message: string; stamp: number } | null>(null);
   const [fitsBudgetOnly, setFitsBudgetOnly] = useState(false);
   const [seaViewOnly, setSeaViewOnly] = useState(false);
   const [parkViewOnly, setParkViewOnly] = useState(false);
@@ -233,17 +288,66 @@ export default function App() {
     () => new Set([...winner.takenIds, ...winner.sheetTakenIds]),
     [winner.takenIds, winner.sheetTakenIds],
   );
+  const marks = useMemo<ChoiceMarks>(
+    () => ({ takenIds: winner.takenIds, sheetTakenIds: winner.sheetTakenIds, mineId: winner.mineId }),
+    [winner.takenIds, winner.sheetTakenIds, winner.mineId],
+  );
+
+  /** Applies a change to the taken / my-pick marks, keeps an undo snapshot and shows a toast. */
+  const applyMarks = useCallback(
+    (fn: (m: ChoiceMarks) => ChoiceMarks, message: string) => {
+      const next = fn(marks);
+      setUndoStack((st) => pushUndo(st, marks));
+      updateWinner((w) => ({ ...w, ...next }));
+      setToast({ message, stamp: Date.now() });
+    },
+    [marks, updateWinner],
+  );
+  const undoMarks = useCallback(() => {
+    setUndoStack((st) => {
+      const prev = st[st.length - 1];
+      if (prev) updateWinner((w) => ({ ...w, ...prev }));
+      return st.slice(0, -1);
+    });
+    setToast(null);
+  }, [updateWinner]);
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  const setTakenMany = useCallback(
+    (ids: string[], taken: boolean) => {
+      if (ids.length === 0) return;
+      const label = ids.length === 1 ? ids[0] : `${ids.length}×`;
+      applyMarks(
+        (m) => setTaken(m, ids, taken),
+        `${label} ${t(lang, taken ? 'markedTakenToast' : 'markedAvailableToast')}`,
+      );
+    },
+    [applyMarks, lang],
+  );
   // Toggling a unit the sheet marked taken overrides the sheet for that unit only
   const toggleTaken = useCallback(
+    (id: string) => setTakenMany([id], !takenSet.has(id)),
+    [setTakenMany, takenSet],
+  );
+  const handleToggleMine = useCallback(
     (id: string) =>
-      updateWinner((w) =>
-        w.sheetTakenIds.includes(id)
-          ? { ...w, sheetTakenIds: w.sheetTakenIds.filter((x) => x !== id), takenIds: w.takenIds.filter((x) => x !== id) }
-          : { ...w, takenIds: toggleTakenId(w.takenIds, id) },
+      applyMarks(
+        (m) => toggleMine(m, id),
+        marks.mineId === id ? t(lang, 'mineClearedToast') : `${id} ${t(lang, 'mineToast')}`,
       ),
-    [updateWinner],
+    [applyMarks, marks.mineId, lang],
   );
   const wishlistIds = useMemo(() => new Set(winner.wishlist.map((w) => w.id)), [winner.wishlist]);
+  const toggleWishlist = useCallback(
+    (id: string) =>
+      updateWinner((w) => ({
+        ...w,
+        wishlist: w.wishlist.some((x) => x.id === id)
+          ? removeFromWishlist(w.wishlist, id)
+          : addToWishlist(w.wishlist, id),
+      })),
+    [updateWinner],
+  );
 
   const scoresById = useMemo(
     () =>
@@ -339,9 +443,7 @@ export default function App() {
         const candidates = UNITS_ON[`${bv.buildingId}|${f}`] ?? [];
         if (candidates.length === 0) continue;
         // Prefer exact same apartment type / balcony direction on the next floor up or down
-        const sameType = currentUnit
-          ? candidates.find((c) => c.type === currentUnit.type)
-          : undefined;
+        const sameType = currentUnit ? candidates.find((c) => c.type === currentUnit.type) : undefined;
         if (sameType) return sameType;
         const sameBearing = candidates.find(
           (c) => Math.abs(((VIEWS_BY_ID[c.id].effectiveBearing - bv.bearingDeg + 540) % 360) - 180) <= 35,
@@ -443,25 +545,18 @@ export default function App() {
       engine.setShowPlotMarks(true);
       if (hashThird === 'satellite' || hashThird === 'hybrid' || hashThird === 'landscape') engine.setMapLayer(hashThird);
       engine.flyToNeighbourhoodView(hashMode as NeighbourhoodView, true);
-    } else if (!hashUnit || hashUnit === 'site') {
+    } else if (!hashUnit || hashUnit === 'site' || hashUnit === 'units') {
       const initialUnit = hashMode ? (UNIT_BY_ID[hashMode] ?? null) : null;
       if (initialUnit) {
         setSelectedUnit(initialUnit);
         setSelectedBuilding(initialUnit.b);
         setSelectedFloor(initialUnit.floor);
       }
-      engine.enterSite(
-        filtersRef.current,
-        initialUnit,
-        initialUnit?.b ?? null,
-        initialUnit?.floor ?? null,
-      );
+      engine.enterSite(filtersRef.current, initialUnit, initialUnit?.b ?? null, initialUnit?.floor ?? null);
     } else {
       const validKey = resolveUnitKey(APARTMENTS, hashUnit).apt ? hashUnit : 'T-T5G';
       const mode: CameraMode =
-        hashMode === 'topdown' || hashMode === 'fps' || hashMode === 'dollhouse'
-          ? hashMode
-          : 'dollhouse';
+        hashMode === 'topdown' || hashMode === 'fps' || hashMode === 'dollhouse' ? hashMode : 'dollhouse';
       engine.openApartment(validKey, mode, null);
     }
 
@@ -521,9 +616,10 @@ export default function App() {
         else if (compareOpen) setCompareOpen(false);
         else if (wishlistOpen) setWishlistOpen(false);
         else if (surroundingsOpen) setSurroundingsOpen(false);
-        else if (!target?.closest('select, input, textarea')) clearSelection();
+        else if (page !== 'list' && !target?.closest('select, input, textarea')) clearSelection();
         return;
       }
+      if (page === 'list') return;
       if (target?.closest('select, input, button, textarea')) return;
       if (
         e.key === 'Enter' &&
@@ -548,7 +644,64 @@ export default function App() {
     selectedUnit,
     clearSelection,
     openUnitIn3D,
+    page,
   ]);
+
+  // ---- Page navigation (pushState so the browser Back button works) ----
+  const appModeRef = useRef(snapshot.appMode);
+  appModeRef.current = snapshot.appMode;
+
+  const navigateTo = useCallback((next: AppPage) => {
+    setPage(next);
+    if (next === 'list') {
+      history.pushState(null, '', '#units');
+    } else {
+      const u = selUnitRef.current;
+      history.pushState(null, '', u ? `#site/${u.id}` : '#site');
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      const h = decodeURIComponent(window.location.hash.slice(1));
+      const head = h.split('/')[0];
+      if (head !== 'units' && head !== 'site' && head !== '') return;
+      setPage(head === 'units' ? 'list' : 'map');
+      if (appModeRef.current !== 'site') {
+        engineRef.current?.enterSite(
+          filtersRef.current,
+          selUnitRef.current,
+          selBldgRef.current,
+          selFloorRef.current,
+        );
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const listPageOpen = page === 'list' && snapshot.appMode === 'site';
+  useEffect(() => {
+    engineRef.current?.setSuspended(listPageOpen);
+  }, [listPageOpen]);
+
+  const showUnitOnMap = useCallback(
+    (u: InventoryUnit) => {
+      setPage('map');
+      history.pushState(null, '', `#site/${u.id}`);
+      selectUnit(u);
+    },
+    [selectUnit],
+  );
+  const openUnitFromList = useCallback(
+    (u: InventoryUnit) => {
+      // New history entry so Back returns to the list
+      history.pushState(null, '', '#3d');
+      openUnitIn3D(u);
+    },
+    [openUnitIn3D],
+  );
+  const availableCount = UNITS.length - [...takenSet].filter((id) => id !== winner.mineId).length;
 
   const activeRooms = useMemo(() => {
     if (snapshot.appMode === 'floor' && snapshot.floorInfo) {
@@ -577,8 +730,53 @@ export default function App() {
         className="fixed inset-0 pointer-events-none overflow-hidden z-10"
       />
 
+      {/* Full-page Apartments list (choosing-period working screen) */}
+      {listPageOpen && (
+        <>
+          <AppNav
+            lang={lang}
+            project={ACTIVE_PROJECT}
+            page="list"
+            availableCount={availableCount}
+            onNavigate={navigateTo}
+            onToggleLang={() => setLang((l) => (l === 'he' ? 'en' : 'he'))}
+          />
+          <ApartmentsPage
+            lang={lang}
+            project={ACTIVE_PROJECT}
+            prefsStorageKey={LIST_PREFS_STORAGE_KEY}
+            units={UNITS}
+            takenSet={takenSet}
+            marks={marks}
+            wishlistIds={wishlistIds}
+            compareIds={compareIds}
+            scoresById={scoresById}
+            finance={winner.finance}
+            lotteryPosition={winner.lotteryPosition}
+            onLotteryPositionChange={(pos) => updateWinner((w) => ({ ...w, lotteryPosition: pos }))}
+            listView={listView}
+            onListViewChange={setListView}
+            onSetTaken={setTakenMany}
+            onToggleMine={handleToggleMine}
+            onToggleWishlist={toggleWishlist}
+            onShortlistMany={(ids) =>
+              updateWinner((w) => ({
+                ...w,
+                wishlist: ids.reduce((l, id) => addToWishlist(l, id), w.wishlist),
+              }))
+            }
+            onToggleCompare={handleToggleCompare}
+            onShowOnMap={showUnitOnMap}
+            onOpen3D={openUnitFromList}
+            onOpenWishlist={() => setWishlistOpen(true)}
+            onOpenCompare={() => setCompareOpen(true)}
+            onOpenUploadSheet={() => setUploadSheetOpen(true)}
+          />
+        </>
+      )}
+
       {/* Site Mode UI */}
-      {isSiteMode && (
+      {isSiteMode && !listPageOpen && (
         <>
           <SiteExplorer
             lang={lang}
@@ -618,15 +816,18 @@ export default function App() {
             onWeightsChange={(wt) => updateWinner((w) => ({ ...w, weights: wt }))}
             onResetFilters={() => {
               updateFilters({ ...FILTER_DEFAULT, sort: filters.sort, group: filters.group });
-              setHideTaken(false);
               setFitsBudgetOnly(false);
               setSeaViewOnly(false);
               setParkViewOnly(false);
               setSearchQuery('');
             }}
             onClearAvailability={() => {
-              updateWinner((w) => ({ ...w, sheetTakenIds: [], sheetImport: null }));
-              setHideTaken(false);
+              // No blocking confirm: the toast offers Undo, and manual taken marks are kept
+              applyMarks(
+                (m) => ({ ...m, sheetTakenIds: [] }),
+                lang === 'he' ? 'הגיליון נוקה' : 'Imported sheet cleared',
+              );
+              updateWinner((w) => ({ ...w, sheetImport: null }));
             }}
             onSelectUnit={(u) => selectUnit(u)}
             onOpenUnit={(u) => openUnitIn3D(u)}
@@ -642,6 +843,9 @@ export default function App() {
             onOpenWishlist={() => setWishlistOpen(true)}
             onOpenSurroundings={() => setSurroundingsOpen(true)}
             onOpenUploadSheet={() => setUploadSheetOpen(true)}
+            onOpenList={() => navigateTo('list')}
+            onToggleTaken={toggleTaken}
+            mineId={winner.mineId}
             onSunDate={(iso) => engineRef.current?.setSunDate(iso)}
             onSunHour={(h) => engineRef.current?.setSunHour(h)}
           />
@@ -708,19 +912,12 @@ export default function App() {
               onOpenFloor={(bid, fl, focusId) => openFloorIn3D(bid, fl, focusId)}
               onStandOnBalcony={handleStandOnBalcony}
               onClearSelection={clearSelection}
-              onToggleFilterBuilding={(bid) =>
-                updateFilters({ ...filters, b: filters.b === bid ? '' : bid })
-              }
+              onToggleFilterBuilding={(bid) => updateFilters({ ...filters, b: filters.b === bid ? '' : bid })}
               onToggleCompare={handleToggleCompare}
-              onToggleWishlist={(id) =>
-                updateWinner((w) => ({
-                  ...w,
-                  wishlist: w.wishlist.some((x) => x.id === id)
-                    ? removeFromWishlist(w.wishlist, id)
-                    : addToWishlist(w.wishlist, id),
-                }))
-              }
+              onToggleWishlist={toggleWishlist}
               onToggleTaken={toggleTaken}
+              mineId={winner.mineId}
+              onToggleMine={handleToggleMine}
             />
           )}
         </>
@@ -793,19 +990,34 @@ export default function App() {
       )}
 
       {/* Persistent HUDs */}
-      <CompassHud
-        dialRef={compassDialRef}
-        siteMode={isSiteMode}
-        fpsMobile={!isSiteMode && snapshot.camMode === 'fps'}
-        hideOnMobile={
-          isSiteMode ? mobileSheetOpen || Boolean(selectedUnit || selectedBuilding) : sidebarOpen
-        }
-      />
-      <ModeHint
-        text={snapshot.hint}
-        siteMode={isSiteMode}
-        hideOnMobile={sidebarOpen || (!isSiteMode && snapshot.camMode === 'fps')}
-      />
+      {!listPageOpen && (
+        <>
+          <CompassHud
+            dialRef={compassDialRef}
+            siteMode={isSiteMode}
+            fpsMobile={!isSiteMode && snapshot.camMode === 'fps'}
+            hideOnMobile={
+              isSiteMode ? mobileSheetOpen || Boolean(selectedUnit || selectedBuilding) : sidebarOpen
+            }
+          />
+          <ModeHint
+            text={snapshot.hint}
+            siteMode={isSiteMode}
+            hideOnMobile={sidebarOpen || (!isSiteMode && snapshot.camMode === 'fps')}
+          />
+        </>
+      )}
+
+      {toast && (
+        <UndoToast
+          lang={lang}
+          message={toast.message}
+          stamp={toast.stamp}
+          canUndo={undoStack.length > 0}
+          onUndo={undoMarks}
+          onDismiss={dismissToast}
+        />
+      )}
 
       {/* Side-by-Side Compare Modal */}
       <CompareDrawer
@@ -832,7 +1044,9 @@ export default function App() {
         scoresById={scoresById}
         finance={winner.finance}
         onClose={() => setWishlistOpen(false)}
-        onMove={(id, delta) => updateWinner((w) => ({ ...w, wishlist: moveWishlistEntry(w.wishlist, id, delta) }))}
+        onMove={(id, delta) =>
+          updateWinner((w) => ({ ...w, wishlist: moveWishlistEntry(w.wishlist, id, delta) }))
+        }
         onUpdate={(id, patch) =>
           updateWinner((w) => ({ ...w, wishlist: updateWishlistEntry(w.wishlist, id, patch) }))
         }
@@ -869,7 +1083,6 @@ export default function App() {
           }}
           onClearAvailability={() => {
             updateWinner((w) => ({ ...w, sheetTakenIds: [], sheetImport: null }));
-            setHideTaken(false);
           }}
           onClose={() => setUploadSheetOpen(false)}
         />

@@ -186,3 +186,80 @@ test('Desktop: Map Layers switcher (Satellite, Hybrid, Street Map, Plot Plan) an
 
   expect(errors).toEqual([]);
 });
+
+test('Desktop: Full-page apartments list supports one-click taken, undo, paste list, bulk marking, my pick and Back navigation', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+  });
+
+  await page.goto('/');
+  const explorer = page.getByRole('region', { name: 'Site and Units Explorer' });
+  await expect(explorer.getByText('Shmurat Almogim')).toBeVisible();
+  await explorer.getByTestId('open-full-list').click();
+
+  const list = page.getByTestId('apartments-page');
+  await expect(list).toBeVisible();
+  await expect(page).toHaveURL(/#units$/);
+  await expect(page.getByTestId('app-nav')).toContainText('Neot Navon');
+  const counters = page.getByTestId('status-counters');
+  await expect(counters).toContainText('Available 406');
+
+  const rows = list.locator('table tbody tr');
+  await expect(rows).toHaveCount(406);
+  const firstId = await rows.first().getAttribute('data-row');
+  const secondId = await rows.nth(1).getAttribute('data-row');
+  expect(firstId).toBeTruthy();
+
+  // One click marks taken; "Available" view hides it; Undo brings it back
+  await rows.first().getByTestId('row-taken-btn').click();
+  await expect(page.getByTestId('undo-toast')).toContainText(`${firstId} marked taken`);
+  await expect(rows).toHaveCount(405);
+  await expect(counters).toContainText('Taken 1');
+  await page.getByTestId('undo-toast').getByRole('button', { name: 'Undo' }).click();
+  await expect(rows).toHaveCount(406);
+
+  // Paste a list of taken apartments
+  await list.getByTestId('paste-taken-btn').click();
+  const dialog = page.getByRole('dialog', { name: 'Paste taken list' });
+  await dialog.getByRole('textbox').fill(`${firstId}, ${secondId?.replace('-', ' ')}, X99-1`);
+  await expect(dialog).toContainText('Recognised: 2');
+  await dialog.getByRole('button', { name: /Mark as taken \(2\)/ }).click();
+  await expect(rows).toHaveCount(404);
+  await list.locator('[data-view="taken"]').click();
+  await expect(rows).toHaveCount(2);
+  await list.locator('[data-view="available"]').click();
+
+  // Bulk select two rows and mark them taken
+  await rows.nth(0).getByRole('checkbox').check();
+  await rows.nth(1).getByRole('checkbox').check();
+  await expect(list.getByTestId('bulk-bar')).toContainText('2 selected');
+  await list
+    .getByTestId('bulk-bar')
+    .getByRole('button', { name: /Mark as taken/ })
+    .click();
+  await expect(rows).toHaveCount(402);
+
+  // Lottery position is editable and drives "picks before you"; target-price sort works
+  await list.getByTestId('list-lottery-position').fill('100');
+  await expect(counters).toContainText(`Picks before you ${100 - 1 - 4}`);
+  await list.getByTestId('sort-price-header').click();
+  await expect(list.getByLabel('Sort')).toHaveValue('price-asc');
+  await list.getByTestId('sort-price-header').click();
+  await expect(list.getByLabel('Sort')).toHaveValue('price-desc');
+
+  // My pick
+  await rows.first().getByRole('button', { name: 'Set as my pick' }).click();
+  await expect(rows.first()).toHaveAttribute('data-status', 'mine');
+  await expect(counters).toContainText('My pick:');
+
+  // Browser Back returns to the site map
+  await page.goBack();
+  await expect(explorer.getByText('Shmurat Almogim')).toBeVisible();
+  await expect(list).toHaveCount(0);
+
+  expect(errors).toEqual([]);
+});

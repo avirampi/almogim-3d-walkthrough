@@ -1,11 +1,6 @@
 import type { CSSProperties } from 'react';
 import { APARTMENTS } from '../data/apartments';
-import {
-  floorShort,
-  fmtILS,
-  matchesFilters,
-  roomColor,
-} from '../domain/explorer';
+import { floorShort, fmtILS, matchesFilters, roomColor } from '../domain/explorer';
 import { evaluateUnitFinance, type FinanceProfile } from '../domain/finance';
 import { localizeFloor, localizeOutdoor, sqmUnit, t, type Lang } from '../domain/i18n';
 import { compass8Label, computeBalconyBearing } from '../domain/orientation';
@@ -38,6 +33,8 @@ interface UnitDetailsPanelProps {
   onToggleCompare: (unitId: string) => void;
   onToggleWishlist: (unitId: string) => void;
   onToggleTaken: (unitId: string) => void;
+  mineId: string | null;
+  onToggleMine: (unitId: string) => void;
 }
 
 const FIT_NOTE: Record<Lang, Record<'exact' | 'building' | 'type', string>> = {
@@ -87,6 +84,8 @@ export function UnitDetailsPanel({
   onToggleCompare,
   onToggleWishlist,
   onToggleTaken,
+  mineId,
+  onToggleMine,
 }: UnitDetailsPanelProps) {
   if (!selectedUnit && !selectedBuilding) return null;
 
@@ -106,9 +105,7 @@ export function UnitDetailsPanel({
   if (b) {
     for (let f = b.maxFloor; f >= b.minFloor; f--) bFloors.push(f);
   }
-  const maxPerFloor = b
-    ? Math.max(1, ...bFloors.map((f) => (unitsOn[`${b.id}|${f}`] ?? []).length))
-    : 1;
+  const maxPerFloor = b ? Math.max(1, ...bFloors.map((f) => (unitsOn[`${b.id}|${f}`] ?? []).length)) : 1;
   const bRoomLegend = [...new Set(bUnits.map((x) => x.rooms))].sort((a, c) => a - c);
 
   return (
@@ -131,6 +128,11 @@ export function UnitDetailsPanel({
                 <span>
                   {t(lang, 'matchScore')} {score}%
                 </span>
+                {mineId === u.id && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 me-1">
+                    ♛ {t(lang, 'statusMine')}
+                  </span>
+                )}
                 {isTaken && (
                   <span className="px-1.5 py-0.2 rounded bg-rose-500/25 text-rose-300">
                     {t(lang, 'takenBadge')}
@@ -281,11 +283,19 @@ export function UnitDetailsPanel({
                 <dd className="font-semibold text-end text-slate-300">
                   🛣️ {view.highway4DistM} m{' '}
                   <span className="text-[10.5px] text-slate-400 font-normal">
-                    ({view.highway4DistM >= 450
-                      ? lang === 'he' ? 'שקט מאוד' : 'very quiet'
+                    (
+                    {view.highway4DistM >= 450
+                      ? lang === 'he'
+                        ? 'שקט מאוד'
+                        : 'very quiet'
                       : view.highway4DistM >= 350
-                        ? lang === 'he' ? 'שקט' : 'quiet'
-                        : lang === 'he' ? 'קרוב יותר לכביש' : 'closer to road'})
+                        ? lang === 'he'
+                          ? 'שקט'
+                          : 'quiet'
+                        : lang === 'he'
+                          ? 'קרוב יותר לכביש'
+                          : 'closer to road'}
+                    )
                   </span>
                 </dd>
               </>
@@ -392,7 +402,11 @@ export function UnitDetailsPanel({
                       >
                         🏢 {t(lang, 'openFloor3d')}
                       </button>
-                      <button type="button" onClick={() => onOpenUnit(u, 'topdown')} className="btn text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => onOpenUnit(u, 'topdown')}
+                        className="btn text-[11px]"
+                      >
                         📐 {t(lang, 'planSheet')}
                       </button>
                     </>
@@ -438,6 +452,17 @@ export function UnitDetailsPanel({
                   {isTaken ? t(lang, 'markedTaken') : t(lang, 'markTaken')}
                 </button>
               </div>
+              <button
+                type="button"
+                data-testid="my-pick-btn"
+                aria-pressed={mineId === u.id}
+                onClick={() => onToggleMine(u.id)}
+                className={`btn w-full mt-1.5 text-[11px] ${
+                  mineId === u.id ? '!bg-amber-300 !text-slate-950 !border-amber-200 font-bold' : ''
+                }`}
+              >
+                ♛ {mineId === u.id ? t(lang, 'unsetMine') : t(lang, 'setMine')}
+              </button>
             </div>
 
             {u.m && u.fit && (
@@ -462,7 +487,7 @@ export function UnitDetailsPanel({
           </div>
           <div className="text-[11px] text-slate-400 mb-2">
             {lang === 'he'
-              ? 'קומות × דירות (מס׳ דירה · חדרים). עמום = מסונן או סומן כנבחר.'
+              ? 'קומות × דירות (מס׳ דירה · חדרים). עמום = מסונן או תפוס.'
               : 'Floors × apartments (apartment no. · rooms). Faded = filtered out.'}
           </div>
 
@@ -505,10 +530,7 @@ export function UnitDetailsPanel({
           <div className="flex flex-wrap gap-x-2.5 gap-y-1 mt-2">
             {bRoomLegend.map((r) => (
               <span key={r} className="text-[10px] text-slate-300 whitespace-nowrap">
-                <span
-                  className="inline-block w-2 h-2 rounded-sm me-1"
-                  style={{ background: roomColor(r) }}
-                />
+                <span className="inline-block w-2 h-2 rounded-sm me-1" style={{ background: roomColor(r) }} />
                 {r} {t(lang, 'rooms')}
               </span>
             ))}
@@ -530,11 +552,7 @@ export function UnitDetailsPanel({
             >
               🏢 {t(lang, 'openFloor3d')}
             </button>
-            <button
-              type="button"
-              onClick={() => onToggleFilterBuilding(b.id)}
-              className="btn flex-1 !py-1.5"
-            >
+            <button type="button" onClick={() => onToggleFilterBuilding(b.id)} className="btn flex-1 !py-1.5">
               {filters.b === b.id ? t(lang, 'allBuildings') : `${t(lang, 'building')} ${b.id}`}
             </button>
             {!u && (
