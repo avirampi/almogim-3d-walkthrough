@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 const SUPABASE_REF = 'jgxpbmixslwzqdjeuysz';
 
@@ -40,4 +40,13 @@ export async function signInForTests(page: Page) {
     },
     [`sb-${SUPABASE_REF}-auth-token`, JSON.stringify(session)],
   );
+}
+
+/**
+ * Open the app as a signed-in user and wait until it is ready. After sign-in the app and its 3D engine are
+ * lazy-loaded, so on software WebGL in CI the first frame can take well over the default 5 s expect timeout.
+ */
+export async function gotoApp(page: Page, url = '/') {
+  await page.goto(url);
+  await expect(page.locator('#canvas-container canvas')).toBeAttached({ timeout: 60_000 });
 }

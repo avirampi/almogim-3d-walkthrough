@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInForTests } from './auth';
+import { gotoApp, signInForTests } from './auth';
 
 test.beforeEach(async ({ page }) => {
   await signInForTests(page);
@@ -20,7 +20,7 @@ test('Mobile (390×844): unobstructed 3D site, Winner tools, Hebrew RTL, bottom 
     if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
   });
 
-  await page.goto('/');
+  await gotoApp(page);
 
   // 1. 3D canvas visible & mobile 4-button bottom dock shown (explorer sheet collapsed by default)
   const dock = page.getByRole('navigation', { name: 'Mobile quick actions' });

@@ -11,8 +11,19 @@ import {
 } from './services/cloudSync';
 import { LANG_STORAGE_KEY } from './storageKeys';
 
-// The app (and its 3D engine) is only downloaded after sign-in.
-const App = lazy(() => import('./App'));
+// The app (and its 3D engine) is only downloaded after sign-in…
+const loadApp = () => import('./App');
+const App = lazy(loadApp);
+
+function hasStoredSession(): boolean {
+  try {
+    return Object.keys(localStorage).some((k) => k.startsWith('sb-') && k.endsWith('-auth-token'));
+  } catch {
+    return false;
+  }
+}
+// …but when this browser already holds a session, fetch it while the session is being checked.
+if (!CLOUD_ENABLED || hasStoredSession()) void loadApp();
 
 function initialLang(): Lang {
   try {
