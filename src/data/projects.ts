@@ -276,7 +276,7 @@ export const PROJECTS: ProjectDef[] = [
     plots: [228, 229],
     lottery: null,
     unitsTotal: 401,
-    buildings: '14: 2 towers (22 floors) + 12 buildings (8–9 floors)',
+    buildings: '14: 2 towers (22 floors) + 12 buildings (8 floors)',
     status: 'Marketing and construction',
     website: 'https://www.shoval-investments.co.il/שובל-טאץ-נאות-נבון-חיפה/',
     ingest: 'listed',
@@ -285,10 +285,11 @@ export const PROJECTS: ProjectDef[] = [
       'https://www.shoval-investments.co.il/שכונת-נאות-נבון-חיפה/',
       'https://www.nadlancenter.co.il/article/15486',
       'https://wizbid.co.il/tenders/20220159',
+      'https://www.madlan.co.il/projects/מגרשים_228_229_במבואות_הדרומיים_חיפה',
       'https://www.nadlancenter.co.il/article/7860',
     ],
     caveats:
-      'No documents on the project page. Plots 228–229 (387 units) were won by Afi Capital in tender 159/2022 (lottery 2242) and sold on; that Shoval bought them is inferred: no source names the buyer, but Shoval Touch (401 units, 14 buildings: 2 × 22-floor towers + 8–9-floor buildings) matches the 387-unit plots and the 2 towers + 12 buildings on the map.',
+      'No documents on the project page. Plots 228–229 (387 plan units) were won by Afi Capital in tender 159/2022 (lottery 2242) and sold on to Shoval: madlan lists Shoval Touch as "plots 228 229" (14 buildings: 2 × 22-floor towers + 12 × 8-floor buildings, 401 units, architect Tamir Lazar, occupancy April 2030).',
   },
   {
     id: 'y-alon',

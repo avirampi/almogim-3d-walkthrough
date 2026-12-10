@@ -31,7 +31,7 @@ tower (216, close to Eshel's 207–213 on plots 207/208).
 | --------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | Plots 203 + 205 belong to Eshel (2nd complex) | ✅     | Tender 159/2022 complex ב lists "304-0086512 — 203" and "— 205", 427 units, winner אשל הירדן                                                                                                                                  | wizbid.co.il/tenders/20220159                   |
 | Plots 228 + 229 tender winner                 | ✅     | Complex א, 387 units, winner אפי קפיטל                                                                                                                                                                                        | wizbid.co.il/tenders/20220159                   |
-| Who bought 228 + 229 from Afi Capital         | 🟡     | No source names the buyer. Shoval Touch (401 units, 14 buildings: 2 × 22-floor towers + 8–9-floor buildings) matches the plots and the map; Madlan has a page "מגרשים 228 229 במבואות הדרומיים" that did not load             | nadlancenter 7860, 15486                        |
+| Who bought 228 + 229 from Afi Capital         | ✅     | Shoval. Madlan's project page "מגרשים 228 229" is Shoval Touch: 2 × 22-floor towers + 12 × 8-floor buildings, 401 units, architect Tamir Lazar, occupancy April 2030                                                          | madlan.co.il project page                       |
 | Which pair of 224–227 went to Shtit           | ❌     | It is one whole tender unit (249 Mechir LaMishtaken = half of Kaham's 498), so either 224 + 225 or 226 + 227; no article names the plots. Article 8315 calls part of it "Neot Peres A", which conflicts with plan 304-0086512 | nadlancenter 2318, 8315, 9214; bizportal 821966 |
 | Plot 217                                      | ❌     | No tender found, but the Dec 2026 aerial photo shows a built tower (~25 floors) on it: owner unknown                                                                                                                          | takanon 3050301, aerial photo                   |
 | Topaz = plot 201 (178), Z.N. = plot 202 (159) | 🟡     | Tender 362/2023 per wizbid; but 178 and 159 are also the plan figures of plots 224 / 226, so the unit split should be confirmed on the tender page itself                                                                     | wizbid 20230362, nadlancenter 10336             |
@@ -49,7 +49,7 @@ tower (216, close to Eshel's 207–213 on plots 207/208).
 | 217                  | not marketed        | 1 tower × 20 + midrise × 8                       | ❌ assumed                                             | A future tender                                                                                  |
 | 209–213, 221         | Sela                | towers × 20, midrise × 9                         | 🟡 "up to 9" is the maximum, real midrise may be lower | Sela floor plans                                                                                 |
 | 216                  | Sharabat            | tower 23, midrise × 8                            | 🟡 midrise height not published                        | Yad2 project page details                                                                        |
-| 228, 229             | Shoval              | towers × 22, midrise × 9                         | 🟡 "8–9" published                                     | Shoval floor plans                                                                               |
+| 228, 229             | Shoval              | towers × 22, midrise × 8                         | ✅ published (madlan)                                  | Shoval floor plans                                                                               |
 | 207, 208 (non-tower) | Eshel               | 7 floors each                                    | 🟡 range 3–7 published, building numbers not           | Eshel building annex                                                                             |
 
 Not found online: Eshel's building numbers per footprint (207-2 … 208-6) and the plan's building annex
@@ -66,7 +66,7 @@ Not found online: Eshel's building numbers per footprint (207-2 … 208-6) and t
 
 ## 5. TODO
 
-1. 🔁 Recheck the Shoval purchase of 228–229 and the Shtit pair (Madlan project pages, Shtit's site) when reachable.
+1. 🔁 Recheck the Shtit pair (Shtit's site) when reachable. Shoval on 228–229 is confirmed (Dec 2026).
 2. 🔁 Confirm Topaz / Z.N. unit counts on the tender 362/2023 page.
 3. Point the "Surroundings" panel at `projects.ts` + `neotNavonPlots.ts` so the app shows the validated owners.
 4. Click a neighbour building in 3D → show developer, plot, floors and the confidence above.
