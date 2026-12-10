@@ -4,7 +4,14 @@ import { PROJECTS } from '../data/projects';
 import { PLOT_INFO } from '../data/neotNavonPlots';
 import { PLAN_CALIBRATION, PLAN_FOOTPRINTS, PLAN_PLOTS } from '../data/neotNavonPlan';
 import { BUILDINGS } from '../data/siteData';
-import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, rayIntersectPolygon } from '../domain/neotNavon';
+import {
+  CONTEXT_BLOCKS,
+  DEVELOPER_COLORS,
+  DEVELOPER_SHORT,
+  NEOT_NAVON_MASSING,
+  PLOT_MARKS,
+  rayIntersectPolygon,
+} from '../domain/neotNavon';
 
 function inside(x: number, y: number, poly: [number, number][]): boolean {
   let c = false;
@@ -136,5 +143,15 @@ describe('Neot Navon buildings placed from the zoning plan', () => {
     ];
     expect(rayIntersectPolygon(0, 0, 1, 0, sq)).toBeCloseTo(10);
     expect(rayIntersectPolygon(0, 0, -1, 0, sq)).toBeNull();
+  });
+
+  it('marks every plot with its developer colour and a label above its tallest building', () => {
+    expect(PLOT_MARKS).toHaveLength(PLAN_PLOTS.length);
+    for (const m of PLOT_MARKS) {
+      expect(DEVELOPER_COLORS[m.developerId], `plot ${m.plot}`).toBeDefined();
+      expect(DEVELOPER_SHORT[m.developerId], `plot ${m.plot}`).toBeDefined();
+      expect(m.topM, `plot ${m.plot}`).toBeGreaterThan(0);
+    }
+    expect(PLOT_MARKS.filter((m) => m.developerId === 'almogim').map((m) => m.plot)).toEqual([211, 214, 215]);
   });
 });

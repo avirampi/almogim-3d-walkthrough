@@ -36,6 +36,7 @@ import type {
   UnderlayUiState,
 } from '../types/apartment';
 import { SAMMY_OFER_STADIUM, type SiteRoadLabelDef } from '../data/neighborhoodData';
+import { NEOT_NAVON_CENTER, type NeighbourhoodView } from '../domain/neotNavon';
 import type { BuildingDef, ExplorerFilters, InventoryUnit } from '../types/site';
 import { clearGroup, createBuilderApi, pz } from './builders';
 import { buildEntireFloor } from './floorBuilder';
@@ -523,6 +524,53 @@ export class WalkthroughEngine {
     this.showRoadLabels = visible;
     if (!visible) {
       for (const r of this.roadLabels) r.el.style.display = 'none';
+    }
+    this.emit();
+  }
+
+  /** Full-window render with no side panels (the `#view/<name>` links): no left-panel offset when framing. */
+  private presentation = false;
+
+  setPresentation(on: boolean): void {
+    this.presentation = on;
+  }
+
+  /** Show or hide every Neot Navon plot's outline and number. */
+  setShowPlotMarks(visible: boolean): void {
+    this.siteCtrl.setShowPlotMarks(visible);
+    this.emit();
+  }
+
+  /**
+   * Frame the whole Neot Navon neighbourhood from a fixed direction: straight down (north up) or from a
+   * compass side, looking across the plots. `instant` skips the fly animation (used by `#view/<name>`).
+   */
+  flyToNeighbourhoodView(view: NeighbourhoodView, instant = false): void {
+    if (this.appMode !== 'site') return;
+    if (this.balconyView) this.exitBalconyView(false);
+    const [cx, cy] = NEOT_NAVON_CENTER;
+    const target = new THREE.Vector3(cx, 0, -cy);
+    const side: Record<Exclude<NeighbourhoodView, 'top'>, [number, number]> = {
+      south: [0, -1],
+      north: [0, 1],
+      east: [1, 0],
+      west: [-1, 0],
+      southwest: [-Math.SQRT1_2, -Math.SQRT1_2],
+    };
+    // Site (x East, y North) → Three.js (x, -z); side views look down at about 23°
+    const dir =
+      view === 'top'
+        ? new THREE.Vector3(0, 1, 0.0015)
+        : new THREE.Vector3(side[view][0], 0.42, -side[view][1]).normalize();
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const fit = Math.max(1, 1.5 / Math.max(w / Math.max(1, h), 0.5));
+    this.flyTo(target, dir, (view === 'top' ? 1250 : 1050) * fit);
+    if (instant && this.animGoal) {
+      this.camera.position.copy(this.animGoal.pos);
+      this.controls.target.copy(this.animGoal.target);
+      this.animGoal = null;
+      this.controls.update();
     }
     this.emit();
   }
@@ -1285,6 +1333,7 @@ export class WalkthroughEngine {
       const el = document.createElement('div');
       el.className = `site-road-label kind-${def.kind}`;
       el.dataset.roadId = def.id;
+      if (def.color) el.style.borderColor = def.color;
       this.labelsLayer.appendChild(el);
       return { def, el, pos, w: 120, h: 22 };
     });
@@ -1329,7 +1378,7 @@ export class WalkthroughEngine {
     const pos = target.clone().addScaledVector(dir, dist);
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    const leftPx = w > 900 ? 400 : 0;
+    const leftPx = w > 900 && !this.presentation ? 400 : 0;
     const rightPx = !this.rightPanelOpen || w <= 900 ? 0 : 355;
     const worldPerPx = (2 * dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / Math.max(1, h);
     const viewDir = dir.clone().negate();
@@ -1871,10 +1920,10 @@ export class WalkthroughEngine {
       const vw = this.container.clientWidth || window.innerWidth;
       const vh = this.container.clientHeight || window.innerHeight;
       // Keep labels strictly inside the unobstructed 3D canvas area (never behind left sidebar, right panel, or clipped at edges!)
-      const minX = vw >= 768 ? 414 : 10;
+      const minX = vw >= 768 && !this.presentation ? 414 : 10;
       const maxX = !this.balconyView && this.rightPanelOpen && vw >= 900 ? vw - 368 : vw - 10;
       const minY = this.balconyView ? 112 : vw >= 768 ? 14 : 62;
-      const maxY = vh - 52;
+      const maxY = this.presentation ? vh - 10 : vh - 52;
       const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
       const overlapsPlaced = (x1: number, y1: number, x2: number, y2: number, pad = 5): boolean => {
         for (const r of placed) {
@@ -1918,18 +1967,23 @@ export class WalkthroughEngine {
 
       // 2. Place road, highway, landmark & parking labels in strict priority order with collision culling
       const kindRank: Record<SiteRoadLabelDef['kind'], number> = {
-        highway: 0,
-        landmark: 1,
-        street: 2,
-        parking: 3,
+        plot: 0,
+        highway: 1,
+        landmark: 2,
+        street: 3,
+        parking: 4,
       };
-      if (!this.showRoadLabels) {
+      const showPlots = this.siteCtrl.getShowPlotMarks();
+      if (!this.showRoadLabels && !showPlots) {
         for (const r of this.roadLabels) r.el.style.display = 'none';
       } else {
         const showParking = this.siteCtrl.getShowParking();
         const orderedRoads = [...this.roadLabels].sort((a, b) => kindRank[a.def.kind] - kindRank[b.def.kind]);
         for (const r of orderedRoads) {
-          if (r.def.kind === 'parking' && !showParking) {
+          if (
+            (r.def.kind === 'parking' && !showParking) ||
+            (r.def.kind === 'plot' ? !showPlots : !this.showRoadLabels)
+          ) {
             r.el.style.display = 'none';
             continue;
           }
@@ -1952,7 +2006,8 @@ export class WalkthroughEngine {
           const y1 = p.y - h / 2;
           const y2 = p.y + h / 2;
           const inSafeView = x1 >= minX && x2 <= maxX && y1 >= minY && y2 <= maxY;
-          if (!inSafeView || overlapsPlaced(x1, y1, x2, y2, 6)) {
+          // Plot numbers are never culled: each one marks its own plot
+          if (!inSafeView || (r.def.kind !== 'plot' && overlapsPlaced(x1, y1, x2, y2, 6))) {
             r.el.style.display = 'none';
             continue;
           }

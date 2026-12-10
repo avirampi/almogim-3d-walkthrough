@@ -116,7 +116,7 @@ export interface GarageRampDef {
   labelHe: string;
 }
 
-export type RoadLabelKind = 'highway' | 'street' | 'parking' | 'landmark';
+export type RoadLabelKind = 'highway' | 'street' | 'parking' | 'landmark' | 'plot';
 
 export interface SiteRoadLabelDef {
   id: string;
@@ -132,6 +132,8 @@ export interface SiteRoadLabelDef {
   /** Show only when camera distance is within [minDist, maxDist] to prevent visual clutter. */
   minDist?: number;
   maxDist?: number;
+  /** Border colour (plot labels: the developer's colour). */
+  color?: string;
 }
 
 /**

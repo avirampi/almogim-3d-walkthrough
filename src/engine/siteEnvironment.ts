@@ -8,7 +8,7 @@ import {
   type SiteParkingLotDef,
 } from '../data/neighborhoodData';
 import { FLOOR_H } from '../domain/explorer';
-import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING } from '../domain/neotNavon';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLOT_MARKS } from '../domain/neotNavon';
 import type { BuildingDef } from '../types/site';
 import { buildSiteLandscapeProps } from './siteLandscapeProps';
 
@@ -1322,14 +1322,98 @@ function createGableRoofGeometry(widthX: number, depthZ: number, peakH: number):
  * A white floor slab marks every storey; towers get a slightly cooler body colour. Everything is merged
  * into four meshes (midrise bodies, tower bodies, slabs, edges) so the 27 buildings cost four draw calls.
  */
+/**
+ * Ground outline of every Neot Navon plot, coloured by developer: one merged mesh of 2.4 m wide kerb ribbons
+ * standing 0.5 m proud of the ground, so it reads on the landscape and the satellite layer alike.
+ */
+export function buildPlotMarks(ownedGeos: THREE.BufferGeometry[], ownedMats: THREE.Material[]): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'neot-navon-plot-marks';
+  const W = 2.4;
+  const H = 0.5;
+  const parts: THREE.BufferGeometry[] = [];
+  const color = new THREE.Color();
+  for (const m of PLOT_MARKS) {
+    const [x0, y0, x1, y1] = m.rect;
+    color.set(m.color);
+    const sides: [number, number, number, number][] = [
+      [(x0 + x1) / 2, y0, x1 - x0 + W, W],
+      [(x0 + x1) / 2, y1, x1 - x0 + W, W],
+      [x0, (y0 + y1) / 2, W, y1 - y0 - W],
+      [x1, (y0 + y1) / 2, W, y1 - y0 - W],
+    ];
+    for (const [cx, cy, w, d] of sides) {
+      const g = new THREE.BoxGeometry(w, H, d);
+      g.translate(cx, H / 2 + 0.05, -cy);
+      const n = g.attributes.position.count;
+      const cols = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) color.toArray(cols, i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      parts.push(g);
+    }
+  }
+  const geo = mergeGeometries(parts);
+  parts.forEach((g) => g.dispose());
+  if (!geo) return group;
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  ownedGeos.push(geo);
+  ownedMats.push(mat);
+  group.add(new THREE.Mesh(geo, mat));
+  return group;
+}
+
+/**
+ * One storey (3.15 m) × one 3.6 m bay of an apartment facade: rendered plaster with a dark glazed window band.
+ * Extruded walls get world-metre UVs (u along the wall, v = 1 − height), so a repeat of (1/3.6, −1/3.15)
+ * puts one window per bay on every floor.
+ */
+function createMassingWindowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const W = 144;
+  const H = 126; // 40 px per metre
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  // canvas y = 0 is the top of the storey
+  const glass = ctx.createLinearGradient(0, 22, 0, 90);
+  glass.addColorStop(0, '#4b5a6e');
+  glass.addColorStop(0.55, '#2f3b4c');
+  glass.addColorStop(1, '#3d4a5c');
+  ctx.fillStyle = glass;
+  ctx.fillRect(14, 22, 116, 68);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(14, 22, 116, 6);
+  ctx.fillStyle = '#d9dde2';
+  ctx.fillRect(70, 22, 4, 68); // mullion
+  ctx.fillStyle = '#c9ccd0';
+  ctx.fillRect(10, 90, 124, 4); // sill
+  ctx.fillStyle = '#e4e2dc';
+  ctx.fillRect(0, H - 8, W, 8); // floor slab line
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1 / 3.6, -1 / FLOOR_H);
+  tex.offset.set(0, 1 / FLOOR_H);
+  tex.anisotropy = 4;
+  return tex;
+}
+
 export function buildNeotNavonMassing(
   ownedGeos: THREE.BufferGeometry[],
   ownedMats: THREE.Material[],
+  ownedTextures?: THREE.Texture[],
 ): THREE.Group {
   const group = new THREE.Group();
   group.name = 'neot-navon-massing';
-  const matBody = new THREE.MeshStandardMaterial({ color: 0xf3f1ea, roughness: 0.84 });
-  const matTower = new THREE.MeshStandardMaterial({ color: 0xe9edf1, roughness: 0.78 });
+  const windows = createMassingWindowTexture();
+  const matBody = new THREE.MeshStandardMaterial({ color: 0xf3f1ea, roughness: 0.84, map: windows });
+  const matTower = new THREE.MeshStandardMaterial({ color: 0xe9edf1, roughness: 0.78, map: windows });
+  if (windows) ownedTextures?.push(windows);
   const matSlab = new THREE.MeshStandardMaterial({ color: 0xfdfdfb, roughness: 0.7 });
   const matEdge = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.35 });
   ownedMats.push(matBody, matTower, matSlab, matEdge);
@@ -1345,6 +1429,10 @@ export function buildNeotNavonMassing(
     const cy = ys.reduce((a, v) => a + v, 0) / ys.length;
     const shape = new THREE.Shape(m.poly.map(([x, y]) => new THREE.Vector2(x - cx, y - cy)));
     const body = new THREE.ExtrudeGeometry(shape, { depth: m.heightM, bevelEnabled: false });
+    // Roof cap (group 0) samples a plain wall texel, so only the walls show windows
+    const uv = body.attributes.uv;
+    const cap = body.groups[0];
+    if (uv && cap) for (let i = cap.start; i < cap.start + cap.count; i++) uv.setXY(i, 0.3, 0.85);
     body.rotateX(-Math.PI / 2);
     const edge = new THREE.EdgesGeometry(body);
     body.translate(cx, 0, -cy);
@@ -1673,7 +1761,7 @@ export function buildSiteSurroundings(
   }
 
   neighborsGroup.add(buildResidentialFacadeBands(ownedGeos, ownedMats));
-  neighborsGroup.add(buildNeotNavonMassing(ownedGeos, ownedMats));
+  neighborsGroup.add(buildNeotNavonMassing(ownedGeos, ownedMats, ownedTextures));
 
   const update = (dt: number) => {
     if (waterBump) {

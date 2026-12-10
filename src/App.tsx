@@ -17,6 +17,7 @@ import { APARTMENTS } from './data/apartments';
 import { FILTER_DEFAULT, matchesUnitSearch, toggleCompareId } from './domain/explorer';
 import { DEFAULT_FINANCE, evaluateUnitFinance, type FinanceProfile } from './domain/finance';
 import type { Lang } from './domain/i18n';
+import { NEIGHBOURHOOD_VIEWS, type NeighbourhoodView } from './domain/neotNavon';
 import { computeBalconyBearing, resolveUnitKey } from './domain/orientation';
 import { localISO, sunPosition, sunTimes } from './domain/solar';
 import type { SheetImportMeta } from './domain/spreadsheetImport';
@@ -433,6 +434,15 @@ export default function App() {
       } else {
         engine.enterSite(filtersRef.current, null, null, null);
       }
+    } else if (hashUnit === 'view' && NEIGHBOURHOOD_VIEWS.includes(hashMode as NeighbourhoodView)) {
+      // #view/<top|south|north|east|west|southwest>[/satellite|hybrid|landscape]: a clean, full-window render
+      // of the whole neighbourhood with every plot outlined and numbered
+      document.body.classList.add('present-mode');
+      engine.setPresentation(true);
+      engine.enterSite(filtersRef.current, null, null, null, { fly: false });
+      engine.setShowPlotMarks(true);
+      if (hashThird === 'satellite' || hashThird === 'hybrid' || hashThird === 'landscape') engine.setMapLayer(hashThird);
+      engine.flyToNeighbourhoodView(hashMode as NeighbourhoodView, true);
     } else if (!hashUnit || hashUnit === 'site') {
       const initialUnit = hashMode ? (UNIT_BY_ID[hashMode] ?? null) : null;
       if (initialUnit) {

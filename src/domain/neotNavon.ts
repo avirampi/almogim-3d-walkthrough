@@ -7,7 +7,8 @@ import { DEVELOPERS, PROJECTS } from '../data/projects';
 import { PROJECT_BUILDINGS } from '../data/projectBuildings';
 import { PLAN_FOOTPRINTS, PLAN_PLOTS } from '../data/neotNavonPlan';
 import { plotInfo } from '../data/neotNavonPlots';
-import { FLOOR_H } from './explorer';
+import { BUILDINGS } from '../data/siteData';
+import { baseFloor, FLOOR_H } from './explorer';
 
 export interface NeighborMassing {
   key: string;
@@ -115,3 +116,84 @@ export const CONTEXT_BLOCKS: NeighborContextBlock[] = NEIGHBOR_CONTEXT_BLOCKS.fi
     return nb.cx + nb.w / 2 > x0 && nb.cx - nb.w / 2 < x1 && nb.cy + nb.d / 2 > y0 && nb.cy - nb.d / 2 < y1;
   });
 });
+
+/** Plot outline colour per developer, shared by the 3D plot marks and their labels. */
+export const DEVELOPER_COLORS: Record<string, string> = {
+  almogim: '#facc15',
+  shbiro: '#38bdf8',
+  'eshel-hayarden': '#4ade80',
+  sela: '#f472b6',
+  'y-alon': '#fb923c',
+  shoval: '#a78bfa',
+  sharabat: '#f87171',
+  'hanan-mor': '#2dd4bf',
+  topaz: '#fde047',
+  zn: '#a3e635',
+  ila: '#cbd5e1',
+};
+
+export interface PlotMark {
+  plot: number;
+  project: string;
+  developerId: string;
+  developerEn: string;
+  developerHe: string;
+  color: string;
+  /** Plot rectangle in site metres: [x0, y0, x1, y1]. */
+  rect: [number, number, number, number];
+  /** Height of the tallest placed building on the plot (m), for the label anchor. */
+  topM: number;
+}
+
+/** Every Neot Navon plot with its developer: the ground outline and number shown in the 3D scene. */
+export const PLOT_MARKS: PlotMark[] = PLAN_PLOTS.map((p) => {
+  const project = plotInfo(p.plot)?.project ?? 'almogim-shmurat';
+  const developerId = PROJECTS.find((pr) => pr.id === project)?.developerId ?? 'almogim';
+  const dev = DEVELOPERS.find((d) => d.id === developerId);
+  const heights = [
+    ...NEOT_NAVON_MASSING.filter((m) => m.plot === p.plot).map((m) => m.heightM),
+    ...BUILDINGS.filter((b) => b.plot === p.plot).map((b) => (b.maxFloor - baseFloor(b) + 1) * FLOOR_H),
+  ];
+  return {
+    plot: p.plot,
+    project,
+    developerId,
+    developerEn: dev?.name.en ?? developerId,
+    developerHe: dev?.name.he ?? developerId,
+    color: DEVELOPER_COLORS[developerId] ?? '#e2e8f0',
+    rect: p.site,
+    topM: heights.length ? Math.max(...heights) : 0,
+  };
+});
+
+export type NeighbourhoodView = 'top' | 'south' | 'north' | 'east' | 'west' | 'southwest';
+export const NEIGHBOURHOOD_VIEWS: NeighbourhoodView[] = [
+  'top',
+  'south',
+  'north',
+  'east',
+  'west',
+  'southwest',
+];
+
+/** Centre of all plots in site metres (x East, y North). */
+export const NEOT_NAVON_CENTER = ((): [number, number] => {
+  const xs = PLAN_PLOTS.flatMap((p) => [p.site[0], p.site[2]]);
+  const ys = PLAN_PLOTS.flatMap((p) => [p.site[1], p.site[3]]);
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+})();
+
+/** Short developer name for plot labels. */
+export const DEVELOPER_SHORT: Record<string, string> = {
+  almogim: 'Almogim',
+  shbiro: 'Shbiro',
+  'eshel-hayarden': 'Eshel',
+  sela: 'Sela',
+  'y-alon': 'Alon',
+  shoval: 'Shoval',
+  sharabat: 'Sharabat',
+  'hanan-mor': 'Hanan Mor',
+  topaz: 'Topaz',
+  zn: 'Z.N.',
+  ila: 'Unknown',
+};
