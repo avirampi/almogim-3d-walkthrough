@@ -8,6 +8,8 @@ import {
   type GarageRampDef,
   type SiteParkingLotDef,
 } from '../data/neighborhoodData';
+import { NEOT_NAVON_ASPHALT, NEOT_NAVON_PAVING, NEOT_NAVON_PAVING_BOUNDS } from '../data/neotNavonPaving';
+import { PLAN_PLOTS } from '../data/neotNavonPlan';
 import { FLOOR_H } from '../domain/explorer';
 import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLOT_MARKS } from '../domain/neotNavon';
 import type { BuildingDef } from '../types/site';
@@ -519,7 +521,10 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
   drawRoundabout(129, 216, 6.5);
   drawRoundabout(-129, 1045, 7.2);  // Real Sammy Ofer North Roundabout
   drawRoundabout(205, 1045, 6.0);   // Real Neot Peres East Roundabout
-  drawRoundabout(-150, -222, 5.5);
+  drawRoundabout(-138, -190, 5.5);
+  drawRoundabout(-385, 755, 6.0);
+  drawRoundabout(-168, 755, 6.0);
+  drawRoundabout(-375, 501, 5.5);
 
   // Crisp zebra crosswalks at Shmurat Almogim's boulevard crossings
   const drawCrosswalk = (wx: number, wy: number, horizontal: boolean) => {
@@ -536,7 +541,7 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
   drawCrosswalk(-2, 216, false);
   drawCrosswalk(-78, 216, false);
   drawCrosswalk(74, 216, false);
-  drawCrosswalk(-60, -222, false);
+  drawCrosswalk(-60, -205, false);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1754,4 +1759,76 @@ export function buildSiteSurroundings(
   };
 
   return { landscapeGroup, oceanGroup, parkingGroup, neighborsGroup, update };
+}
+
+/** Plots whose ground Almogim's own detailed decal draws: the traced map paving leaves them out. */
+const ALMOGIM_PLOTS = new Set([211, 214, 215]);
+
+/**
+ * Transparent ground decal over NEOT_NAVON_PAVING_BOUNDS with every street, internal driveway, parking court,
+ * sidewalk and courtyard path traced from the developers' neighbourhood map (src/data/neotNavonPaving.ts).
+ */
+export function createNeotNavonPavingTexture(style: 'landscape' | 'plan' = 'landscape'): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const [x0, y0, x1, y1] = NEOT_NAVON_PAVING_BOUNDS;
+  const PX_PER_M = 2;
+  const W = Math.round((x1 - x0) * PX_PER_M);
+  const H = Math.round((y1 - y0) * PX_PER_M);
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const isPlan = style === 'plan';
+
+  const trace = (poly: [number, number][][]) => {
+    for (const ring of poly) {
+      ring.forEach(([x, y], i) => {
+        const px = (x - x0) * PX_PER_M;
+        const py = (y1 - y) * PX_PER_M;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+    }
+  };
+
+  ctx.save();
+  // Leave Almogim's plots to their own decal
+  ctx.beginPath();
+  ctx.rect(0, 0, W, H);
+  for (const p of PLAN_PLOTS) {
+    if (!ALMOGIM_PLOTS.has(p.plot)) continue;
+    const [px0, py0, px1, py1] = p.site;
+    ctx.rect((px0 - x0) * PX_PER_M, (y1 - py1) * PX_PER_M, (px1 - px0) * PX_PER_M, (py1 - py0) * PX_PER_M);
+  }
+  ctx.clip('evenodd');
+
+  // Sidewalks, courtyards and footpaths
+  ctx.fillStyle = isPlan ? '#e7e1d3' : '#d9d0bd';
+  ctx.strokeStyle = isPlan ? '#d6cdb9' : '#c6bba4';
+  ctx.lineWidth = 1;
+  for (const poly of NEOT_NAVON_PAVING) {
+    ctx.beginPath();
+    trace(poly);
+    ctx.fill('evenodd');
+    ctx.stroke();
+  }
+
+  // Streets, internal driveways and parking courts, with a light kerb
+  ctx.lineJoin = 'round';
+  for (const poly of NEOT_NAVON_ASPHALT) {
+    ctx.beginPath();
+    trace(poly);
+    ctx.strokeStyle = isPlan ? '#cbd5e1' : '#d6d2c7';
+    ctx.lineWidth = 1.6 * PX_PER_M;
+    ctx.stroke();
+    ctx.fillStyle = isPlan ? '#64748b' : '#475569';
+    ctx.fill('evenodd');
+  }
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }

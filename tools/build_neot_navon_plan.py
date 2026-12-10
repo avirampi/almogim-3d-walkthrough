@@ -240,3 +240,107 @@ if shutil.which('npx'):
     subprocess.run(['npx', 'prettier', '--write', str(OUT_TS)], cwd=ROOT, check=False, capture_output=True)
 print(f'wrote {OUT_TS.relative_to(ROOT)}: {len(plots)} plots, {len(footprints)} footprints on {len(counts)} plots, '
       f'map→site RMS {rms:.2f} m, site→ITM scale {s_itm:.4f}, setback {setback:.1f} m')
+
+# ---------------------------------------------------------------------------------------------------------
+# 5. Paving from the neighbourhood map → src/data/neotNavonPaving.ts
+#    Asphalt (dark, unsaturated grey): every street, internal driveway and parking court the developers drew.
+#    Paving (beige / pink): sidewalks, courtyards and footpaths. Polygons in the site frame, holes dropped.
+# ---------------------------------------------------------------------------------------------------------
+PAVING_TS = ROOT / 'src' / 'data' / 'neotNavonPaving.ts'
+mx3, mn3, mean3 = mimg.max(2), mimg.min(2), mimg.mean(2)
+asphalt = (((mx3 - mn3) < 16) & (mean3 > 50) & (mean3 < 105)).astype(np.uint8)
+asphalt = cv2.morphologyEx(asphalt, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+asphalt = cv2.morphologyEx(asphalt, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+# Street names, trees and parking symbols break the map's streets into dashes. Bridge each gap along the
+# street (closing with 36 m line kernels in 12 directions) but only inside the zoning plan's red road reserve,
+# so a road is not widened and one the map leaves out is not brought back. Roundabout islands are kept.
+zr, zg, zb = img[..., 0], img[..., 1], img[..., 2]
+reserve = ((zr > 200) & (zg < 90) & (zb > 40) & (zb < 150)).astype(np.uint8)
+reserve = cv2.morphologyEx(reserve, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+# map px → site → ITM → zoning px is affine: fit it on three points and warp the reserve onto the map
+tri = np.array([[0, 0], [mimg.shape[1], 0], [0, mimg.shape[0]]], float)
+e_n = to_itm(px_to_site(tri))
+zpx = np.c_[(e_n[:, 0] - be) / ke, (e_n[:, 1] - bn) / kn]
+M_map2zone = cv2.getAffineTransform(tri.astype(np.float32), zpx.astype(np.float32))
+reserve = cv2.warpAffine(reserve, M_map2zone, (mimg.shape[1], mimg.shape[0]),
+                         flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
+px_per_m = 1 / np.sqrt(abs(np.linalg.det(A[:2, :2])))
+
+
+def line_kernel(length_m, deg):
+    n = int(length_m * px_per_m) | 1
+    k = np.zeros((n, n), np.uint8)
+    c, r = n // 2, n / 2
+    dx, dy = np.cos(np.radians(deg)) * r, np.sin(np.radians(deg)) * r
+    cv2.line(k, (int(round(c - dx)), int(round(c - dy))), (int(round(c + dx)), int(round(c + dy))), 1, 1)
+    return k
+
+
+islands = np.zeros_like(asphalt)
+cs_, hier_ = cv2.findContours(asphalt, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+for i, c in enumerate(cs_):
+    a_m2 = cv2.contourArea(c) / px_per_m ** 2
+    per = cv2.arcLength(c, True)
+    if hier_[0][i][3] != -1 and 30 < a_m2 < 900 and 4 * np.pi * cv2.contourArea(c) / per ** 2 > 0.6:
+        cv2.drawContours(islands, [c], -1, 1, -1)
+bridged = np.zeros_like(asphalt)
+for deg in range(0, 180, 15):
+    bridged |= cv2.morphologyEx(asphalt, cv2.MORPH_CLOSE, line_kernel(36, deg))
+asphalt = asphalt | (bridged & reserve & (1 - islands))
+paving = (((R > 200) & (G > 180) & (B > 150) & (R - B > 15) & (R - B < 70) & ((mx3 - mn3) < 70))
+          | ((R > 190) & (R - G > 25) & (R - G < 70) & (G > 140) & (B > 130))).astype(np.uint8)
+paving = cv2.morphologyEx(paving, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+# Only the neighbourhood itself: inside the ring road, below the legend / logo
+(nx0, ny0), (nx1, ny1) = site_to_px(np.array([[-600, -470], [420, 1000]], float)).min(0).astype(int), \
+                         site_to_px(np.array([[-600, -470], [420, 1000]], float)).max(0).astype(int)
+area = np.zeros_like(asphalt)
+area[max(ny0, 0):ny1, max(nx0, 0):nx1] = 1
+legend_top = int(0.86 * mimg.shape[0])
+area[legend_top:] = 0
+area[: int(0.14 * mimg.shape[0])] = 0
+
+
+def polys_of(mask, min_area_m2, eps_px):
+    """Outer rings with their holes: [[outer, hole, …], …] (a street network encloses whole blocks)."""
+    cs, hier = cv2.findContours(mask * area, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+    if hier is None:
+        return []
+    ring = lambda c: px_to_site(cv2.approxPolyDP(c, eps_px, True)[:, 0, :].astype(float))
+    fmt = lambda poly: [[round(float(x) * 2) / 2, round(float(y) * 2) / 2] for x, y in poly]
+    out = []
+    for i, c in enumerate(cs):
+        if hier[0][i][3] != -1:
+            continue  # a hole: emitted with its parent
+        outer = ring(c)
+        if len(outer) < 3 or polygon_area(outer) < min_area_m2:
+            continue
+        holes, j = [], hier[0][i][2]
+        while j != -1:
+            h = ring(cs[j])
+            if len(h) >= 3 and polygon_area(h) >= 20:
+                holes.append(fmt(h))
+            j = hier[0][j][0]
+        out.append([fmt(outer), *holes])
+    return out
+
+
+asphalt_polys = polys_of(asphalt, 40, 2.0)
+ys_ = np.nonzero(area.any(1))[0]; xs_ = np.nonzero(area.any(0))[0]
+(bx0, by1), (bx1, by0) = px_to_site(np.array([[xs_.min(), ys_.min()], [xs_.max(), ys_.max()]], float))
+paving_bounds = [round(float(v)) for v in (bx0, by0, bx1, by1)]
+paving_polys = polys_of(paving, 25, 2.0)
+PAVING_TS.write_text('\n'.join([
+    '/* @generated by tools/build_neot_navon_plan.py — do not edit by hand */',
+    '',
+    '/** Asphalt traced from the neighbourhood map: streets, internal driveways and parking courts (site metres). Each entry is [outer ring, …holes]. */',
+    f'export const NEOT_NAVON_ASPHALT: [number, number][][][] = {json.dumps(asphalt_polys, separators=(",", ":"))};',
+    '',
+    '/** Area the map covers [x0, y0, x1, y1]: inside it the traced asphalt replaces drawn street strokes. */',
+    f'export const NEOT_NAVON_PAVING_BOUNDS: [number, number, number, number] = {json.dumps(paving_bounds)};',
+    '',
+    '/** Light paving traced from the neighbourhood map: sidewalks, courtyards and footpaths (site metres). Each entry is [outer ring, …holes]. */',
+    f'export const NEOT_NAVON_PAVING: [number, number][][][] = {json.dumps(paving_polys, separators=(",", ":"))};',
+    '',
+]), encoding='utf-8')
+print(f'wrote {PAVING_TS.relative_to(ROOT)}: {len(asphalt_polys)} asphalt, {len(paving_polys)} paving polygons, '
+      f'{PAVING_TS.stat().st_size // 1024} KB')
