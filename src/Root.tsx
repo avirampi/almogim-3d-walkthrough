@@ -1,10 +1,62 @@
-import { useEffect, useState } from 'react';
-import App from './App';
-import { onRemoteApplied } from './services/cloudSync';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { LoginScreen } from './components/LoginScreen';
+import { CLOUD_ENABLED } from './config/cloud';
+import type { Lang } from './domain/i18n';
+import {
+  getCloudState,
+  onRemoteApplied,
+  persist,
+  subscribeCloudState,
+  type CloudState,
+} from './services/cloudSync';
+import { LANG_STORAGE_KEY } from './storageKeys';
 
-/** Remounts the app when a sign-in brought newer data from another device, so it re-reads storage. */
+// The app (and its 3D engine) is only downloaded after sign-in.
+const App = lazy(() => import('./App'));
+
+function initialLang(): Lang {
+  try {
+    return localStorage.getItem(LANG_STORAGE_KEY) === 'he' ? 'he' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+/**
+ * Shows the login screen until the user is signed in (when a Supabase project is configured), then the app.
+ * Remounts the app when a sign-in brought newer data from another device, so it re-reads storage.
+ */
 export function Root() {
+  const [cloud, setCloud] = useState<CloudState>(getCloudState);
   const [dataVersion, setDataVersion] = useState(0);
+  const [lang, setLang] = useState<Lang>(initialLang);
+  useEffect(() => subscribeCloudState(setCloud), []);
   useEffect(() => onRemoteApplied(() => setDataVersion((v) => v + 1)), []);
-  return <App key={dataVersion} />;
+
+  const signedIn = cloud.email != null;
+  const gated = CLOUD_ENABLED && !signedIn;
+  useEffect(() => {
+    if (!gated) return;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+  }, [gated, lang]);
+  if (gated) {
+    return (
+      <LoginScreen
+        lang={lang}
+        onToggleLang={() => {
+          const next = lang === 'he' ? 'en' : 'he';
+          persist(LANG_STORAGE_KEY, next);
+          setLang(next);
+        }}
+        checking={cloud.status === 'checking'}
+        error={cloud.error}
+      />
+    );
+  }
+  return (
+    <Suspense fallback={null}>
+      <App key={dataVersion} />
+    </Suspense>
+  );
 }

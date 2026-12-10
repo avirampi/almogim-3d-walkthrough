@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { signInForTests } from './auth';
+
+test.beforeEach(async ({ page }) => {
+  await signInForTests(page);
+});
 
 test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surroundings, Hebrew RTL), Compare, and 3D Walkthrough load with zero errors', async ({
   page,

@@ -16,7 +16,7 @@ const META_KEY = 'nn:sync-meta';
 const TABLE = 'user_state';
 const PUSH_DELAY_MS = 1500;
 
-export type SyncStatus = 'off' | 'signed-out' | 'syncing' | 'synced' | 'error';
+export type SyncStatus = 'off' | 'checking' | 'signed-out' | 'syncing' | 'synced' | 'error';
 
 export interface CloudState {
   status: SyncStatus;
@@ -24,7 +24,7 @@ export interface CloudState {
   error: string | null;
 }
 
-let state: CloudState = { status: CLOUD_ENABLED ? 'signed-out' : 'off', email: null, error: null };
+let state: CloudState = { status: CLOUD_ENABLED ? 'checking' : 'off', email: null, error: null };
 const stateListeners = new Set<(s: CloudState) => void>();
 const remoteListeners = new Set<() => void>();
 
@@ -163,7 +163,8 @@ export async function syncNow(): Promise<void> {
     if (error) throw new Error(error.message);
     const remote: SyncSnapshot = {};
     for (const row of (data ?? []) as Row[]) {
-      if (syncedKeys.includes(row.key)) remote[row.key] = { value: row.value, ts: Date.parse(row.updated_at) || 0 };
+      if (syncedKeys.includes(row.key))
+        remote[row.key] = { value: row.value, ts: Date.parse(row.updated_at) || 0 };
     }
     const plan = planSync(localSnapshot(), remote);
     const localKeys = Object.keys(plan.toLocal);
@@ -198,17 +199,22 @@ function applySession(next: Session | null) {
 export function initCloudSync(keys: string[]): void {
   syncedKeys = keys;
   if (!CLOUD_ENABLED || typeof window === 'undefined') return;
-  void getClient().then(async (client) => {
-    client.auth.onAuthStateChange((_event, s) => applySession(s));
-    const { data } = await client.auth.getSession();
-    applySession(data.session);
-    // Drop the one-time `?code=` left by the email link.
-    const url = new URL(window.location.href);
-    if (url.searchParams.has('code')) {
-      url.searchParams.delete('code');
-      window.history.replaceState(null, '', url.toString());
-    }
-  });
+  void getClient()
+    .then(async (client) => {
+      client.auth.onAuthStateChange((_event, s) => applySession(s));
+      const { data } = await client.auth.getSession();
+      applySession(data.session);
+      // Drop the one-time `?code=` left by the email link.
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('code')) {
+        url.searchParams.delete('code');
+        window.history.replaceState(null, '', url.toString());
+      }
+    })
+    .catch((e: unknown) => {
+      // Could not load the SDK or read the session: show the login screen with the reason.
+      setState({ status: 'signed-out', error: e instanceof Error ? e.message : String(e) });
+    });
   window.addEventListener('focus', () => {
     if (session && !pushTimer) void syncNow();
   });

@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { signInForTests } from './auth';
+
+test.beforeEach(async ({ page }) => {
+  await signInForTests(page);
+});
 
 test.use({
   viewport: { width: 390, height: 844 },

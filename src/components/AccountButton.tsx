@@ -30,7 +30,7 @@ const TEXT = {
     error: 'Sync failed',
     retry: 'Retry',
     signOut: 'Sign out',
-    signOutNote: 'Your data stays in this browser too.',
+    signOutNote: 'You will need to sign in again to open the app.',
   },
   he: {
     signIn: 'כניסה',
@@ -46,7 +46,7 @@ const TEXT = {
     error: 'הסנכרון נכשל',
     retry: 'נסו שוב',
     signOut: 'יציאה',
-    signOutNote: 'הנתונים נשארים גם בדפדפן הזה.',
+    signOutNote: 'כדי לפתוח שוב את האפליקציה יהיה צורך להתחבר.',
   },
 } as const;
 
