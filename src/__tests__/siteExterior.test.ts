@@ -248,7 +248,7 @@ describe('buildingExteriorBuilder', () => {
             const x = ax + ((bx - ax) * k) / n;
             const y = ay + ((by - ay) * k) / n;
             const hit = x > bMinX - rd.w / 2 && x < bMaxX + rd.w / 2 && y > bMinY - rd.w / 2 && y < bMaxY + rd.w / 2;
-            expect(hit, `Building ${nb.id} must not overlap ${rd.en}`).toBe(false);
+            if (hit) expect.fail(`Building ${nb.id} must not overlap ${rd.en}`);
           }
         }
       }
