@@ -3,6 +3,7 @@ import { bOrder, fmtILS, fmtM, roomColor, SORTS } from '../domain/explorer';
 import { evaluateUnitFinance, type FinanceProfile } from '../domain/finance';
 import { localizeFloor, localizeOutdoor, sqmUnit, t, type I18nKey, type Lang } from '../domain/i18n';
 import type { ProjectDef } from '../domain/projects';
+import { persist } from '../services/cloudSync';
 import {
   LIST_VIEWS,
   matchesListView,
@@ -126,11 +127,7 @@ export function ApartmentsPage({
   const [pasteText, setPasteText] = useState('');
 
   useEffect(() => {
-    try {
-      localStorage.setItem(prefsStorageKey, JSON.stringify(prefs));
-    } catch {
-      // ignore
-    }
+    persist(prefsStorageKey, JSON.stringify(prefs));
   }, [prefs, prefsStorageKey]);
 
   const validIds = useMemo(() => new Set(units.map((u) => u.id)), [units]);

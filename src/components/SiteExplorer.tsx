@@ -12,6 +12,7 @@ import {
   roomColor,
   SORTS,
 } from '../domain/explorer';
+import { AccountButton } from './AccountButton';
 import { evaluateUnitFinance, type FinanceProfile } from '../domain/finance';
 import { localizeFloor, localizeOutdoor, sqmUnit, t, type Lang } from '../domain/i18n';
 import type { SheetImportMeta } from '../domain/spreadsheetImport';
@@ -308,6 +309,7 @@ export function SiteExplorer({
             >
               {he ? 'EN' : 'עב'}
             </button>
+            <AccountButton lang={lang} />
             <button
               type="button"
               onClick={onOpenUploadSheet}
@@ -456,6 +458,7 @@ export function SiteExplorer({
               >
                 {he ? 'EN' : 'עב'}
               </button>
+              <AccountButton lang={lang} className="hidden md:block" />
               <button
                 type="button"
                 onClick={onOpenModels}

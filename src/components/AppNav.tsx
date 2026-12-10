@@ -1,3 +1,4 @@
+import { AccountButton } from './AccountButton';
 import { t, type Lang } from '../domain/i18n';
 import { developerOf, type ProjectDef } from '../domain/projects';
 
@@ -57,6 +58,7 @@ export function AppNav({ lang, project, page, availableCount, onNavigate, onTogg
       >
         {lang === 'he' ? 'EN' : 'עב'}
       </button>
+      <AccountButton lang={lang} />
     </header>
   );
 }

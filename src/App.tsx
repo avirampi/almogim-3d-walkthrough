@@ -20,7 +20,17 @@ import { APARTMENTS } from './data/apartments';
 import { FILTER_DEFAULT, matchesUnitSearch, toggleCompareId } from './domain/explorer';
 import { DEFAULT_FINANCE, evaluateUnitFinance, type FinanceProfile } from './domain/finance';
 import { t, type Lang } from './domain/i18n';
-import { ACTIVE_PROJECT, projectStorageKey } from './domain/projects';
+import { ACTIVE_PROJECT } from './domain/projects';
+import { persist } from './services/cloudSync';
+import {
+  COMPARE_STORAGE_KEY,
+  FILTERS_STORAGE_KEY,
+  LANG_STORAGE_KEY,
+  LEGACY_WINNER_STORAGE_KEY,
+  LIST_PREFS_STORAGE_KEY,
+  LIST_VIEW_STORAGE_KEY,
+  WINNER_STORAGE_KEY,
+} from './storageKeys';
 import {
   pushUndo,
   setTaken,
@@ -62,15 +72,6 @@ import {
 import type { CameraMode, EngineSnapshot } from './types/apartment';
 import type { ExplorerFilters, InventoryUnit } from './types/site';
 
-const FILTERS_STORAGE_KEY = 'almogim-filters';
-const COMPARE_STORAGE_KEY = 'almogim-compare';
-const PROJECT_ID = ACTIVE_PROJECT.id;
-// Per-project personal state (multi-project ready). The legacy single-project key is migrated on load.
-const WINNER_STORAGE_KEY = projectStorageKey(PROJECT_ID, 'winner-v1');
-const LEGACY_WINNER_STORAGE_KEY = 'almogim-winner-v1';
-const LIST_VIEW_STORAGE_KEY = projectStorageKey(PROJECT_ID, 'list-view');
-const LIST_PREFS_STORAGE_KEY = projectStorageKey(PROJECT_ID, 'list-prefs');
-const LANG_STORAGE_KEY = 'almogim-lang';
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
@@ -224,11 +225,7 @@ export default function App() {
   });
   const setListView = useCallback((v: ListView) => {
     setListViewState(v);
-    try {
-      localStorage.setItem(LIST_VIEW_STORAGE_KEY, v);
-    } catch {
-      // ignore
-    }
+    persist(LIST_VIEW_STORAGE_KEY, v);
   }, []);
   const hideTaken = listView === 'available';
   const setHideTaken = useCallback((v: boolean) => setListView(v ? 'available' : 'all'), [setListView]);
@@ -264,21 +261,13 @@ export default function App() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
     engineRef.current?.setLang(lang);
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, lang);
-    } catch {
-      // ignore
-    }
+    persist(LANG_STORAGE_KEY, lang);
   }, [lang]);
 
   const updateWinner = useCallback((updater: (prev: StoredWinner) => StoredWinner) => {
     setWinner((prev) => {
       const next = updater(prev);
-      try {
-        localStorage.setItem(WINNER_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      persist(WINNER_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -370,32 +359,20 @@ export default function App() {
 
   const updateFilters = useCallback((next: ExplorerFilters) => {
     setFilters(next);
-    try {
-      localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
+    persist(FILTERS_STORAGE_KEY, JSON.stringify(next));
   }, []);
 
   const handleToggleCompare = useCallback((unitId: string) => {
     setCompareIds((prev) => {
       const next = toggleCompareId(prev, unitId);
-      try {
-        localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      persist(COMPARE_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
 
   const handleClearCompare = useCallback(() => {
     setCompareIds([]);
-    try {
-      localStorage.setItem(COMPARE_STORAGE_KEY, '[]');
-    } catch {
-      // ignore
-    }
+    persist(COMPARE_STORAGE_KEY, '[]');
   }, []);
 
   const selectUnit = useCallback((u: InventoryUnit, opts: { fly?: boolean } = {}) => {
