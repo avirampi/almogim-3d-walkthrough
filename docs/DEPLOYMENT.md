@@ -26,6 +26,22 @@ Use this setup when you want **invite-only, user-based access** where you explic
 
 ---
 
+## 1b. User Accounts & Cross-Device Sync (Supabase)
+
+The app signs users in with an emailed one-time link (Supabase Auth) and syncs their personal state
+(wishlist, taken marks, budget, compare, filters, list view, language) to `public.user_state`.
+Config lives in `src/config/cloud.ts` (public URL + publishable key; override with `VITE_SUPABASE_URL` /
+`VITE_SUPABASE_ANON_KEY`). With no config the app runs in guest mode, exactly as before.
+
+One-time setup in the Supabase dashboard:
+1. **SQL Editor:** run `supabase/schema.sql` (table + row-level security: each user sees only their rows).
+2. **Authentication → URL Configuration:** set Site URL to the main deployment and add every deployment
+   (`https://almogim-3d-walkthrough.pages.dev/**`, `https://*.almogim-3d-walkthrough.pages.dev/**`,
+   the GitHub Pages URL, `http://localhost:5173/**`) to Redirect URLs.
+3. Optional: Authentication → Emails → set up custom SMTP; the built-in sender is limited to a few emails per hour.
+
+---
+
 ## 2. Public Portfolio Demo: GitHub Pages (Automated via CI)
 
 The repository includes [.github/workflows/ci.yml](../.github/workflows/ci.yml), which tests, builds, and deploys `dist/` automatically on every push to `main`.
