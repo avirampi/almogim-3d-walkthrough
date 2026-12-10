@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 * {
   box-sizing: border-box;
@@ -14,7 +14,13 @@ body,
   height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   background: #111418;
   user-select: none;
   -webkit-user-select: none;
@@ -106,7 +112,9 @@ canvas {
   border-radius: 999px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
   pointer-events: auto;
-  transition: transform 0.12s ease, background 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    background 0.12s ease;
 }
 .bld-label:hover {
   transform: translate(-50%, -108%) scale(1.05);

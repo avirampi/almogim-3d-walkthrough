@@ -122,7 +122,8 @@ export class SunContextController {
     ceilingGroup: THREE.Group,
   ): SunHoursReport | null {
     const bal = view.rooms.find((r) => /^(balcony|terrace|garden)/.test(r.id));
-    const liv = view.rooms.find((r) => /^living/.test(r.id)) ?? view.rooms.find((r) => /living/i.test(r.name));
+    const liv =
+      view.rooms.find((r) => /^living/.test(r.id)) ?? view.rooms.find((r) => /living/i.test(r.name));
     const spots = [
       bal && { name: bal.name.replace(/\s*\(\d+\)/, ''), p: new THREE.Vector3(bal.x, 1.0, pz(bal.yp)) },
       liv && { name: 'Living room', p: new THREE.Vector3(liv.x, 1.0, pz(liv.yp)) },

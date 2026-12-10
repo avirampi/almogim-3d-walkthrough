@@ -13,14 +13,7 @@ import {
   matchesFilters,
 } from '../domain/explorer';
 import { computeBalconyBearing, facadeDistance, resolveUnitKey } from '../domain/orientation';
-import {
-  fmtHM,
-  formatSunInfo,
-  localISO,
-  sunDirectionVec,
-  sunPosition,
-  sunTimes,
-} from '../domain/solar';
+import { fmtHM, formatSunInfo, localISO, sunDirectionVec, sunPosition, sunTimes } from '../domain/solar';
 import type {
   ApartmentDef,
   AppMode,
@@ -44,14 +37,7 @@ import { SiteMassingController, type SiteSlabUserData } from './siteBuilder';
 import { DynamicSkyController } from './skyEnvironment';
 import { SunContextController } from './sunContext';
 import { createMaterialPalette } from './textures';
-import {
-  idbDel,
-  idbGet,
-  idbPut,
-  rasterizeUnderlay,
-  sourceKey,
-  type StoredUnderlay,
-} from './underlayStore';
+import { idbDel, idbGet, idbPut, rasterizeUnderlay, sourceKey, type StoredUnderlay } from './underlayStore';
 
 export const UNITS: InventoryUnit[] = hydrateUnits(UNITS_RAW);
 export const UNIT_BY_ID: Record<string, InventoryUnit> = Object.fromEntries(UNITS.map((u) => [u.id, u]));
@@ -205,7 +191,13 @@ export class WalkthroughEngine {
 
   private roomLabels: { el: HTMLDivElement; pos: THREE.Vector3 }[] = [];
   private bldLabels: { b: BuildingDef; el: HTMLDivElement; pos: THREE.Vector3; w: number; h: number }[] = [];
-  private roadLabels: { def: SiteRoadLabelDef; el: HTMLDivElement; pos: THREE.Vector3; w: number; h: number }[] = [];
+  private roadLabels: {
+    def: SiteRoadLabelDef;
+    el: HTMLDivElement;
+    pos: THREE.Vector3;
+    w: number;
+    h: number;
+  }[] = [];
   private showRoadLabels = true;
   private lang: 'en' | 'he' = 'en';
   private readonly lowPower: boolean;
@@ -259,7 +251,10 @@ export class WalkthroughEngine {
     // Software WebGL (no GPU: CI runners, VMs, some locked-down PCs) cannot keep up with the full
     // scene, so drop the costliest features there; GPU users get the full-quality renderer.
     this.lowPower = isSoftwareWebGL();
-    this.renderer = new THREE.WebGLRenderer({ antialias: !this.lowPower, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !this.lowPower,
+      powerPreference: 'high-performance',
+    });
     this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(this.lowPower ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.lowPower;
@@ -342,22 +337,10 @@ export class WalkthroughEngine {
       this.underlayGroup,
     );
 
-    this.siteCtrl = new SiteMassingController(
-      SORTED_BUILDINGS,
-      BLD_BY_ID,
-      UNITS_ON,
-      APARTMENTS,
-      SITE_MAP,
-    );
+    this.siteCtrl = new SiteMassingController(SORTED_BUILDINGS, BLD_BY_ID, UNITS_ON, APARTMENTS, SITE_MAP);
     this.scene.add(this.siteCtrl.group);
 
-    this.sunCtx = new SunContextController(
-      SORTED_BUILDINGS,
-      BLD_BY_ID,
-      UNITS,
-      APARTMENTS,
-      SITE_CENTER,
-    );
+    this.sunCtx = new SunContextController(SORTED_BUILDINGS, BLD_BY_ID, UNITS, APARTMENTS, SITE_CENTER);
     this.scene.add(this.sunCtx.group);
 
     this.bindEvents();
@@ -636,7 +619,9 @@ export class WalkthroughEngine {
 
   flyOverview(): void {
     if (this.balconyView) this.exitBalconyView(false);
-    const aspect = (this.container.clientWidth || window.innerWidth) / Math.max(1, this.container.clientHeight || window.innerHeight);
+    const aspect =
+      (this.container.clientWidth || window.innerWidth) /
+      Math.max(1, this.container.clientHeight || window.innerHeight);
     const portraitScale = aspect < 1 ? Math.min(1.85, 1 / Math.max(aspect, 0.5)) : 1;
     this.flyTo(
       new THREE.Vector3(SITE_CENTER.x, 0, SITE_CENTER.z),
@@ -672,11 +657,7 @@ export class WalkthroughEngine {
     if (landmark === 'peres') {
       // Look north from behind the project: Shmurat Almogim in front, the Neot Navon infill,
       // then Neot Peres and Sammy Ofer Stadium on the horizon
-      this.flyTo(
-        new THREE.Vector3(-70, 20, -560),
-        new THREE.Vector3(0.18, 0.62, 1).normalize(),
-        980,
-      );
+      this.flyTo(new THREE.Vector3(-70, 20, -560), new THREE.Vector3(0.18, 0.62, 1).normalize(), 980);
       this.hint = he
         ? 'מבט צפונה: שמורת אלמוגים בחזית → נאות נבון צפון → נאות פרס ואצטדיון סמי עופר (כ-0.6–1.2 ק״מ)'
         : 'Looking north: Shmurat Almogim in front → North Neot Navon → Neot Peres & Sammy Ofer Stadium (~0.6–1.2 km)';
@@ -686,11 +667,7 @@ export class WalkthroughEngine {
     this.hint = this.modeHintText();
     this.emit();
     // Coast / Sea corridor overview from Shmurat Almogim out to Dado Beach & Mediterranean Sea
-    this.flyTo(
-      new THREE.Vector3(-560, 18, -140),
-      new THREE.Vector3(460, 340, 260).normalize(),
-      1150,
-    );
+    this.flyTo(new THREE.Vector3(-560, 18, -140), new THREE.Vector3(460, 340, 260).normalize(), 1150);
   }
 
   openApartment(key: string, mode: CameraMode = 'dollhouse', unit: InventoryUnit | null = null): void {
@@ -909,7 +886,9 @@ export class WalkthroughEngine {
         this.camera.updateProjectionMatrix();
         this.controls.enabled = true;
         this.controls.maxPolarAngle = Math.PI / 2 - 0.02;
-        const aspect = (this.container.clientWidth || window.innerWidth) / Math.max(1, this.container.clientHeight || window.innerHeight);
+        const aspect =
+          (this.container.clientWidth || window.innerWidth) /
+          Math.max(1, this.container.clientHeight || window.innerHeight);
         const basePos = new THREE.Vector3(...this.view.dollhouseCam);
         const target = new THREE.Vector3(cx, 0.5, cz);
         if (aspect < 1) {
@@ -1158,7 +1137,7 @@ export class WalkthroughEngine {
     const h = this.container.clientHeight || window.innerHeight;
     const aspect = w / Math.max(1, h);
     // Keep the full apartment width visible on narrow portrait phones (aspect < 1)
-    const halfH = aspect < 1 ? (this.orthoSpan / 2) / Math.max(aspect, 0.52) : this.orthoSpan / 2;
+    const halfH = aspect < 1 ? this.orthoSpan / 2 / Math.max(aspect, 0.52) : this.orthoSpan / 2;
     this.orthoCam.left = -halfH * aspect;
     this.orthoCam.right = halfH * aspect;
     this.orthoCam.top = halfH;
@@ -1823,7 +1802,8 @@ export class WalkthroughEngine {
   /** Pause / resume rendering while an opaque page covers the 3D canvas (saves GPU & battery). */
   setSuspended(suspended: boolean): void {
     this.suspended = suspended;
-    if (!suspended) this.lastFrameMs = typeof performance !== 'undefined' ? performance.now() : this.lastFrameMs;
+    if (!suspended)
+      this.lastFrameMs = typeof performance !== 'undefined' ? performance.now() : this.lastFrameMs;
   }
 
   private readonly animate = () => {
@@ -1857,8 +1837,10 @@ export class WalkthroughEngine {
         (this.keys.KeyD || this.keys.ArrowRight ? 1 : 0) -
         (this.keys.KeyA || this.keys.ArrowLeft ? 1 : 0) +
         this.joyMove.right;
-      if (moveF !== 0) this.camera.position.addScaledVector(forward, speed * THREE.MathUtils.clamp(moveF, -1, 1));
-      if (moveR !== 0) this.camera.position.addScaledVector(right, speed * THREE.MathUtils.clamp(moveR, -1, 1));
+      if (moveF !== 0)
+        this.camera.position.addScaledVector(forward, speed * THREE.MathUtils.clamp(moveF, -1, 1));
+      if (moveR !== 0)
+        this.camera.position.addScaledVector(right, speed * THREE.MathUtils.clamp(moveR, -1, 1));
       this.camera.position.y = 1.6;
     } else if (!this.balconyView) {
       this.controls.update();
@@ -1895,7 +1877,9 @@ export class WalkthroughEngine {
       const siteDist = Math.hypot(camPos.x - SITE_CENTER.x, camPos.y, camPos.z - SITE_CENTER.z);
       // 1. Place highest-priority golden building badges (selected first; fade out neatly when zoomed > 860m out to coast)
       const orderedBlds = this.selectedBuilding
-        ? [...this.bldLabels].sort((a, b) => (a.b.id === this.selectedBuilding ? -1 : b.b.id === this.selectedBuilding ? 1 : 0))
+        ? [...this.bldLabels].sort((a, b) =>
+            a.b.id === this.selectedBuilding ? -1 : b.b.id === this.selectedBuilding ? 1 : 0,
+          )
         : this.bldLabels;
 
       for (const l of orderedBlds) {

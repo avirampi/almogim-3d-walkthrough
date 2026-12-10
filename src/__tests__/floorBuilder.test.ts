@@ -39,15 +39,15 @@ describe('Entire Floor 3D builder — all 15 buildings and 128 floors', () => {
   it('builds complete finite 3D entire floors for canonical & rotated/mirrored A, B, C, D buildings', () => {
     const mats = createMaterialPalette();
     const samples: [string, number, number][] = [
-      ['A1', 5, 5],   // Series A typical (5 apts)
-      ['A1', 17, 3],  // Series A penthouse (T-P6A + T-P6C + T-P3B)
-      ['B2', 3, 3],   // Series B canonical (3 apts)
-      ['B6', 3, 3],   // Series B mirrored + rotated 270°
-      ['B12', 3, 3],  // Series B mirrored + rotated 180°
-      ['C3', 3, 2],   // Series C canonical (2 apts)
-      ['C11', 2, 2],  // Series C rotated 90°
-      ['D15', 3, 3],  // Series D canonical (3 apts)
-      ['D13', 3, 3],  // Series D mirrored
+      ['A1', 5, 5], // Series A typical (5 apts)
+      ['A1', 17, 3], // Series A penthouse (T-P6A + T-P6C + T-P3B)
+      ['B2', 3, 3], // Series B canonical (3 apts)
+      ['B6', 3, 3], // Series B mirrored + rotated 270°
+      ['B12', 3, 3], // Series B mirrored + rotated 180°
+      ['C3', 3, 2], // Series C canonical (2 apts)
+      ['C11', 2, 2], // Series C rotated 90°
+      ['D15', 3, 3], // Series D canonical (3 apts)
+      ['D13', 3, 3], // Series D mirrored
     ];
 
     for (const [bid, fl, expectedCount] of samples) {

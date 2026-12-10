@@ -7,8 +7,22 @@
 export const HAIFA = { lat: 32.785, lon: 34.985 } as const;
 
 export const COMPASS16 = [
-  'N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
-  'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW',
+  'N',
+  'NNE',
+  'NE',
+  'ENE',
+  'E',
+  'ESE',
+  'SE',
+  'SSE',
+  'S',
+  'SSW',
+  'SW',
+  'WSW',
+  'W',
+  'WNW',
+  'NW',
+  'NNW',
 ] as const;
 
 export const SUN_T0 = 4;
@@ -101,7 +115,7 @@ export function sunTimes(dateISO: string): { rise: number; set: number } {
     let hi = b;
     for (let i = 0; i < 30; i++) {
       const m = (lo + hi) / 2;
-      if ((sunPosition(dateISO, m).alt > 0) === up) lo = m;
+      if (sunPosition(dateISO, m).alt > 0 === up) lo = m;
       else hi = m;
     }
     return (lo + hi) / 2;
@@ -136,7 +150,7 @@ export function sunBarGradient(samples: (0 | 1 | 2)[]): string {
   const colors = ['#1e293b', '#475569', '#fbbf24'];
   const n = samples.length;
   const stops: string[] = [];
-  for (let i = 0; i < n; ) {
+  for (let i = 0; i < n;) {
     let j = i;
     while (j < n && samples[j] === samples[i]) j++;
     stops.push(`${colors[samples[i]]} ${((i / n) * 100).toFixed(2)}% ${((j / n) * 100).toFixed(2)}%`);

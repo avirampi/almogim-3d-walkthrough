@@ -18,13 +18,24 @@ const PUSH_DELAY_MS = 1500;
 
 export type SyncStatus = 'off' | 'checking' | 'signed-out' | 'syncing' | 'synced' | 'error';
 
+/** Whether the signed-in user may use the app: an admin approves each new account (table `app_users`). */
+export type AccessState = 'unknown' | 'pending' | 'approved';
+
 export interface CloudState {
   status: SyncStatus;
   email: string | null;
   error: string | null;
+  access: AccessState;
+  isAdmin: boolean;
 }
 
-let state: CloudState = { status: CLOUD_ENABLED ? 'checking' : 'off', email: null, error: null };
+let state: CloudState = {
+  status: CLOUD_ENABLED ? 'checking' : 'off',
+  email: null,
+  error: null,
+  access: 'unknown',
+  isAdmin: false,
+};
 const stateListeners = new Set<(s: CloudState) => void>();
 const remoteListeners = new Set<() => void>();
 
@@ -83,7 +94,7 @@ export function persist(key: string, value: string): void {
     return;
   }
   writeMeta({ ...readMeta(), [key]: Date.now() });
-  if (!session) return;
+  if (!canSync()) return;
   dirty.add(key);
   if (pushTimer) clearTimeout(pushTimer);
   pushTimer = setTimeout(() => void flush(), PUSH_DELAY_MS);
@@ -104,6 +115,10 @@ function localSnapshot(): SyncSnapshot {
 }
 
 // ---------- Supabase ----------
+
+function canSync(): boolean {
+  return session != null && state.access === 'approved';
+}
 
 function getClient(): Promise<SupabaseClient> {
   if (!clientPromise) {
@@ -138,7 +153,7 @@ async function upload(snap: SyncSnapshot) {
 
 async function flush() {
   pushTimer = null;
-  if (!session || dirty.size === 0) return;
+  if (!canSync() || dirty.size === 0) return;
   const snap = localSnapshot();
   const pending: SyncSnapshot = {};
   for (const key of dirty) if (snap[key]) pending[key] = snap[key];
@@ -155,7 +170,7 @@ async function flush() {
 
 /** Pull the cloud copy, merge it with this browser, upload what is newer here. */
 export async function syncNow(): Promise<void> {
-  if (!session) return;
+  if (!canSync()) return;
   setState({ status: 'syncing' });
   try {
     const client = await getClient();
@@ -188,11 +203,74 @@ function applySession(next: Session | null) {
   const changedUser = next?.user.id !== session?.user.id;
   session = next;
   if (!next) {
-    setState({ status: 'signed-out', email: null, error: null });
+    setState({ status: 'signed-out', email: null, error: null, access: 'unknown', isAdmin: false });
     return;
   }
-  setState({ email: next.user.email ?? null });
-  if (changedUser) void syncNow();
+  if (changedUser) {
+    setState({ email: next.user.email ?? null, access: 'unknown', isAdmin: false });
+    void refreshAccess();
+  } else {
+    setState({ email: next.user.email ?? null });
+  }
+}
+
+interface AccessRow {
+  approved: boolean;
+  is_admin: boolean;
+}
+
+/** Read this user's approval. Approved users then get their data synced. */
+export async function refreshAccess(): Promise<void> {
+  const current = session;
+  if (!current) return;
+  try {
+    const client = await getClient();
+    const { data, error } = await client
+      .from('app_users')
+      .select('approved,is_admin')
+      .eq('user_id', current.user.id)
+      .limit(1);
+    if (error) throw new Error(error.message);
+    if (session?.user.id !== current.user.id) return;
+    const row = (data as AccessRow[] | null)?.[0];
+    const isAdmin = Boolean(row?.is_admin);
+    const access: AccessState = row && (row.approved || isAdmin) ? 'approved' : 'pending';
+    const wasApproved = state.access === 'approved';
+    setState({ access, isAdmin, error: null });
+    if (access === 'approved' && !wasApproved) void syncNow();
+  } catch (e) {
+    setState({ access: 'pending', isAdmin: false, error: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+// ---------- admin: approve users ----------
+
+export interface AppUser {
+  user_id: string;
+  email: string;
+  approved: boolean;
+  is_admin: boolean;
+  created_at: string;
+}
+
+/** Every account that has signed in, newest first (admins only; RLS returns just your own row otherwise). */
+export async function listAppUsers(): Promise<AppUser[]> {
+  const client = await getClient();
+  const { data, error } = await client
+    .from('app_users')
+    .select('user_id,email,approved,is_admin,created_at')
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as AppUser[];
+}
+
+export async function setUserApproved(userId: string, approved: boolean): Promise<void> {
+  const client = await getClient();
+  const { error } = await client
+    .from('app_users')
+    .update({ approved, approved_at: approved ? new Date().toISOString() : null })
+    .eq('user_id', userId);
+  if (error) throw new Error(error.message);
 }
 
 /** Start auth + sync. `keys` are the localStorage keys that follow the user between devices. */
@@ -216,7 +294,9 @@ export function initCloudSync(keys: string[]): void {
       setState({ status: 'signed-out', error: e instanceof Error ? e.message : String(e) });
     });
   window.addEventListener('focus', () => {
-    if (session && !pushTimer) void syncNow();
+    if (!session) return;
+    if (state.access !== 'approved') void refreshAccess();
+    else if (!pushTimer) void syncNow();
   });
   window.addEventListener('pagehide', () => {
     if (pushTimer) {

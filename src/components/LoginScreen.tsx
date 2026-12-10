@@ -123,3 +123,92 @@ export function LoginScreen({ lang, onToggleLang, checking, error }: LoginScreen
     </main>
   );
 }
+
+const PENDING_TEXT = {
+  en: {
+    title: 'Waiting for approval',
+    body: 'Thanks for signing in. The site owner approves each new account; you will get in as soon as yours is approved.',
+    as: 'Signed in as',
+    check: 'Check again',
+    checking: 'Checking…',
+    signOut: 'Sign out',
+  },
+  he: {
+    title: 'ממתין לאישור',
+    body: 'תודה שהתחברת. בעל האתר מאשר כל חשבון חדש, והכניסה תיפתח מיד לאחר האישור.',
+    as: 'מחובר/ת כ־',
+    check: 'בדיקה חוזרת',
+    checking: 'בודק…',
+    signOut: 'יציאה',
+  },
+} as const;
+
+interface PendingApprovalScreenProps {
+  lang: Lang;
+  email: string;
+  error: string | null;
+  onToggleLang: () => void;
+  onCheckAgain: () => Promise<void>;
+  onSignOut: () => void;
+}
+
+/** Shown to a signed-in user whose account an admin has not approved yet. */
+export function PendingApprovalScreen({
+  lang,
+  email,
+  error,
+  onToggleLang,
+  onCheckAgain,
+  onSignOut,
+}: PendingApprovalScreenProps) {
+  const tx = PENDING_TEXT[lang];
+  const [busy, setBusy] = useState(false);
+  // Let the user in on their own once approved, without a reload.
+  useEffect(() => {
+    const id = setInterval(() => void onCheckAgain(), 30_000);
+    return () => clearInterval(id);
+  }, [onCheckAgain]);
+  return (
+    <main
+      data-testid="pending-approval-screen"
+      className="fixed inset-0 overflow-auto bg-[radial-gradient(ellipse_at_top,_#1e3a5f_0%,_#0b1220_60%)] text-slate-100 flex items-center justify-center p-4"
+    >
+      <button
+        type="button"
+        onClick={onToggleLang}
+        aria-label="Switch language"
+        className="btn absolute top-4 end-4 !py-1.5 !px-2.5 text-[12px] font-bold"
+      >
+        {lang === 'he' ? 'EN' : 'עב'}
+      </button>
+      <div className="w-full max-w-[380px] rounded-2xl border border-white/10 bg-slate-900/80 backdrop-blur shadow-2xl p-6 flex flex-col gap-3 text-[13px]">
+        <div className="text-[20px] font-bold">⏳ {tx.title}</div>
+        <p className="text-slate-300 leading-snug">{tx.body}</p>
+        <div className="text-slate-400">
+          {tx.as}{' '}
+          <span dir="ltr" className="font-semibold text-slate-200">
+            {email}
+          </span>
+        </div>
+        {error && <div className="text-rose-300 text-[12px] break-words">{error}</div>}
+        <div className="flex gap-2 mt-2">
+          <button
+            type="button"
+            className="btn primary flex-1"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onCheckAgain();
+              setBusy(false);
+            }}
+          >
+            {busy ? tx.checking : tx.check}
+          </button>
+          <button type="button" className="btn flex-1" onClick={onSignOut}>
+            {tx.signOut}
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+}

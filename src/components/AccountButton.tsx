@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CLOUD_ENABLED } from '../config/cloud';
 import type { Lang } from '../domain/i18n';
+import { AdminUsersPanel } from './AdminUsersPanel';
 import {
   getCloudState,
+  listAppUsers,
   sendSignInLink,
   signOut,
   subscribeCloudState,
@@ -31,6 +33,7 @@ const TEXT = {
     error: 'Sync failed',
     retry: 'Retry',
     signOut: 'Sign out',
+    manageUsers: 'Manage users',
     signOutNote: 'You will need to sign in again to open the app.',
   },
   he: {
@@ -47,6 +50,7 @@ const TEXT = {
     error: 'הסנכרון נכשל',
     retry: 'נסו שוב',
     signOut: 'יציאה',
+    manageUsers: 'ניהול משתמשים',
     signOutNote: 'כדי לפתוח שוב את האפליקציה יהיה צורך להתחבר.',
   },
 } as const;
@@ -58,10 +62,23 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
   const [email, setEmail] = useState('');
   const [phase, setPhase] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [formError, setFormError] = useState<string | null>(null);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const tx = TEXT[lang];
 
   useEffect(() => subscribeCloudState(setCloud), []);
+  // Admins see how many accounts are waiting for approval.
+  useEffect(() => {
+    if (!cloud.isAdmin) return;
+    const load = () =>
+      listAppUsers()
+        .then((list) => setPendingCount(list.filter((u) => !u.approved && !u.is_admin).length))
+        .catch(() => {});
+    void load();
+    const id = setInterval(load, 60_000);
+    return () => clearInterval(id);
+  }, [cloud.isAdmin]);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
@@ -111,6 +128,14 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
           <>
             <span className={`w-2 h-2 rounded-full ${dot}`} aria-hidden />
             <span className="uppercase">{cloud.email!.charAt(0)}</span>
+            {cloud.isAdmin && pendingCount > 0 && (
+              <span
+                data-testid="pending-users-badge"
+                className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-slate-900 text-[10.5px] leading-[18px] text-center"
+              >
+                {pendingCount}
+              </span>
+            )}
           </>
         ) : (
           tx.signIn
@@ -161,6 +186,20 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
                 )}
               </div>
               {cloud.error && <div className="text-rose-300 text-[11px] break-words">{cloud.error}</div>}
+              {cloud.isAdmin && (
+                <button
+                  type="button"
+                  data-testid="manage-users-button"
+                  className="btn primary mt-1"
+                  onClick={() => {
+                    setOpen(false);
+                    setAdminOpen(true);
+                  }}
+                >
+                  👥 {tx.manageUsers}
+                  {pendingCount > 0 ? ` (${pendingCount})` : ''}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn mt-1"
@@ -199,6 +238,9 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
             </form>
           )}
         </div>
+      )}
+      {adminOpen && (
+        <AdminUsersPanel lang={lang} onClose={() => setAdminOpen(false)} onPendingCount={setPendingCount} />
       )}
     </div>
   );

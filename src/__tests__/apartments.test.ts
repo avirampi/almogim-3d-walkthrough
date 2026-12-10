@@ -64,14 +64,7 @@ describe('All 20 apartment 3D models — geometry, Z-fighting, and quality gates
 
         const wrappedBuilder = {
           ...rawBuilder,
-          addFloorRect: (
-            x1: number,
-            yp1: number,
-            x2: number,
-            yp2: number,
-            mat: THREE.Material,
-            y = 0.01,
-          ) => {
+          addFloorRect: (x1: number, yp1: number, x2: number, yp2: number, mat: THREE.Material, y = 0.01) => {
             floorRects.push({
               x1: Math.min(x1, x2),
               y1: Math.min(yp1, yp2),

@@ -45,9 +45,9 @@ export interface ViewAnalysis {
 
 export interface PreferenceWeights {
   budget: number; // 1..5
-  view: number;   // 1..5
-  sun: number;    // 1..5
-  size: number;   // 1..5
+  view: number; // 1..5
+  sun: number; // 1..5
+  size: number; // 1..5
 }
 
 export const DEFAULT_WEIGHTS: PreferenceWeights = {
@@ -308,8 +308,7 @@ export function analyzeUnitView(
   }
 
   const seaViewPct = seaRaysTotal > 0 ? Math.round((seaRaysClear / seaRaysTotal) * 100) : 0;
-  const seaView: SeaViewLevel =
-    seaViewPct >= 55 ? 'direct' : seaViewPct >= 15 ? 'partial' : 'none';
+  const seaView: SeaViewLevel = seaViewPct >= 55 ? 'direct' : seaViewPct >= 15 ? 'partial' : 'none';
 
   // 4. Protected Park / Green Promenade Frontage Check
   const clearsFacingRoof = !nearest || u.floor > nearest.b.maxFloor;
@@ -321,8 +320,7 @@ export function analyzeUnitView(
 
   // Open view requires clearing internal buildings AND not being tightly boxed in (< 55 m) by a taller neighbor
   const tightlyBlockedByNeighbor = blockingNb != null && blockingNb.dist < 55;
-  const openView =
-    (clearsFacingRoof || (nearest != null && nearest.dist >= 55)) && !tightlyBlockedByNeighbor;
+  const openView = (clearsFacingRoof || (nearest != null && nearest.dist >= 55)) && !tightlyBlockedByNeighbor;
 
   return {
     balconyBearing: bear,
@@ -353,11 +351,7 @@ export function analyzeUnitView(
 }
 
 /** Auto-generates scannable buyer badges for quick decision-making. */
-export function computeUnitBadges(
-  u: InventoryUnit,
-  view: ViewAnalysis,
-  p25TargetPpm: number,
-): SmartBadge[] {
+export function computeUnitBadges(u: InventoryUnit, view: ViewAnalysis, p25TargetPpm: number): SmartBadge[] {
   const badges: SmartBadge[] = [];
   if (view.seaView === 'direct') badges.push({ key: 'badgeSeaView', tone: 'sky' });
   else if (view.seaView === 'partial') badges.push({ key: 'badgePartialSea', tone: 'sky' });

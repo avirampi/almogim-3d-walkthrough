@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { LoginScreen } from './components/LoginScreen';
+import { LoginScreen, PendingApprovalScreen } from './components/LoginScreen';
 import { CLOUD_ENABLED } from './config/cloud';
 import type { Lang } from './domain/i18n';
 import {
   getCloudState,
   onRemoteApplied,
   persist,
+  refreshAccess,
+  signOut,
   subscribeCloudState,
   type CloudState,
 } from './services/cloudSync';
@@ -45,22 +47,35 @@ export function Root() {
   useEffect(() => onRemoteApplied(() => setDataVersion((v) => v + 1)), []);
 
   const signedIn = cloud.email != null;
-  const gated = CLOUD_ENABLED && !signedIn;
+  const gated = CLOUD_ENABLED && (!signedIn || cloud.access !== 'approved');
   useEffect(() => {
     if (!gated) return;
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
   }, [gated, lang]);
+  const toggleLang = () => {
+    const next = lang === 'he' ? 'en' : 'he';
+    persist(LANG_STORAGE_KEY, next);
+    setLang(next);
+  };
+  if (gated && signedIn && cloud.access === 'pending') {
+    return (
+      <PendingApprovalScreen
+        lang={lang}
+        email={cloud.email ?? ''}
+        error={cloud.error}
+        onToggleLang={toggleLang}
+        onCheckAgain={refreshAccess}
+        onSignOut={() => void signOut()}
+      />
+    );
+  }
   if (gated) {
     return (
       <LoginScreen
         lang={lang}
-        onToggleLang={() => {
-          const next = lang === 'he' ? 'en' : 'he';
-          persist(LANG_STORAGE_KEY, next);
-          setLang(next);
-        }}
-        checking={cloud.status === 'checking'}
+        onToggleLang={toggleLang}
+        checking={cloud.status === 'checking' || signedIn}
         error={cloud.error}
       />
     );

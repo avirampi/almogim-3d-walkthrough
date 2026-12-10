@@ -78,7 +78,10 @@ describe('Winner Decision Platform — Finance, View Analysis, Wishlist, and i18
   });
 
   it('analyzes balcony line-of-sight, smart badges, and 0..100 match scores across all 406 units', () => {
-    const ppms = units.map((u) => u.ppm).filter((p): p is number => p != null).sort((a, b) => a - b);
+    const ppms = units
+      .map((u) => u.ppm)
+      .filter((p): p is number => p != null)
+      .sort((a, b) => a - b);
     const minPpm = ppms[0];
     const maxPpm = ppms[ppms.length - 1];
     const p25Ppm = ppms[Math.floor(ppms.length * 0.25)];

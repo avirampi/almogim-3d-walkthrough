@@ -7,13 +7,7 @@ export type { MaterialPalette };
 export const CEILING_H = 2.75; // Standard ceiling height (m)
 export const pz = (yp: number): number => -yp; // Plan +Y (North) -> Three.js -Z
 
-export type OpeningType =
-  | 'window'
-  | 'sliding_door'
-  | 'blast_window'
-  | 'door'
-  | 'entry_door'
-  | 'blast_door';
+export type OpeningType = 'window' | 'sliding_door' | 'blast_window' | 'door' | 'entry_door' | 'blast_door';
 
 export interface WallOpening {
   offset: number;

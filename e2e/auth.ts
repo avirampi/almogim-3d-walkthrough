@@ -6,9 +6,12 @@ const SUPABASE_REF = 'jgxpbmixslwzqdjeuysz';
  * Pretend a user is signed in: seed a Supabase session in localStorage and answer every Supabase call
  * locally, so E2E runs never hit the real project (and work offline in CI).
  */
-export async function signInForTests(page: Page) {
+export async function signInForTests(page: Page, { approved = true }: { approved?: boolean } = {}) {
   await page.route(`https://${SUPABASE_REF}.supabase.co/**`, async (route) => {
     const req = route.request();
+    if (req.url().includes('/rest/v1/app_users')) {
+      return route.fulfill({ status: 200, json: approved ? [{ approved: true, is_admin: false }] : [] });
+    }
     if (req.url().includes('/rest/v1/user_state')) {
       return route.fulfill({ status: req.method() === 'GET' ? 200 : 201, json: [] });
     }
