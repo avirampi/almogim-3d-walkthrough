@@ -604,15 +604,15 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
     ctx.stroke();
   };
 
-  // --- 1. SW Neighborhood Park (directly South of B2, C3, B4 down to South Park Rd -150) ---
+  // --- 1. SW Neighborhood Park: the strip between Plot 211 (south edge -20) and Shoval's Plot 228 (north edge -86) ---
   {
-    const [parkX, parkY] = toPx(-68, -86);
+    const [parkX, parkY] = toPx(-66, -54);
     ctx.fillStyle = 'rgba(115, 166, 85, 0.55)';
     ctx.beginPath();
-    ctx.roundRect(parkX - 46 * mToPx, parkY - 40 * mToPx, 96 * mToPx, 82 * mToPx, 26);
+    ctx.roundRect(parkX - 52 * mToPx, parkY - 28 * mToPx, 104 * mToPx, 56 * mToPx, 22);
     ctx.fill();
-    drawPath([[-112, -110], [-86, -82], [-48, -82], [-2, -92]], 4.8, '#e6e1d3');
-    drawPath([[-114, -126], [-84, -108], [-44, -120], [-2, -138]], 2.2, '#d9776c');
+    drawPath([[-114, -62], [-86, -48], [-48, -48], [-4, -58]], 4.8, '#e6e1d3');
+    drawPath([[-114, -78], [-84, -70], [-44, -78], [-4, -80]], 2.2, '#d9776c');
     ctx.fillStyle = '#d9c5a3';
     ctx.beginPath();
     ctx.roundRect(parkX - 24 * mToPx, parkY - 12 * mToPx, 32 * mToPx, 22 * mToPx, 10);
@@ -641,9 +641,10 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
   drawPath([[32, -52], [100, -52]], 5.8);
   drawPath([[66, -52], [66, -70]], 5.0);
 
-  // Winding N-S Green Promenade + Red Bike Lane running continuously from Yitzhak Navon Blvd (110) to South Park Rd (-142)!
+  // Winding N-S Green Promenade + Red Bike Lane from Yitzhak Navon Blvd (110), between Plots 211 and 214/215, then
+  // south through the gap between Shoval's Plots 228 (east edge x = 10) and 229 (west edge x = 26)
   const spinePts: [number, number][] = [
-    [-2, 110], [-5, 62], [2, 20], [-3, -28], [0, -84], [-2, -142],
+    [-2, 110], [-5, 62], [2, 20], [-3, -28], [0, -80], [17, -96], [17, -150],
   ];
   drawPath(spinePts, 8.2, '#e6e1d3');
   drawPath(
@@ -1607,7 +1608,7 @@ export function buildSiteSurroundings(
   ownedMats.push(poleMat, sailOrange, sailBlue);
 
   const parkCx = -68;
-  const parkCz = 84;
+  const parkCz = 54; // y = -54, the middle of the park strip south of Plot 211
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     const sx = parkCx + Math.cos(a) * 10.5;

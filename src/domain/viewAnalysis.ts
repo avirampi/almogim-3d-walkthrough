@@ -332,8 +332,8 @@ export function analyzeUnitView(
   const clearsFacingRoof = !nearest || u.floor > nearest.b.maxFloor;
   const sampleX = ox + dx0 * 32;
   const sampleY = oy + dy0 * 32;
-  const hitsSwPark = sampleX >= -148 && sampleX <= -6 && sampleY >= -135 && sampleY <= -22;
-  const hitsGreenSpine = sampleX >= -16 && sampleX <= 16 && sampleY >= -125 && sampleY <= 95;
+  const hitsSwPark = sampleX >= -122 && sampleX <= -6 && sampleY >= -86 && sampleY <= -22;
+  const hitsGreenSpine = sampleX >= -16 && sampleX <= 16 && sampleY >= -86 && sampleY <= 95;
   const parkView = (hitsSwPark || hitsGreenSpine) && (!nearest || nearest.dist >= 32 || clearsFacingRoof);
 
   // Open view requires clearing internal buildings AND not being tightly boxed in (< 55 m) by a taller neighbor

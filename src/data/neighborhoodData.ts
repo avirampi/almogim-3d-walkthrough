@@ -323,7 +323,7 @@ export const SITE_PARKING_LOTS: SiteParkingLotDef[] = [
     id: 'park-215-south',
     plot: 215,
     cx: 66,
-    cy: -138.5,
+    cy: -95.3, // north curb of the street between Plot 215 (-82) and Shoval's Plot 229 (-111)
     w: 80,
     d: 5.4,
     layout: 'single-ew',
@@ -595,6 +595,6 @@ export const SITE_ROAD_LABELS: SiteRoadLabelDef[] = [
   { id: 'lbl-ks',      wx: -790,  wy: 78,   elev: 16, kind: 'landmark', en: 'Kfar Samir Coastal Strip',          he: 'כפר סמיר · רצועת החוף',      minDist: 240, maxDist: 2000 },
   { id: 'lbl-kg',      wx: -790,  wy: -275, elev: 16, kind: 'landmark', en: 'Kfar Galim Youth Village',          he: 'כפר גלים · מגרשי אימון',     minDist: 240, maxDist: 2100 },
   { id: 'lbl-school',  wx: -210,  wy: 488,  elev: 20, kind: 'landmark', en: 'Neot Navon School Campus',          he: 'קריית חינוך נאות נבון',      minDist: 150, maxDist: 1500 },
-  { id: 'lbl-swpark',  wx: -68,   wy: -86,  elev: 8,  kind: 'landmark', en: 'SW Park & Playground',              he: 'פארק וגינת משחקים',          minDist: 20,  maxDist: 440 },
+  { id: 'lbl-swpark',  wx: -68,   wy: -54,  elev: 8,  kind: 'landmark', en: 'SW Park & Playground',              he: 'פארק וגינת משחקים',          minDist: 20,  maxDist: 440 },
   { id: 'lbl-carmel',  wx: 590,   wy: 180,  elev: 98, kind: 'landmark', en: 'Mount Carmel Ridge',                he: 'מורדות הר הכרמל',            minDist: 220, maxDist: 2400 },
 ];

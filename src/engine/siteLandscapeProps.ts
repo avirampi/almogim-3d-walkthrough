@@ -158,7 +158,7 @@ export function buildSiteLandscapeProps(
   }
 
   // Line N–S green bike promenade between Plot 211 & Plot 214
-  for (let wy = -124; wy <= 92; wy += 12) {
+  for (let wy = -80; wy <= 92; wy += 12) {
     const lx = -10 + (rand() - 0.5) * 3;
     const rx = 10 + (rand() - 0.5) * 3;
     if (canPlant(lx, wy, 6.2)) pineSpots.push([lx, wy, 0.95 + rand() * 0.45]);
@@ -188,8 +188,8 @@ export function buildSiteLandscapeProps(
 
   // SW Neighborhood Park groves
   for (let i = 0; i < 40; i++) {
-    const wx = -112 + rand() * 100;
-    const wy = -134 + rand() * 88;
+    const wx = -116 + rand() * 100;
+    const wy = -82 + rand() * 56; // park strip between Plot 211 (-20) and Plot 228 (-86)
     if (canPlant(wx, wy, 6.2)) {
       if (rand() < 0.22) cypressSpots.push([wx, wy, 0.85 + rand() * 0.45]);
       else pineSpots.push([wx, wy, 0.9 + rand() * 0.65]);
@@ -199,7 +199,7 @@ export function buildSiteLandscapeProps(
   // Courtyards inside Plots 211, 214, 215
   for (let i = 0; i < 64; i++) {
     const wx = -108 + rand() * 216;
-    const wy = -115 + rand() * 200;
+    const wy = -82 + rand() * 167;
     if (Math.hypot(wx + 66, wy - 18) < 14) continue;
     if (canPlant(wx, wy, 6.2)) {
       if (rand() < 0.25) cypressSpots.push([wx, wy, 0.8 + rand() * 0.4]);
@@ -211,7 +211,7 @@ export function buildSiteLandscapeProps(
   for (let i = 0; i < 240; i++) {
     const wx = -465 + rand() * 760;
     const wy = -230 + rand() * 1450;
-    if (Math.abs(wx) < 120 && wy > -140 && wy < 115) continue;
+    if (Math.abs(wx) < 120 && wy > -84 && wy < 115) continue;
     if (canPlant(wx, wy, 6.8)) {
       if (rand() < 0.28) cypressSpots.push([wx, wy, 0.95 + rand() * 0.5]);
       else pineSpots.push([wx, wy, 1.05 + rand() * 0.7]);
@@ -249,7 +249,7 @@ export function buildSiteLandscapeProps(
   // Low courtyard hedges & flowering garden shrubs
   for (let i = 0; i < 85; i++) {
     const wx = -108 + rand() * 216;
-    const wy = -115 + rand() * 200;
+    const wy = -82 + rand() * 167;
     if (canPlant(wx, wy, 4.4)) {
       shrubSpots.push([wx, wy, 0.75 + rand() * 0.55]);
     }
@@ -586,10 +586,10 @@ export function buildSiteLandscapeProps(
   for (let wx = -265; wx <= 120; wx += 26) {
     lampPts.push([wx, 106, 0]);
   }
-  for (let wy = -132; wy <= 98; wy += 24) {
+  for (let wy = -80; wy <= 98; wy += 24) {
     lampPts.push([4.2, wy, Math.PI / 2]);
   }
-  for (const [wx, wy] of [[-96, -78], [-68, -64], [-40, -78], [-68, -104]] as [number, number][]) {
+  for (const [wx, wy] of [[-96, -46], [-68, -36], [-40, -46], [-68, -74]] as [number, number][]) {
     lampPts.push([wx, wy, 0]);
   }
 
@@ -662,7 +662,7 @@ export function buildSiteLandscapeProps(
   const benchPts: [number, number, number][] = [
     [-79, 18, Math.PI / 2], [-53, 18, Math.PI / 2], [-66, 31, 0], [-66, 5, 0],
     [-5, 45, Math.PI / 2], [-5, -5, Math.PI / 2], [-5, -55, Math.PI / 2],
-    [-86, -72, 0.4], [-52, -72, -0.4], [-68, -96, 0],
+    [-86, -48, 0.4], [-52, -48, -0.4], [-68, -70, 0],
   ];
   const benches = new THREE.InstancedMesh(benchGeo, matCedar, benchPts.length);
   benches.castShadow = true;
@@ -678,7 +678,7 @@ export function buildSiteLandscapeProps(
   group.add(benches);
 
   const playGroup = new THREE.Group();
-  playGroup.position.set(-68, 0, 84);
+  playGroup.position.set(-68, 0, 54);
   const towerGeo = new THREE.BoxGeometry(2.4, 2.6, 2.4);
   const roofGeo = new THREE.ConeGeometry(2.0, 1.3, 4);
   const slideGeo = new THREE.BoxGeometry(0.85, 0.16, 3.4);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { APARTMENTS } from '../data/apartments';
-import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING } from '../domain/neotNavon';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLACED_PLOT_RECTS } from '../domain/neotNavon';
 import {
   NEIGHBOR_CONTEXT_BLOCKS,
   SAMMY_OFER_STADIUM,
@@ -314,6 +314,16 @@ describe('buildingExteriorBuilder', () => {
     for (const lbl of SITE_ROAD_LABELS) {
       expect(lbl.en.trim().length).toBeGreaterThan(0);
       expect(lbl.he.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps Almogim's parking bays off the other developers' plots (e.g. Shoval 228–229 to the south)", () => {
+    for (const lot of SITE_PARKING_LOTS) {
+      const [lx0, lx1, ly0, ly1] = [lot.cx - lot.w / 2, lot.cx + lot.w / 2, lot.cy - lot.d / 2, lot.cy + lot.d / 2];
+      for (const [x0, y0, x1, y1] of PLACED_PLOT_RECTS) {
+        const overlaps = lx0 < x1 && lx1 > x0 && ly0 < y1 && ly1 > y0;
+        expect(overlaps, `${lot.id} overlaps plot rect ${[x0, y0, x1, y1].join(',')}`).toBe(false);
+      }
     }
   });
 });
