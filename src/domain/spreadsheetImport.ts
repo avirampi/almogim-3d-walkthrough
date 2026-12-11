@@ -56,10 +56,8 @@ const ID_HEADER_RE = /^(id|unit\s*id|apt\s*id|code|מזהה|קוד\s*דירה|ב
 const STATUS_HEADER_RE = /^(status|availability|state|סטטוס|מצב|זמינות|פנויה|נמכרה)$/i;
 
 /** Status words that are unambiguous anywhere in a row. */
-const AVAILABLE_WORD_RE =
-  /^(available|avail|free|open|left|leftover|זמין|זמינה|פנוי|פנויה|נותרה|נותר|פתוחה)$/i;
-const TAKEN_WORD_RE =
-  /^(taken|sold|selected|reserved|picked|unavailable|נמכר|נמכרה|תפוס|תפוסה|נבחר|נבחרה|שמור|שמורה|לא\s*זמינה|לא\s*פנויה)$/i;
+const AVAILABLE_WORD_RE = /^(available|avail|free|open|left|leftover|זמין|זמינה|פנוי|פנויה|נותרה|נותר|פתוחה)$/i;
+const TAKEN_WORD_RE = /^(taken|sold|selected|reserved|picked|unavailable|נמכר|נמכרה|תפוס|תפוסה|נבחר|נבחרה|שמור|שמורה|לא\s*זמינה|לא\s*פנויה)$/i;
 /** Yes/no-style values: only trusted inside a column whose header says it is a status column
  *  (otherwise a floor `0` or apartment `1` would be read as a status). */
 const AVAILABLE_FLAG_RE = /^(yes|y|true|1|כן)$/i;
@@ -143,9 +141,7 @@ export function parseCombinedUnitToken(raw: unknown): { b: string; apt: number }
   }
 
   // Pattern 2: Hebrew/English labeled numeric building + apartment ("בניין 7 דירה 12")
-  const m2 = s.match(
-    /^(?:בניין|בנין|מבנה|building|bldg)\s*[:#-]?\s*(\d{1,2})[\s,·/-]+(?:דירה|apt\.?|unit)\s*[:#-]?\s*(\d{1,3})$/i,
-  );
+  const m2 = s.match(/^(?:בניין|בנין|מבנה|building|bldg)\s*[:#-]?\s*(\d{1,2})[\s,·/-]+(?:דירה|apt\.?|unit)\s*[:#-]?\s*(\d{1,3})$/i);
   if (m2) {
     const b = normalizeBuildingId(m2[1]);
     const apt = Number(m2[2]);
@@ -276,9 +272,7 @@ export function parseAvailabilityRows(rows: unknown[][], units: InventoryUnit[])
 
     // Status column: unambiguous status words only
     for (let c = 0; c < colCount && statusCol === -1; c++) {
-      const hits = sampleRows.filter(
-        (r) => isAvailableStatus(r[c] ?? '', false) || isTakenStatus(r[c] ?? '', false),
-      ).length;
+      const hits = sampleRows.filter((r) => isAvailableStatus(r[c] ?? '', false) || isTakenStatus(r[c] ?? '', false)).length;
       if (hits >= need) statusCol = c;
     }
 
@@ -458,11 +452,7 @@ export function computeTakenIdsFromImport(
       const explicitTaken = new Set(parsed.explicitTakenIds);
       // Mark explicitly taken units as taken; if sheet covers a subset, keep explicit available units free
       return units
-        .filter(
-          (u) =>
-            explicitTaken.has(u.id) ||
-            (explicitAvail.size > 0 && !explicitAvail.has(u.id) && parsed.matchedIds.length >= 200),
-        )
+        .filter((u) => explicitTaken.has(u.id) || (explicitAvail.size > 0 && !explicitAvail.has(u.id) && parsed.matchedIds.length >= 200))
         .map((u) => u.id);
     }
   }

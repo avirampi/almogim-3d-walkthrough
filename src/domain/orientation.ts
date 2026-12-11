@@ -4,7 +4,10 @@ import type { BuildingDef } from '../types/site';
 export const COMPASS8 = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 
 /** Resolve a unit key (`TYPE` or `TYPE@variantId`) against the apartment registry. */
-export function resolveUnitKey(apartments: Record<string, ApartmentDef>, key: string): ResolvedUnit {
+export function resolveUnitKey(
+  apartments: Record<string, ApartmentDef>,
+  key: string,
+): ResolvedUnit {
   const [baseId, varId] = key.split('@');
   const apt = apartments[baseId];
   const variant = apt?.variants?.find((v) => v.id === varId) ?? apt?.variants?.[0] ?? null;
@@ -17,7 +20,10 @@ export function resolveUnitKey(apartments: Record<string, ApartmentDef>, key: st
 }
 
 /** True compass bearing the balcony faces (degrees clockwise from true North [0, 360)). */
-export function computeBalconyBearing(apartments: Record<string, ApartmentDef>, key: string): number | null {
+export function computeBalconyBearing(
+  apartments: Record<string, ApartmentDef>,
+  key: string,
+): number | null {
   const { apt, variant } = resolveUnitKey(apartments, key);
   if (!apt) return null;
   const t = { ...apt.transform, ...(variant?.transform ?? {}) };

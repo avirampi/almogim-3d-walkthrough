@@ -108,10 +108,7 @@ describe('spreadsheetImport — Leftover / Taken Apartment Availability Importer
 
   it('parses multi-line quoted CSV cells and ignores unit-like free text in notes', () => {
     const rows = parseDelimitedText('"A1-45","note\nline2"\nB5,12');
-    expect(rows).toEqual([
-      ['A1-45', 'note\nline2'],
-      ['B5', '12'],
-    ]);
+    expect(rows).toEqual([['A1-45', 'note\nline2'], ['B5', '12']]);
     expect(parseCombinedUnitToken('Model B5 4 rooms')).toBeNull();
     expect(parseCombinedUnitToken('C14 · Apt 5')).toEqual({ b: 'C14', apt: 5 });
   });

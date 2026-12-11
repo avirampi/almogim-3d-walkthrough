@@ -72,6 +72,7 @@ import {
 import type { CameraMode, EngineSnapshot } from './types/apartment';
 import type { ExplorerFilters, InventoryUnit } from './types/site';
 
+
 function loadJson<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);

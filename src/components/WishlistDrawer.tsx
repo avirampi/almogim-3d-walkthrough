@@ -3,7 +3,11 @@ import { fmtILS, outdoorLabel, roomColor } from '../domain/explorer';
 import { evaluateUnitFinance, type FinanceProfile } from '../domain/finance';
 import { localizeFloor, t, type Lang } from '../domain/i18n';
 import type { ViewAnalysis } from '../domain/viewAnalysis';
-import { serializeWinnerPlan, type WishlistEntry, type WishlistTier } from '../domain/winnerState';
+import {
+  serializeWinnerPlan,
+  type WishlistEntry,
+  type WishlistTier,
+} from '../domain/winnerState';
 import type { CameraMode } from '../types/apartment';
 import type { InventoryUnit } from '../types/site';
 
@@ -98,8 +102,7 @@ export function WishlistDrawer({
       .join('');
     const w = window.open('', '_blank', 'width=1000,height=700');
     if (!w) return;
-    w.document
-      .write(`<!doctype html><html dir="${lang === 'he' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>Almogim Choosing-Day Sheet #${lotteryPosition}</title>
+    w.document.write(`<!doctype html><html dir="${lang === 'he' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>Almogim Choosing-Day Sheet #${lotteryPosition}</title>
       <style>body{font-family:system-ui,sans-serif;padding:20px;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:start}th{background:#f1f5f9}</style>
       </head><body><h2>${t(lang, 'appTitle')} — ${t(lang, 'wishlistTitle')} (#${lotteryPosition}/325)</h2>
       <p>${availableInList} / ${entries.length} ${lang === 'he' ? 'זמינות מתוך הרשימה' : 'available in your list'} · ${takenSet.size} ${lang === 'he' ? 'סומנו כתפוסות במתחם' : 'marked taken overall'}</p>
@@ -139,7 +142,11 @@ export function WishlistDrawer({
             <button type="button" onClick={handleExport} className="btn !py-1.5 text-xs">
               ⬇ {t(lang, 'exportJson')}
             </button>
-            <button type="button" onClick={() => fileRef.current?.click()} className="btn !py-1.5 text-xs">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="btn !py-1.5 text-xs"
+            >
               ⬆ {t(lang, 'importJson')}
             </button>
             <input
@@ -200,7 +207,9 @@ export function WishlistDrawer({
                 <div
                   key={u.id}
                   className={`rounded-xl border p-3 transition ${
-                    taken ? 'bg-slate-900/40 border-white/5 opacity-55' : 'bg-white/5 border-white/10'
+                    taken
+                      ? 'bg-slate-900/40 border-white/5 opacity-55'
+                      : 'bg-white/5 border-white/10'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">

@@ -54,7 +54,10 @@ export function calcMonthlyPayment(principal: number, annualRatePct: number, yea
  * We conservatively estimate required cash as max(₪100,000, contractPrice * 0.15) + closing extras,
  * while computing the actual loan & monthly payment from the user's own available equity.
  */
-export function evaluateUnitFinance(u: InventoryUnit, profile: FinanceProfile): UnitFinanceSummary | null {
+export function evaluateUnitFinance(
+  u: InventoryUnit,
+  profile: FinanceProfile,
+): UnitFinanceSummary | null {
   if (!u.price || u.price <= 0) return null;
 
   const contractPrice = u.price;

@@ -308,7 +308,9 @@ export function buildRealisticBuildingExteriors(
 
     // 1. Real 3D Protruding Balconies, Glass Railings, Teak Decks, Recessed Doors & Architectural Frames
     for (const seg of segments) {
-      const isBalconySide = balBearings.some((bb) => Math.abs(((seg.bearing - bb + 540) % 360) - 180) <= 32);
+      const isBalconySide = balBearings.some(
+        (bb) => Math.abs(((seg.bearing - bb + 540) % 360) - 180) <= 32,
+      );
       if (!isBalconySide) continue;
 
       // Keep crisp corner stone piers at both ends of long facades (just like Almogim's render!)
@@ -334,16 +336,7 @@ export function buildRealisticBuildingExteriors(
       // Ground floor warm-lit lobby glazing strip
       {
         const [gx, gz] = at(0.18);
-        pushBox(
-          matLobbyWarm,
-          gx,
-          FLOOR_H * 0.45,
-          gz,
-          Math.min(balLen * 0.55, 6.5),
-          FLOOR_H * 0.72,
-          0.25,
-          rotY,
-        );
+        pushBox(matLobbyWarm, gx, FLOOR_H * 0.45, gz, Math.min(balLen * 0.55, 6.5), FLOOR_H * 0.72, 0.25, rotY);
       }
 
       // Residential floors (from floor 1 up to maxFloor - 1; top floor is the stepped-back penthouse!)
@@ -439,15 +432,7 @@ export function buildRealisticBuildingExteriors(
       pushBox(matWhiteStone, cx - pw / 2, roofY + crownH, -cy, 0.85, 0.9, pd);
       for (const sx of [-1, 1]) {
         for (const sy of [-1, 1]) {
-          pushBox(
-            matWhiteStone,
-            cx + (sx * pw) / 2,
-            roofY + crownH / 2,
-            -(cy + (sy * pd) / 2),
-            1.3,
-            crownH,
-            1.3,
-          );
+          pushBox(matWhiteStone, cx + (sx * pw) / 2, roofY + crownH / 2, -(cy + (sy * pd) / 2), 1.3, crownH, 1.3);
         }
       }
       // Penthouse slatted pergola slats on West terrace side

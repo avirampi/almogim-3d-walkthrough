@@ -71,9 +71,9 @@ describe('406-unit inventory, air-direction cross-check, explorer & compare logi
     const targetB2 = units.filter((u) =>
       matchesFilters(u, { ...FILTER_DEFAULT, b: 'B2', target: true, air: ['N', 'W'] }),
     );
-    expect(
-      targetB2.every((u) => u.b === 'B2' && u.target && u.air.includes('N') && u.air.includes('W')),
-    ).toBe(true);
+    expect(targetB2.every((u) => u.b === 'B2' && u.target && u.air.includes('N') && u.air.includes('W'))).toBe(
+      true,
+    );
 
     const penthouses = units.filter((u) => matchesFilters(u, { ...FILTER_DEFAULT, kind: ['penthouse'] }));
     expect(penthouses.length).toBeGreaterThan(0);
@@ -97,11 +97,7 @@ describe('406-unit inventory, air-direction cross-check, explorer & compare logi
     expect(sixRoomBldgs['D13']).toBeUndefined();
     expect(sixRoomBldgs['D15']).toBeUndefined();
     // 6-room Target Price units exist ONLY in towers A1 & A7
-    const sixRoomTargetBldgs = getAvailableBuildingCounts(units, {
-      ...FILTER_DEFAULT,
-      rooms: [6],
-      target: true,
-    });
+    const sixRoomTargetBldgs = getAvailableBuildingCounts(units, { ...FILTER_DEFAULT, rooms: [6], target: true });
     expect(Object.keys(sixRoomTargetBldgs).sort()).toEqual(['A1', 'A7']);
 
     // Cascading floor options: 6-room units in B2 exist ONLY on floor 6 (penthouse)

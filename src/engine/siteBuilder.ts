@@ -4,7 +4,10 @@ import { baseFloor, FLOOR_H, isFiltered, matchesFilters, roomColor } from '../do
 import { computeBalconyBearing, facadeDistance } from '../domain/orientation';
 import type { ApartmentDef } from '../types/apartment';
 import type { BuildingDef, ExplorerFilters, InventoryUnit, SiteMapMeta } from '../types/site';
-import { buildRealisticBuildingExteriors, createLimestoneWindowTextures } from './buildingExteriorBuilder';
+import {
+  buildRealisticBuildingExteriors,
+  createLimestoneWindowTextures,
+} from './buildingExteriorBuilder';
 import { createGeoTileTexture, type SiteMapLayer } from './mapTileLayers';
 import {
   buildSiteSurroundings,
@@ -47,11 +50,7 @@ export class SiteMassingController {
   private showNeighbors = true;
   private showParking = true;
   private mapLayer: SiteMapLayer = 'landscape';
-  private readonly matEdge = new THREE.LineBasicMaterial({
-    color: 0x64748b,
-    transparent: true,
-    opacity: 0.22,
-  });
+  private readonly matEdge = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.22 });
   private readonly selMarker: THREE.Mesh;
   private horizonPlane: THREE.Mesh | null = null;
   private regPlane: THREE.Mesh | null = null;
@@ -127,8 +126,7 @@ export class SiteMassingController {
     // Show our procedural 3D ocean & Mount Carmel mesh on Landscape/Plan; reveal real satellite/map sea & hills on Satellite/Hybrid/Streets
     if (this.oceanGroup) this.oceanGroup.visible = !isGeoTiles;
     // Show our transparent Shmurat Almogim parking & walkway decal on Landscape, Plan, and Hybrid (hide on raw Satellite/Streets)
-    if (this.mapPlane)
-      this.mapPlane.visible = layer === 'landscape' || layer === 'plan' || layer === 'hybrid';
+    if (this.mapPlane) this.mapPlane.visible = layer === 'landscape' || layer === 'plan' || layer === 'hybrid';
     // Keep 3D parked cars/ramps visible when toggled on, except hide on pure raw Satellite so bare satellite earth stays clean
     if (this.parkingGroup) this.parkingGroup.visible = this.showParking && layer !== 'satellite';
     // Match distant horizon skirt color seamlessly to the active map layer

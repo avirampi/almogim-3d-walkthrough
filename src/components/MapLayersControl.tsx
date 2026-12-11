@@ -75,6 +75,7 @@ const LAYER_OPTIONS: {
   },
 ];
 
+
 const LANDMARKS: {
   id: SiteLandmark;
   icon: string;
@@ -82,34 +83,10 @@ const LANDMARKS: {
   titleEn: string;
   titleHe: string;
 }[] = [
-  {
-    id: 'site',
-    icon: '🏠',
-    labelKey: 'viewSite',
-    titleEn: 'Focus on Shmurat Almogim',
-    titleHe: 'מבט על שמורת אלמוגים',
-  },
-  {
-    id: 'peres',
-    icon: '🏙',
-    labelKey: 'viewPeres',
-    titleEn: 'Look north to Neot Peres & the stadium',
-    titleHe: 'מבט צפונה לנאות פרס ולאצטדיון',
-  },
-  {
-    id: 'stadium',
-    icon: '🏟',
-    labelKey: 'viewStadium',
-    titleEn: 'Fly to Sammy Ofer Stadium & Neot Peres',
-    titleHe: 'קפיצה לאצטדיון סמי עופר ונאות פרס',
-  },
-  {
-    id: 'coast',
-    icon: '🌊',
-    labelKey: 'viewCoast',
-    titleEn: 'Fly to Mediterranean Sea Coast',
-    titleHe: 'מבט על קו החוף והים התיכון',
-  },
+  { id: 'site', icon: '🏠', labelKey: 'viewSite', titleEn: 'Focus on Shmurat Almogim', titleHe: 'מבט על שמורת אלמוגים' },
+  { id: 'peres', icon: '🏙', labelKey: 'viewPeres', titleEn: 'Look north to Neot Peres & the stadium', titleHe: 'מבט צפונה לנאות פרס ולאצטדיון' },
+  { id: 'stadium', icon: '🏟', labelKey: 'viewStadium', titleEn: 'Fly to Sammy Ofer Stadium & Neot Peres', titleHe: 'קפיצה לאצטדיון סמי עופר ונאות פרס' },
+  { id: 'coast', icon: '🌊', labelKey: 'viewCoast', titleEn: 'Fly to Mediterranean Sea Coast', titleHe: 'מבט על קו החוף והים התיכון' },
 ];
 
 export function MapLayersControl({
