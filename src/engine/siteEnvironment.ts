@@ -18,9 +18,9 @@ import { buildSiteLandscapeProps } from './siteLandscapeProps';
  */
 export const REGIONAL_GROUND = {
   w: 3000,
-  h: 2700,
+  h: 3100,
   cx: -390,
-  cy: 260,
+  cy: 460,
 } as const;
 
 /** Transparent internal site overlay covering Plots 211/214/215, SW Park, and all 6 parking lots cleanly without clipping outer roads/roundabouts. */
@@ -78,9 +78,9 @@ export function createArchitecturalFacadeTextures(): {
     ctx.fillRect(0, H - 14, W, 14);
 
     const bays = [
-      { x: 24, w: 112, y: 42, h: 174, balcony: true },
-      { x: 170, w: 58, y: 52, h: 108, balcony: false },
-      { x: 256, w: 58, y: 52, h: 108, balcony: false },
+      { x: 24,  w: 112, y: 42, h: 174, balcony: true },
+      { x: 170, w: 58,  y: 52, h: 108, balcony: false },
+      { x: 256, w: 58,  y: 52, h: 108, balcony: false },
       { x: 348, w: 122, y: 42, h: 174, balcony: true },
     ];
 
@@ -141,9 +141,7 @@ export function createArchitecturalFacadeTextures(): {
  * Kfar Samir / Kfar Galim → Highway 2 → Coastal Railway → Dado Beach Promenade & Sand).
  * Supports both `'landscape'` (lush Mediterranean aerial) and `'plan'` (architectural CAD masterplan).
  */
-export function createRegionalGroundTexture(
-  style: 'landscape' | 'plan' = 'landscape',
-): THREE.CanvasTexture | null {
+export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'landscape'): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const W = 2560;
   const H = 2048;
@@ -172,14 +170,14 @@ export function createRegionalGroundTexture(
     baseGrad.addColorStop(0.76, '#e6e2d8');
     baseGrad.addColorStop(1.0, '#d7decb');
   } else {
-    baseGrad.addColorStop(0.0, '#16669c'); // Submerged ocean floor
-    baseGrad.addColorStop(0.21, '#dec99f'); // Golden Dado & Student Beach sand (wx ≈ -1258)
+    baseGrad.addColorStop(0.0, '#16669c');  // Submerged ocean floor
+    baseGrad.addColorStop(0.210, '#dec99f'); // Golden Dado & Student Beach sand (wx ≈ -1258)
     baseGrad.addColorStop(0.238, '#cbb68a'); // Upper coastal dunes
     baseGrad.addColorStop(0.264, '#7a9c5a'); // Coastal plain (MATAM / Kfar Samir / Kfar Galim)
-    baseGrad.addColorStop(0.47, '#729853'); // Neot Navon & Neot Peres urban fabric
-    baseGrad.addColorStop(0.72, '#6c914f'); // Eastern Neot Navon
-    baseGrad.addColorStop(0.79, '#5e8245'); // Lower Carmel foothills
-    baseGrad.addColorStop(1.0, '#4f6e3b'); // Mount Carmel slopes
+    baseGrad.addColorStop(0.47, '#729853');  // Neot Navon & Neot Peres urban fabric
+    baseGrad.addColorStop(0.72, '#6c914f');  // Eastern Neot Navon
+    baseGrad.addColorStop(0.79, '#5e8245');  // Lower Carmel foothills
+    baseGrad.addColorStop(1.0, '#4f6e3b');   // Mount Carmel slopes
   }
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, W, H);
@@ -297,13 +295,7 @@ export function createRegionalGroundTexture(
     ctx.strokeStyle = '#e6e1d3';
     ctx.lineWidth = 4.5 * mToPx;
     ctx.beginPath();
-    const parkSpine: [number, number][] = [
-      [-58, 1010],
-      [-72, 940],
-      [-48, 875],
-      [-66, 800],
-      [-56, 735],
-    ];
+    const parkSpine: [number, number][] = [[-58, 1010], [-72, 940], [-48, 875], [-66, 800], [-56, 735]];
     parkSpine.forEach(([wx, wy], i) => {
       const [px, py] = toPx(wx, wy);
       if (i === 0) ctx.moveTo(px, py);
@@ -448,14 +440,7 @@ export function createRegionalGroundTexture(
     const [bx] = toPx(-1232, 0);
     ctx.fillStyle = '#d8c5a3';
     ctx.fillRect(bx - 10 * mToPxX, 0, 20 * mToPxX, H);
-    drawRoadStroke(
-      [
-        [-1165, 1350],
-        [-1165, -850],
-      ],
-      11,
-      true,
-    );
+    drawRoadStroke([[-1165, 1350], [-1165, -850]], 11, true);
   }
 
   // --- 2. Haifa Coastal Railway (wx = -1127) ---
@@ -479,140 +464,30 @@ export function createRegionalGroundTexture(
   drawHighway(314, 22);
 
   // --- 4. Coastal Plain Connector Roads (MATAM / Kfar Samir / Dado Beach — strictly clear of buildings!) ---
-  drawRoadStroke(
-    [
-      [-1165, 198],
-      [-495, 198],
-    ],
-    11,
-  );
-  drawRoadStroke(
-    [
-      [-1165, 510],
-      [-495, 510],
-    ],
-    12,
-    true,
-  );
-  drawRoadStroke(
-    [
-      [-1165, 880],
-      [-495, 880],
-    ],
-    11,
-  );
-  drawRoadStroke(
-    [
-      [-790, 1080],
-      [-790, -395],
-    ],
-    10,
-  ); // Clean central spine dividing MATAM / Kfar Samir / Kfar Galim!
+  drawRoadStroke([[-1165, 198], [-495, 198]], 11);
+  drawRoadStroke([[-1165, 510], [-495, 510]], 12, true);
+  drawRoadStroke([[-1165, 880], [-495, 880]], 11);
+  drawRoadStroke([[-790, 1080], [-790, -395]], 10); // Clean central spine dividing MATAM / Kfar Samir / Kfar Galim!
 
   // --- 5. Full Calibrated Neot Navon & Neot Peres Road Grid (Exact Match to Satellite!) ---
   // East-West Avenues
-  drawRoadStroke(
-    [
-      [-495, 119],
-      [310, 119],
-    ],
-    14,
-    true,
-  ); // Yitzhak Navon Blvd (commercial avenue)
-  drawRoadStroke(
-    [
-      [-495, -150],
-      [310, -150],
-    ],
-    11,
-  ); // South Park Rd
-  drawRoadStroke(
-    [
-      [-495, -200],
-      [-190, -245],
-      [310, -245],
-    ],
-    12,
-    true,
-  ); // Tirat Carmel Border Rd
-  drawRoadStroke(
-    [
-      [-495, 250],
-      [310, 250],
-    ],
-    11,
-  ); // Mid Neot Navon Cross St
-  drawRoadStroke(
-    [
-      [-495, 388],
-      [310, 388],
-    ],
-    11,
-    true,
-  ); // North Neot Navon / School Rd
-  drawRoadStroke(
-    [
-      [-495, 610],
-      [310, 610],
-    ],
-    13,
-    true,
-  ); // Sammy Ofer South Rd / Neot Peres South Border
-  drawRoadStroke(
-    [
-      [-495, 1045],
-      [205, 1045],
-    ],
-    13,
-    true,
-  ); // Flieman Ave / Sammy Ofer North Rd
+  drawRoadStroke([[-495, 119], [310, 119]], 14, true);   // Yitzhak Navon Blvd (commercial avenue)
+  drawRoadStroke([[-495, -150], [310, -150]], 11);       // South Park Rd
+  drawRoadStroke([[-495, -200], [-190, -245], [310, -245]], 12, true); // Tirat Carmel Border Rd
+  drawRoadStroke([[-495, 250], [310, 250]], 11);         // Mid Neot Navon Cross St
+  drawRoadStroke([[-495, 388], [310, 388]], 11, true);   // North Neot Navon / School Rd
+  drawRoadStroke([[-495, 610], [310, 610]], 13, true);   // Sammy Ofer South Rd / Neot Peres South Border
+  drawRoadStroke([[-495, 1045], [205, 1045]], 13, true); // Flieman Ave / Sammy Ofer North Rd
 
   // North-South Collectors (Neot Yam -345, Shweger/Sammy Ofer Blvd -129, Benedikt +129, Neot Peres East +205)
-  drawRoadStroke(
-    [
-      [-345, 610],
-      [-345, -220],
-    ],
-    11,
-  );
-  drawRoadStroke(
-    [
-      [-129, 1320],
-      [-129, -240],
-    ],
-    13,
-    true,
-  ); // Central Spine straight up to Sammy Ofer & Neot Peres!
-  drawRoadStroke(
-    [
-      [129, 610],
-      [129, -240],
-    ],
-    11,
-  ); // Benedikt St
-  drawRoadStroke(
-    [
-      [205, 1280],
-      [205, 610],
-    ],
-    10,
-  ); // Neot Peres East Ring Rd (bordering Carmel slope)
+  drawRoadStroke([[-345, 610], [-345, -220]], 11);
+  drawRoadStroke([[-129, 1320], [-129, -240]], 13, true); // Central Spine straight up to Sammy Ofer & Neot Peres!
+  drawRoadStroke([[129, 610], [129, -240]], 11);          // Benedikt St
+  drawRoadStroke([[205, 1280], [205, 610]], 10);          // Neot Peres East Ring Rd (bordering Carmel slope)
 
   // Shmurat Almogim Parking Entrance Driveways painted continuously on regional layer too (ZERO seam!)
-  drawRoadStroke(
-    [
-      [-129, 95],
-      [-110, 95],
-    ],
-    8.0,
-  );
-  drawRoadStroke(
-    [
-      [106, -34],
-      [129, -34],
-    ],
-    8.0,
-  );
+  drawRoadStroke([[-129, 95], [-110, 95]], 8.0);
+  drawRoadStroke([[106, -34], [129, -34]], 8.0);
 
   // Landscaped Neot Navon & Sammy Ofer Circular Roundabouts (100% intact & aligned to Satellite!)
   const drawRoundabout = (wx: number, wy: number, rM: number) => {
@@ -642,9 +517,9 @@ export function createRegionalGroundTexture(
   drawRoundabout(129, 119, 6.5);
   drawRoundabout(-345, 388, 6.0);
   drawRoundabout(-129, 388, 6.0);
-  drawRoundabout(-129, 610, 7.2); // Real Sammy Ofer South Roundabout
-  drawRoundabout(-129, 1045, 7.2); // Real Sammy Ofer North Roundabout
-  drawRoundabout(205, 1045, 6.0); // Real Neot Peres East Roundabout
+  drawRoundabout(-129, 610, 7.2);   // Real Sammy Ofer South Roundabout
+  drawRoundabout(-129, 1045, 7.2);  // Real Sammy Ofer North Roundabout
+  drawRoundabout(205, 1045, 6.0);   // Real Neot Peres East Roundabout
   drawRoundabout(-129, -150, 5.5);
   drawRoundabout(129, -150, 5.5);
 
@@ -719,26 +594,8 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
     ctx.beginPath();
     ctx.roundRect(parkX - 46 * mToPx, parkY - 40 * mToPx, 96 * mToPx, 82 * mToPx, 26);
     ctx.fill();
-    drawPath(
-      [
-        [-112, -110],
-        [-86, -82],
-        [-48, -82],
-        [-2, -92],
-      ],
-      4.8,
-      '#e6e1d3',
-    );
-    drawPath(
-      [
-        [-114, -126],
-        [-84, -108],
-        [-44, -120],
-        [-2, -138],
-      ],
-      2.2,
-      '#d9776c',
-    );
+    drawPath([[-112, -110], [-86, -82], [-48, -82], [-2, -92]], 4.8, '#e6e1d3');
+    drawPath([[-114, -126], [-84, -108], [-44, -120], [-2, -138]], 2.2, '#d9776c');
     ctx.fillStyle = '#d9c5a3';
     ctx.beginPath();
     ctx.roundRect(parkX - 24 * mToPx, parkY - 12 * mToPx, 32 * mToPx, 22 * mToPx, 10);
@@ -746,18 +603,7 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
   }
 
   // --- 2. Plot 211, 214, 215 Pedestrian Courtyards & Signature Circular Lawn ---
-  drawPath(
-    [
-      [-94, 46],
-      [-66, 42],
-      [-35, 34],
-      [-35, -4],
-      [-68, -14],
-      [-94, -8],
-      [-94, 46],
-    ],
-    6.2,
-  );
+  drawPath([[-94, 46], [-66, 42], [-35, 34], [-35, -4], [-68, -14], [-94, -8], [-94, 46]], 6.2);
   {
     const [c211x, c211y] = toPx(-66, 18);
     ctx.fillStyle = '#ddd7c7';
@@ -771,50 +617,16 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
   }
 
   // Plot 214 courtyard walkways (strictly north of wy = -8 so clear of ramp-214!)
-  drawPath(
-    [
-      [28, 52],
-      [58, 44],
-      [80, 22],
-      [74, 5],
-      [35, 5],
-      [32, 20],
-      [28, 52],
-    ],
-    5.8,
-  );
-  drawPath(
-    [
-      [44, 18],
-      [92, 18],
-    ],
-    5.0,
-  );
+  drawPath([[28, 52], [58, 44], [80, 22], [74, 5], [35, 5], [32, 20], [28, 52]], 5.8);
+  drawPath([[44, 18], [92, 18]], 5.0);
 
   // Plot 215 courtyard walkway (D13, C14, D15)
-  drawPath(
-    [
-      [32, -52],
-      [100, -52],
-    ],
-    5.8,
-  );
-  drawPath(
-    [
-      [66, -52],
-      [66, -70],
-    ],
-    5.0,
-  );
+  drawPath([[32, -52], [100, -52]], 5.8);
+  drawPath([[66, -52], [66, -70]], 5.0);
 
   // Winding N-S Green Promenade + Red Bike Lane running continuously from Yitzhak Navon Blvd (110) to South Park Rd (-142)!
   const spinePts: [number, number][] = [
-    [-2, 110],
-    [-5, 62],
-    [2, 20],
-    [-3, -28],
-    [0, -84],
-    [-2, -142],
+    [-2, 110], [-5, 62], [2, 20], [-3, -28], [0, -84], [-2, -142],
   ];
   drawPath(spinePts, 8.2, '#e6e1d3');
   drawPath(
@@ -823,17 +635,7 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
     '#d9776c',
   );
   // Northern red bike lane along Yitzhak Navon Blvd south sidewalk (wy = 110)
-  drawPath(
-    [
-      [-121, 110],
-      [-50, 110],
-      [-2, 110],
-      [50, 110],
-      [121, 110],
-    ],
-    2.0,
-    '#d9776c',
-  );
+  drawPath([[-121, 110], [-50, 110], [-2, 110], [50, 110], [121, 110]], 2.0, '#d9776c');
 
   // --- 3. Connecting Asphalt Driveways (Drawn BEFORE parking lots, with seamless throats) ---
   const drawDriveway = (x1: number, y1: number, x2: number, y2: number, widthM: number) => {
@@ -854,11 +656,11 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
     ctx.stroke();
   };
 
-  drawDriveway(-127, 95, -110, 95, 7.8); // Shweger St → Plot 211 North Lot
-  drawDriveway(-74, 84, -74, 92, 6.8); // Plot 211 North Lot → Plot 211 Underground Garage Ramp
-  drawDriveway(104, -34, 127, -34, 7.8); // Benedikt St → Plot 214/215 Central Lot
-  drawDriveway(48, -34, 48, -22, 6.8); // Plot 214/215 West Throat → Plot 214 Underground Garage Ramp
-  drawDriveway(17, -46, 46, -34, 6.4); // Plot 214/215 West Throat → Plot 215 Underground Garage Ramp
+  drawDriveway(-127, 95, -110, 95, 7.8);     // Shweger St → Plot 211 North Lot
+  drawDriveway(-74, 84, -74, 92, 6.8);       // Plot 211 North Lot → Plot 211 Underground Garage Ramp
+  drawDriveway(104, -34, 127, -34, 7.8);     // Benedikt St → Plot 214/215 Central Lot
+  drawDriveway(48, -34, 48, -22, 6.8);       // Plot 214/215 West Throat → Plot 214 Underground Garage Ramp
+  drawDriveway(17, -46, 46, -34, 6.4);       // Plot 214/215 West Throat → Plot 215 Underground Garage Ramp
 
   // --- 4. ALL 6 PROPERLY SCALED SURFACE PARKING LOTS (with open entry throats!) ---
   const drawParkingLot = (lot: SiteParkingLotDef) => {
@@ -911,15 +713,15 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
         const colIdx = lot.openSide === 'W' ? a + 1 : cols - 2 - a;
         const ax = x + (colIdx + 0.12) * stallW;
         ctx.fillStyle = 'rgba(37, 99, 235, 0.85)';
-        ctx.fillRect(ax, y + 3, stallW * 0.76, ph * 0.3 - 3);
+        ctx.fillRect(ax, y + 3, stallW * 0.76, ph * 0.30 - 3);
       }
       // Landscaped concrete planter islands (which also receive 3D courtyard trees!)
-      const islandCols = [Math.floor(cols * 0.35), Math.floor(cols * 0.7)];
+      const islandCols = [Math.floor(cols * 0.35), Math.floor(cols * 0.70)];
       for (const ic of islandCols) {
         const ix = x + ic * stallW + 2;
         ctx.fillStyle = '#5c9142';
         ctx.beginPath();
-        ctx.roundRect(ix, y + 3, stallW - 4, ph * 0.3 - 3, 4);
+        ctx.roundRect(ix, y + 3, stallW - 4, ph * 0.30 - 3, 4);
         ctx.fill();
       }
     } else if (lot.layout === 'single-ns') {
@@ -1041,11 +843,11 @@ function createCoastalOceanColorTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  // u = 0 is far west (deep sea), u = 1 is east shoreline (wx = -1140)
+  // u = 0 is far west (deep sea), u = 1 is east shoreline (wx = -1258)
   const g = ctx.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0.0, '#0f4c81');
   g.addColorStop(0.65, '#156299');
-  g.addColorStop(0.9, '#2289be');
+  g.addColorStop(0.90, '#2289be');
   g.addColorStop(0.965, '#38bdf8');
   g.addColorStop(0.992, '#bae6fd');
   g.addColorStop(1.0, '#e0f2fe');
@@ -1177,7 +979,10 @@ function buildGarageRamps(
 }
 
 /** Build a smooth, crease-free sculpted Mount Carmel ridge strictly east of Route 11 (wx >= 355). */
-function buildMountCarmelRidge(ownedGeos: THREE.BufferGeometry[], ownedMats: THREE.Material[]): THREE.Mesh {
+function buildMountCarmelRidge(
+  ownedGeos: THREE.BufferGeometry[],
+  ownedMats: THREE.Material[],
+): THREE.Mesh {
   const widthX = 760; // Spans wx = 355 .. 1115 (41 m clear east of Route 11 at wx = 314!)
   const depthZ = 2900;
   const segX = 36;
@@ -1194,7 +999,7 @@ function buildMountCarmelRidge(ownedGeos: THREE.BufferGeometry[], ownedMats: THR
     const ridgeWave =
       1 +
       0.16 * Math.sin(lz * 0.0045 + 0.6) +
-      0.1 * Math.cos(lz * 0.011 - 0.8) +
+      0.10 * Math.cos(lz * 0.011 - 0.8) +
       0.06 * Math.sin(lx * 0.012 + lz * 0.007);
     const elev = Math.pow(t, 1.55) * 185 * ridgeWave * edgeFadeZ;
     pos.setY(i, elev - 0.4);
@@ -1431,15 +1236,7 @@ function buildSammyOferStadium(
 
   // 5. Iconic sweeping golden cantilevered roof canopy with open rectangular oculus (y = 29..33.5 m)
   const roofGeo = createStadiumRingGeometry(w + 2, d + 2, 89, pitchW + 16, pitchD + 16, 12, 3.6, 1.1);
-  const oculusRimGeo = createStadiumRingGeometry(
-    pitchW + 22,
-    pitchD + 22,
-    14,
-    pitchW + 14,
-    pitchD + 14,
-    10,
-    1.4,
-  );
+  const oculusRimGeo = createStadiumRingGeometry(pitchW + 22, pitchD + 22, 14, pitchW + 14, pitchD + 14, 10, 1.4);
   ownedGeos.push(roofGeo, oculusRimGeo);
   const roof = new THREE.Mesh(roofGeo, matGoldRoof);
   roof.position.y = h - 4.0;
@@ -1580,7 +1377,7 @@ export function buildSiteSurroundings(
   const parkingGroup = new THREE.Group();
   const neighborsGroup = new THREE.Group();
 
-  // --- 1. Unified Zero-Z-Fighting Shimmering Mediterranean Sea & Stone Breakwaters (wx <= -1140) ---
+  // --- 1. Unified Zero-Z-Fighting Shimmering Mediterranean Sea & Stone Breakwaters (wx <= -1258) ---
   const oceanColor = createCoastalOceanColorTexture();
   const waterBump = createOrganicWaterBumpTexture();
   if (oceanColor && ownedTextures) ownedTextures.push(oceanColor);
@@ -1629,16 +1426,8 @@ export function buildSiteSurroundings(
   // --- 4. SW Park Circular Multi-Sail Playground Canopy ---
   const poleGeo = new THREE.CylinderGeometry(0.14, 0.14, 4.4, 8);
   const poleMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, metalness: 0.5 });
-  const sailOrange = new THREE.MeshStandardMaterial({
-    color: 0xea583c,
-    roughness: 0.62,
-    side: THREE.DoubleSide,
-  });
-  const sailBlue = new THREE.MeshStandardMaterial({
-    color: 0x38bdf8,
-    roughness: 0.62,
-    side: THREE.DoubleSide,
-  });
+  const sailOrange = new THREE.MeshStandardMaterial({ color: 0xea583c, roughness: 0.62, side: THREE.DoubleSide });
+  const sailBlue = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.62, side: THREE.DoubleSide });
   ownedGeos.push(poleGeo);
   ownedMats.push(poleMat, sailOrange, sailBlue);
 
@@ -1672,22 +1461,10 @@ export function buildSiteSurroundings(
   const matNeighborRoof = new THREE.MeshStandardMaterial({ color: 0xe2e0d8, roughness: 0.9 });
   const matCommercialBase = new THREE.MeshStandardMaterial({ color: 0xe6d6d2, roughness: 0.78 });
   const matPublic = new THREE.MeshStandardMaterial({ color: 0xe2ebf2, roughness: 0.84 });
-  const matOfficeGlass = new THREE.MeshStandardMaterial({
-    color: 0x5c85a6,
-    roughness: 0.24,
-    metalness: 0.45,
-  });
-  const matOfficeMullion = new THREE.MeshStandardMaterial({
-    color: 0xdbe4ed,
-    roughness: 0.5,
-    metalness: 0.35,
-  });
+  const matOfficeGlass = new THREE.MeshStandardMaterial({ color: 0x5c85a6, roughness: 0.24, metalness: 0.45 });
+  const matOfficeMullion = new THREE.MeshStandardMaterial({ color: 0xdbe4ed, roughness: 0.5, metalness: 0.35 });
   const matIndustrialWall = new THREE.MeshStandardMaterial({ color: 0xe8e2d5, roughness: 0.88 });
-  const matIndustrialRoof = new THREE.MeshStandardMaterial({
-    color: 0x94a3b8,
-    roughness: 0.68,
-    metalness: 0.22,
-  });
+  const matIndustrialRoof = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.68, metalness: 0.22 });
   const matCampusWall = new THREE.MeshStandardMaterial({ color: 0xf4eee1, roughness: 0.88 });
   const matTerracotta = new THREE.MeshStandardMaterial({ color: 0xb85a3a, roughness: 0.82 });
   const matBeachTower = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.48, metalness: 0.12 });

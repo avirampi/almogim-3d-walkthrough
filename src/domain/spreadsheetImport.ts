@@ -50,25 +50,25 @@ const NUM_TO_BLDG: Record<number, string> = {
 
 const VALID_BLDGS = new Set(Object.values(NUM_TO_BLDG));
 
-const BLDG_HEADER_RE = /^(building|bldg|bld|b|tower|בניין|בנין|מבנה|מס['״׳]?\s*בניין|מספר\s*בניין)$/i;
-const APT_HEADER_RE = /^(apt|apartment|unit|flat|דירה|מס['״׳]?\s*דירה|מספר\s*דירה|יחידה|מספר\s*יחידה)$/i;
+const BLDG_HEADER_RE = /^(building|bldg\.?|bld\.?|b|tower|בניין|בנין|מבנה|מגדל|מס['״׳.]?\s*בניין|מספר\s*בניין)$/i;
+const APT_HEADER_RE = /^(apt\.?(?:\s*#)?|apartment|unit(?:\s*#)?|flat|דירה|מס['״׳.]?\s*דירה|מספר\s*דירה|יחידה|מספר\s*יחידה)$/i;
 const ID_HEADER_RE = /^(id|unit\s*id|apt\s*id|code|מזהה|קוד\s*דירה|בניין\s*[-/]\s*דירה)$/i;
-const STATUS_HEADER_RE = /^(status|availability|state|סטטוס|מצב|זמינות|פנויה|נמכרה)$/i;
+const STATUS_HEADER_RE = /^(status|availability|state|sold|taken|סטטוס|מצב|זמינות|פנויה|נמכרה|נמכר|תפוסה)$/i;
+/** Status column headers whose boolean semantics are inverted ("Sold? Yes" => taken, "Sold? No" => available). */
+const NEGATIVE_STATUS_HEADER_RE = /^(sold|taken|unavailable|נמכרה|נמכר|תפוסה|תפוס)$/i;
 
 /** Status words that are unambiguous anywhere in a row. */
-const AVAILABLE_WORD_RE =
-  /^(available|avail|free|open|left|leftover|זמין|זמינה|פנוי|פנויה|נותרה|נותר|פתוחה)$/i;
-const TAKEN_WORD_RE =
-  /^(taken|sold|selected|reserved|picked|unavailable|נמכר|נמכרה|תפוס|תפוסה|נבחר|נבחרה|שמור|שמורה|לא\s*זמינה|לא\s*פנויה)$/i;
+const AVAILABLE_WORD_RE = /^(available|avail|free|open|left|leftover|זמין|זמינה|פנוי|פנויה|נותרה|נותר|פתוחה)$/i;
+const TAKEN_WORD_RE = /^(taken|sold|selected|reserved|picked|unavailable|נמכר|נמכרה|תפוס|תפוסה|נבחר|נבחרה|שמור|שמורה|לא\s*זמינה|לא\s*פנויה)$/i;
 /** Yes/no-style values: only trusted inside a column whose header says it is a status column
  *  (otherwise a floor `0` or apartment `1` would be read as a status). */
-const AVAILABLE_FLAG_RE = /^(yes|y|true|1|כן)$/i;
-const TAKEN_FLAG_RE = /^(no|n|false|0|לא)$/i;
+const YES_FLAG_RE = /^(yes|y|true|1|כן)$/i;
+const NO_FLAG_RE = /^(no|n|false|0|לא)$/i;
 
-const isAvailableStatus = (v: string, inStatusColumn: boolean) =>
-  AVAILABLE_WORD_RE.test(v) || (inStatusColumn && AVAILABLE_FLAG_RE.test(v));
-const isTakenStatus = (v: string, inStatusColumn: boolean) =>
-  TAKEN_WORD_RE.test(v) || (inStatusColumn && TAKEN_FLAG_RE.test(v));
+const isAvailableStatus = (v: string, inStatusColumn: boolean, inverted = false) =>
+  AVAILABLE_WORD_RE.test(v) || (inStatusColumn && (inverted ? NO_FLAG_RE.test(v) : YES_FLAG_RE.test(v)));
+const isTakenStatus = (v: string, inStatusColumn: boolean, inverted = false) =>
+  TAKEN_WORD_RE.test(v) || (inStatusColumn && (inverted ? YES_FLAG_RE.test(v) : NO_FLAG_RE.test(v)));
 
 /** Upload limits: keeps a malformed or huge sheet from freezing the tab. */
 export const MAX_SHEET_FILE_BYTES = 5 * 1024 * 1024;
@@ -143,9 +143,7 @@ export function parseCombinedUnitToken(raw: unknown): { b: string; apt: number }
   }
 
   // Pattern 2: Hebrew/English labeled numeric building + apartment ("בניין 7 דירה 12")
-  const m2 = s.match(
-    /^(?:בניין|בנין|מבנה|building|bldg)\s*[:#-]?\s*(\d{1,2})[\s,·/-]+(?:דירה|apt\.?|unit)\s*[:#-]?\s*(\d{1,3})$/i,
-  );
+  const m2 = s.match(/^(?:בניין|בנין|מבנה|building|bldg)\s*[:#-]?\s*(\d{1,2})[\s,·/-]+(?:דירה|apt\.?|unit)\s*[:#-]?\s*(\d{1,3})$/i);
   if (m2) {
     const b = normalizeBuildingId(m2[1]);
     const apt = Number(m2[2]);
@@ -242,6 +240,7 @@ export function parseAvailabilityRows(rows: unknown[][], units: InventoryUnit[])
   let aptCol = -1;
   let idCol = -1;
   let statusCol = -1;
+  let invertedStatusHeader = false;
 
   const scanLimit = Math.min(5, nonEmpty.length);
   for (let r = 0; r < scanLimit; r++) {
@@ -262,6 +261,7 @@ export function parseAvailabilityRows(rows: unknown[][], units: InventoryUnit[])
       aptCol = a;
       idCol = id;
       statusCol = st;
+      invertedStatusHeader = st >= 0 && NEGATIVE_STATUS_HEADER_RE.test(row[st] ?? '');
       break;
     }
   }
@@ -276,9 +276,7 @@ export function parseAvailabilityRows(rows: unknown[][], units: InventoryUnit[])
 
     // Status column: unambiguous status words only
     for (let c = 0; c < colCount && statusCol === -1; c++) {
-      const hits = sampleRows.filter(
-        (r) => isAvailableStatus(r[c] ?? '', false) || isTakenStatus(r[c] ?? '', false),
-      ).length;
+      const hits = sampleRows.filter((r) => isAvailableStatus(r[c] ?? '', false) || isTakenStatus(r[c] ?? '', false)).length;
       if (hits >= need) statusCol = c;
     }
 
@@ -370,14 +368,18 @@ export function parseAvailabilityRows(rows: unknown[][], units: InventoryUnit[])
       }
     }
     if (!unitId && cells.length >= 2) {
-      for (let i = 0; i < cells.length - 1; i++) {
-        const b = normalizeBuildingId(cells[i]);
-        const apt = normalizeAptNumber(cells[i + 1]);
-        if (b && apt != null) {
-          const cand = `${b}-${apt}`;
-          if (validIds.has(cand)) {
-            unitId = cand;
-            break;
+      // First pass: prefer explicit letter-form building IDs (e.g. A1, 7A, 14C) to avoid matching "4 rooms, 14, 9" as B4-14
+      for (let pass = 0; pass < 2 && !unitId; pass++) {
+        for (let i = 0; i < cells.length - 1; i++) {
+          if (pass === 0 && !/[ABCD]/i.test(cells[i])) continue;
+          const b = normalizeBuildingId(cells[i]);
+          const apt = normalizeAptNumber(cells[i + 1]);
+          if (b && apt != null) {
+            const cand = `${b}-${apt}`;
+            if (validIds.has(cand)) {
+              unitId = cand;
+              break;
+            }
           }
         }
       }
@@ -408,8 +410,13 @@ export function parseAvailabilityRows(rows: unknown[][], units: InventoryUnit[])
             (isAvailableStatus(c, false) || isTakenStatus(c, false)),
         ) ?? '');
     if (statusCell) {
-      if (isAvailableStatus(statusCell, inStatusColumn)) availSet.add(unitId);
-      else if (isTakenStatus(statusCell, inStatusColumn)) takenSet.add(unitId);
+      if (isAvailableStatus(statusCell, inStatusColumn, invertedStatusHeader)) {
+        takenSet.delete(unitId);
+        availSet.add(unitId);
+      } else if (isTakenStatus(statusCell, inStatusColumn, invertedStatusHeader)) {
+        availSet.delete(unitId);
+        takenSet.add(unitId);
+      }
     }
   }
 
@@ -454,16 +461,8 @@ export function computeTakenIdsFromImport(
       return units.filter((u) => !avail.has(u.id)).map((u) => u.id);
     }
     if (parsed.explicitTakenIds.length > 0) {
-      const explicitAvail = new Set(parsed.explicitAvailableIds);
-      const explicitTaken = new Set(parsed.explicitTakenIds);
-      // Mark explicitly taken units as taken; if sheet covers a subset, keep explicit available units free
-      return units
-        .filter(
-          (u) =>
-            explicitTaken.has(u.id) ||
-            (explicitAvail.size > 0 && !explicitAvail.has(u.id) && parsed.matchedIds.length >= 200),
-        )
-        .map((u) => u.id);
+      // Deterministic & transparent: every unit explicitly marked taken/sold in the status column becomes taken
+      return [...parsed.explicitTakenIds];
     }
   }
   // mode === 'taken'
@@ -473,6 +472,7 @@ export function computeTakenIdsFromImport(
 /**
  * Parses an uploaded `.xlsx`, `.xls`, `.ods`, `.csv`, or `.tsv` browser `File` into `ParsedSheetResult`.
  * Uses dynamic `import('xlsx')` so the Excel engine is code-split and only fetched when needed!
+ * Scans across all worksheets (e.g. cover summary + per-plot tabs `מגרש 211 / 214 / 215`).
  */
 export async function parseAvailabilityFile(file: File, units: InventoryUnit[]): Promise<ParsedSheetResult> {
   if (file.size > MAX_SHEET_FILE_BYTES) {
@@ -487,13 +487,65 @@ export async function parseAvailabilityFile(file: File, units: InventoryUnit[]):
 
   const XLSX = await import('xlsx');
   const wb = XLSX.read(buf, { type: 'array', sheetRows: MAX_SHEET_ROWS });
-  const firstSheet = wb.SheetNames[0];
-  if (!firstSheet) {
+  if (!wb.SheetNames.length) {
     return parseAvailabilityRows([], units);
   }
-  const sheet = wb.Sheets[firstSheet];
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
-  return parseAvailabilityRows(rows, units);
+
+  // Parse each worksheet independently (they may have different column orders) and merge matched units!
+  const matchedSet = new Set<string>();
+  const matchedIds: string[] = [];
+  const availSet = new Set<string>();
+  const takenSet = new Set<string>();
+  const unmatchedSamples: string[] = [];
+  let totalRows = 0;
+  let unmatchedCount = 0;
+  let remainingBudget = MAX_SHEET_ROWS;
+
+  for (const name of wb.SheetNames) {
+    if (remainingBudget <= 0) break;
+    const sheet = wb.Sheets[name];
+    if (!sheet) continue;
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' }).slice(0, remainingBudget);
+    remainingBudget -= rows.length;
+    const res = parseAvailabilityRows(rows, units);
+    // Skip cover/legend tabs that contain zero matching units unless no other sheet matches
+    if (res.matchedIds.length === 0) continue;
+    totalRows += res.totalRows;
+    unmatchedCount += res.unmatchedCount;
+    for (const s of res.unmatchedSamples) {
+      if (unmatchedSamples.length < 12) unmatchedSamples.push(s);
+    }
+    for (const id of res.matchedIds) {
+      if (!matchedSet.has(id)) {
+        matchedSet.add(id);
+        matchedIds.push(id);
+      }
+    }
+    for (const id of res.explicitAvailableIds) {
+      takenSet.delete(id);
+      availSet.add(id);
+    }
+    for (const id of res.explicitTakenIds) {
+      availSet.delete(id);
+      takenSet.add(id);
+    }
+  }
+
+  const hasStatusColumn = availSet.size > 0 && takenSet.size > 0;
+  let suggestedMode: AvailabilityImportMode = 'available';
+  if (hasStatusColumn) suggestedMode = 'status-column';
+  else if (takenSet.size > 0 && availSet.size === 0) suggestedMode = 'taken';
+
+  return {
+    matchedIds,
+    explicitAvailableIds: [...availSet],
+    explicitTakenIds: [...takenSet],
+    hasStatusColumn,
+    totalRows,
+    unmatchedSamples,
+    unmatchedCount,
+    suggestedMode,
+  };
 }
 
 /**

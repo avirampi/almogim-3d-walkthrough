@@ -121,7 +121,9 @@ export function NeighborhoodModal({ open, lang, onClose }: NeighborhoodModalProp
                 <div
                   key={dev.id}
                   className={`rounded-xl p-3 border space-y-1 ${
-                    dev.isSelf ? 'bg-amber-400/10 border-amber-400/40' : 'bg-white/5 border-white/10'
+                    dev.isSelf
+                      ? 'bg-amber-400/10 border-amber-400/40'
+                      : 'bg-white/5 border-white/10'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -153,7 +155,10 @@ export function NeighborhoodModal({ open, lang, onClose }: NeighborhoodModalProp
           {/* Surrounding landmarks & buyer considerations */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {LANDMARKS.map((item) => (
-              <div key={item.en} className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-1">
+              <div
+                key={item.en}
+                className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-1"
+              >
                 <div className="text-xs font-bold text-white">
                   {item.icon} {lang === 'he' ? item.he : item.en}
                 </div>
@@ -178,33 +183,25 @@ export function NeighborhoodModal({ open, lang, onClose }: NeighborhoodModalProp
               {lang === 'he' ? (
                 <>
                   <li>
-                    <b>בנו רשימת גיבוי של 30–50 דירות:</b> במיקום 249 מתוך 325 יישארו כ-76 דירות מחיר מטרה —
-                    השתמשו ברשימת העדיפויות (A/B/C) וסמנו דירות שנבחרו בזמן אמת.
+                    <b>בנו רשימת גיבוי של 30–50 דירות:</b> במיקום 249 מתוך 325 יישארו כ-76 דירות מחיר מטרה — השתמשו ברשימת העדיפויות (A/B/C) וסמנו דירות שנבחרו בזמן אמת.
                   </li>
                   <li>
-                    <b>חזיתות פתוחות לפארק:</b> דרום B2/C3/B4 פונה ישירות לגינת המשחקים ומתחם הכושר (שצ״פ ירוק
-                    ללא בנייה ממול!), והשדרה הירוקה מפרידה בין מגרש 211 ל-214.
+                    <b>חזיתות פתוחות לפארק:</b> דרום B2/C3/B4 פונה ישירות לגינת המשחקים ומתחם הכושר (שצ״פ ירוק ללא בנייה ממול!), והשדרה הירוקה מפרידה בין מגרש 211 ל-214.
                   </li>
                   <li>
-                    <b>בנייה שכנה מצפון:</b> מצפון ל-A1/B6/B12/A7 מתוכננת שדרת מסחר ומגורים (מתחם ב׳ של
-                    סלע/איסתא/בראל) עם מגדלים — קומות גבוהות יותר נהנות מאור ופרטיות עדיפים.
+                    <b>בנייה שכנה מצפון:</b> מצפון ל-A1/B6/B12/A7 מתוכננת שדרת מסחר ומגורים (מתחם ב׳ של סלע/איסתא/בראל) עם מגדלים — קומות גבוהות יותר נהנות מאור ופרטיות עדיפים.
                   </li>
                 </>
               ) : (
                 <>
                   <li>
-                    <b>Prepare 30–50 ranked backups:</b> At pick #249 of 325, ~76 target-price apartments
-                    remain — organize Tiers A/B/C in your Wishlist and check off taken units live.
+                    <b>Prepare 30–50 ranked backups:</b> At pick #249 of 325, ~76 target-price apartments remain — organize Tiers A/B/C in your Wishlist and check off taken units live.
                   </li>
                   <li>
-                    <b>Protected park frontages:</b> South-facing stacks in B2, C3, and B4 overlook the SW
-                    municipal park (playground + fitness zone), while the green spine separates Plots 211 and
-                    214.
+                    <b>Protected park frontages:</b> South-facing stacks in B2, C3, and B4 overlook the SW municipal park (playground + fitness zone), while the green spine separates Plots 211 and 214.
                   </li>
                   <li>
-                    <b>Watch future North neighbors:</b> Directly north of A1/B6/B12/A7 sits Complex ב׳ (Sela
-                    / Issta / Barel) with commercial boulevards and 18–20 floor towers — toggle Neighbors in
-                    3D to check sightlines.
+                    <b>Watch future North neighbors:</b> Directly north of A1/B6/B12/A7 sits Complex ב׳ (Sela / Issta / Barel) with commercial boulevards and 18–20 floor towers — toggle Neighbors in 3D to check sightlines.
                   </li>
                 </>
               )}

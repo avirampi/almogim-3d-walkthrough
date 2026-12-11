@@ -108,10 +108,7 @@ describe('spreadsheetImport — Leftover / Taken Apartment Availability Importer
 
   it('parses multi-line quoted CSV cells and ignores unit-like free text in notes', () => {
     const rows = parseDelimitedText('"A1-45","note\nline2"\nB5,12');
-    expect(rows).toEqual([
-      ['A1-45', 'note\nline2'],
-      ['B5', '12'],
-    ]);
+    expect(rows).toEqual([['A1-45', 'note\nline2'], ['B5', '12']]);
     expect(parseCombinedUnitToken('Model B5 4 rooms')).toBeNull();
     expect(parseCombinedUnitToken('C14 · Apt 5')).toEqual({ b: 'C14', apt: 5 });
   });
@@ -121,5 +118,30 @@ describe('spreadsheetImport — Leftover / Taken Apartment Availability Importer
     const cp1255 = new Uint8Array([0xe1, 0xf0, 0xe9, 0xe9, 0xef]).buffer;
     expect(decodeSheetText(cp1255)).toBe('בניין');
     expect(decodeSheetText(new TextEncoder().encode('דירה').buffer as ArrayBuffer)).toBe('דירה');
+  });
+
+  it('correctly interprets inverted "Sold?" (נמכרה) status headers without flipping availability', () => {
+    const parsed = parseAvailabilityRows(
+      parseDelimitedText('מס. בניין,מס. דירה,נמכרה\nA1,45,כן\nA1,46,לא\nA7,55,true\nA7,56,false'),
+      UNITS,
+    );
+    expect(parsed.matchedIds).toEqual(['A1-45', 'A1-46', 'A7-55', 'A7-56']);
+    expect(parsed.explicitTakenIds).toEqual(['A1-45', 'A7-55']);
+    expect(parsed.explicitAvailableIds).toEqual(['A1-46', 'A7-56']);
+    expect(parsed.suggestedMode).toBe('status-column');
+    const taken = computeTakenIdsFromImport(parsed, 'status-column', UNITS);
+    expect(taken).toEqual(['A1-45', 'A7-55']);
+  });
+
+  it('reconciles duplicate rows with conflicting statuses (last row wins) and prefers letter-form building IDs', () => {
+    const dup = parseAvailabilityRows(
+      parseDelimitedText('בניין,דירה,סטטוס\nA1,45,זמינה\nA1,45,נמכרה\nA1,46,נמכרה\nA1,46,זמינה'),
+      UNITS,
+    );
+    expect(dup.explicitTakenIds).toEqual(['A1-45']);
+    expect(dup.explicitAvailableIds).toEqual(['A1-46']);
+
+    const noHeader = parseAvailabilityRows(parseDelimitedText('4,14C,9\n5,A1,45'), UNITS);
+    expect(noHeader.matchedIds).toEqual(['C14-9', 'A1-45']);
   });
 });

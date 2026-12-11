@@ -18,10 +18,7 @@ interface HighwayCar {
 /** Fast conservative point-in-building check (site x East, y North coords). */
 function nearBuilding(wx: number, wy: number, buildings: BuildingDef[], pad: number): boolean {
   for (const b of buildings) {
-    let minX = Infinity,
-      maxX = -Infinity,
-      minY = Infinity,
-      maxY = -Infinity;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const [px, py] of b.poly) {
       if (px < minX) minX = px;
       if (px > maxX) maxX = px;
@@ -46,18 +43,18 @@ function nearNeighbor(wx: number, wy: number, pad: number): boolean {
 
 function onCoreRoadOrParking(wx: number, wy: number): boolean {
   // Neot Navon & Neot Peres perimeter & collector streets
-  if (Math.abs(wy - 119) < 11) return true; // Yitzhak Navon Blvd
-  if (Math.abs(wy + 150) < 10) return true; // South Park Rd
-  if (Math.abs(wy - 250) < 10) return true; // Mid Neot Navon Cross St
-  if (Math.abs(wy - 388) < 10) return true; // North Neot Navon Rd
-  if (Math.abs(wy - 610) < 11) return true; // Sammy Ofer South Rd
+  if (Math.abs(wy - 119) < 11) return true;  // Yitzhak Navon Blvd
+  if (Math.abs(wy + 150) < 10) return true;  // South Park Rd
+  if (Math.abs(wy - 250) < 10) return true;  // Mid Neot Navon Cross St
+  if (Math.abs(wy - 388) < 10) return true;  // North Neot Navon Rd
+  if (Math.abs(wy - 610) < 11) return true;  // Sammy Ofer South Rd
   if (Math.abs(wy - 1045) < 11) return true; // Flieman Ave / Sammy Ofer North Rd
-  if (Math.abs(wy + 245) < 11) return true; // Diagonal Tirat Carmel Border Rd
-  if (Math.abs(wx + 129) < 11) return true; // Yeshayahu Shweger / Sammy Ofer Blvd
-  if (Math.abs(wx - 129) < 10) return true; // Rabbi B.Z. Benedikt St
+  if (Math.abs(wy + 245) < 11) return true;  // Diagonal Tirat Carmel Border Rd
+  if (Math.abs(wx + 129) < 11) return true;  // Yeshayahu Shweger / Sammy Ofer Blvd
+  if (Math.abs(wx - 129) < 10) return true;  // Rabbi B.Z. Benedikt St
   if (Math.abs(wx - 205) < 9 && wy > 600) return true; // Neot Peres East Ring Rd
   if (Math.abs(wx + 345) < 10 && wy < 620) return true; // Neot Yam Blvd
-  if (Math.abs(wx - 314) < 18) return true; // Route 11 (Carmel Foothills)
+  if (Math.abs(wx - 314) < 18) return true;  // Route 11 (Carmel Foothills)
   // Sammy Ofer Stadium & surrounding plaza/parking
   if (
     Math.abs(wx - SAMMY_OFER_STADIUM.cx) < SAMMY_OFER_STADIUM.w / 2 + 65 &&
@@ -66,15 +63,15 @@ function onCoreRoadOrParking(wx: number, wy: number): boolean {
     return true;
   }
   // Coastal transport corridors & beach sand (true 1:1 Haifa scale)
-  if (Math.abs(wx + 495) < 22) return true; // Highway 4
-  if (Math.abs(wx + 790) < 11) return true; // MATAM / Kfar Samir / Kfar Galim spine
+  if (Math.abs(wx + 495) < 22) return true;  // Highway 4
+  if (Math.abs(wx + 790) < 11) return true;  // MATAM / Kfar Samir / Kfar Galim spine
   if (Math.abs(wy - 198) < 10 && wx < -495 && wx > -1165) return true; // Coastal E-W connector S
   if (Math.abs(wy - 510) < 11 && wx < -495 && wx > -1165) return true; // Coastal E-W connector N
   if (Math.abs(wy - 880) < 10 && wx < -495 && wx > -1165) return true; // Coastal E-W connector MATAM N
   if (Math.abs(wx + 1080) < 20) return true; // Highway 2 (Coastal Road)
   if (Math.abs(wx + 1127) < 12) return true; // Haifa Coastal Railway
   if (Math.abs(wx + 1165) < 11) return true; // David Elazar Blvd
-  if (wx < -1225) return true; // Beach boardwalk, sand & Mediterranean Sea
+  if (wx < -1225) return true;               // Beach boardwalk, sand & Mediterranean Sea
   // Kfar Galim soccer fields & Central Park lake
   if (wx > -990 && wx < -615 && wy > -530 && wy < -390) return true;
   if (Math.hypot(wx + 235, wy - 316) < 28) return true;
@@ -139,7 +136,7 @@ export function buildSiteLandscapeProps(
     const cols = Math.max(10, Math.round(lot.stalls / 2));
     const stallW = lot.w / cols;
     const startX = lot.cx - lot.w / 2;
-    for (const ic of [Math.floor(cols * 0.35), Math.floor(cols * 0.7)]) {
+    for (const ic of [Math.floor(cols * 0.35), Math.floor(cols * 0.70)]) {
       const ix = startX + (ic + 0.5) * stallW;
       const iy = lot.cy + lot.d * 0.33;
       pineSpots.push([ix, iy, 0.72]);
@@ -168,15 +165,8 @@ export function buildSiteLandscapeProps(
     }
   }
   const accentPalms: [number, number][] = [
-    [-82, 18],
-    [-48, 18],
-    [-66, 36],
-    [-66, 2],
-    [40, 35],
-    [58, 18],
-    [86, -15],
-    [48, -50],
-    [84, -50],
+    [-82, 18], [-48, 18], [-66, 36], [-66, 2],
+    [40, 35], [58, 18], [86, -15], [48, -50], [84, -50],
   ];
   for (const [px, py] of accentPalms) {
     if (canPlant(px, py, 5.0)) palmSpots.push([px, py, 0.95 + rand() * 0.25]);
@@ -418,19 +408,14 @@ export function buildSiteLandscapeProps(
       const stallW = lot.w / cols;
       const startX = lot.cx - lot.w / 2;
       const island1 = Math.floor(cols * 0.35);
-      const island2 = Math.floor(cols * 0.7);
+      const island2 = Math.floor(cols * 0.70);
       for (let i = 0; i < cols; i++) {
         const sx = startX + (i + 0.5) * stallW;
-        if (i !== island1 && i !== island2 && rand() < 0.7) {
+        if (i !== island1 && i !== island2 && rand() < 0.70) {
           parkedCars.push({ wx: sx, wy: lot.cy + lot.d * 0.33, rotY: Math.PI / 2, colorHex: pickCarColor() });
         }
         if (rand() < 0.64) {
-          parkedCars.push({
-            wx: sx,
-            wy: lot.cy - lot.d * 0.33,
-            rotY: -Math.PI / 2,
-            colorHex: pickCarColor(),
-          });
+          parkedCars.push({ wx: sx, wy: lot.cy - lot.d * 0.33, rotY: -Math.PI / 2, colorHex: pickCarColor() });
         }
       }
     } else if (lot.layout === 'single-ns') {
@@ -463,7 +448,7 @@ export function buildSiteLandscapeProps(
   }
 
   const carBodyGeo = new THREE.BoxGeometry(4.2, 0.78, 1.82);
-  const carCabinGeo = new THREE.BoxGeometry(2.2, 0.6, 1.54);
+  const carCabinGeo = new THREE.BoxGeometry(2.2, 0.60, 1.54);
   const carBodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.34, metalness: 0.35 });
   const carCabinMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.16, metalness: 0.6 });
   ownedGeos.push(carBodyGeo, carCabinGeo);
@@ -496,12 +481,12 @@ export function buildSiteLandscapeProps(
   // --- 2b. Live Gliding Traffic on Highway 4 (-495), Highway 2 (-1080) & Boulevard ---
   const blvdCars: { wx: number; wy: number; rotY: number; colorHex: number }[] = [
     { wx: -210, wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: -90, wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: -25, wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: 55, wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: 100, wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
-    { wx: 15, wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
-    { wx: -65, wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: -90,  wy: 116.2, rotY: 0, colorHex: pickCarColor() },
+    { wx: -25,  wy: 116.2, rotY: 0, colorHex: pickCarColor() },
+    { wx: 55,   wy: 116.2, rotY: 0, colorHex: pickCarColor() },
+    { wx: 100,  wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: 15,   wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: -65,  wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
     { wx: -230, wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
   ];
 
@@ -521,11 +506,7 @@ export function buildSiteLandscapeProps(
   }
 
   const trafficBodies = new THREE.InstancedMesh(carBodyGeo, carBodyMat, blvdCars.length + highwayCars.length);
-  const trafficCabins = new THREE.InstancedMesh(
-    carCabinGeo,
-    carCabinMat,
-    blvdCars.length + highwayCars.length,
-  );
+  const trafficCabins = new THREE.InstancedMesh(carCabinGeo, carCabinMat, blvdCars.length + highwayCars.length);
   trafficBodies.castShadow = true;
   trafficCabins.castShadow = true;
 
@@ -594,12 +575,7 @@ export function buildSiteLandscapeProps(
   for (let wy = -132; wy <= 98; wy += 24) {
     lampPts.push([4.2, wy, Math.PI / 2]);
   }
-  for (const [wx, wy] of [
-    [-96, -78],
-    [-68, -64],
-    [-40, -78],
-    [-68, -104],
-  ] as [number, number][]) {
+  for (const [wx, wy] of [[-96, -78], [-68, -64], [-40, -78], [-68, -104]] as [number, number][]) {
     lampPts.push([wx, wy, 0]);
   }
 
@@ -652,12 +628,7 @@ export function buildSiteLandscapeProps(
     const pg = new THREE.Group();
     pg.position.set(px, 0, -py);
     pg.rotation.y = rot;
-    for (const [ox, oz] of [
-      [-3.1, -1.8],
-      [3.1, -1.8],
-      [-3.1, 1.8],
-      [3.1, 1.8],
-    ] as [number, number][]) {
+    for (const [ox, oz] of [[-3.1, -1.8], [3.1, -1.8], [-3.1, 1.8], [3.1, 1.8]] as [number, number][]) {
       const post = new THREE.Mesh(pergolaPostsGeo, matCedar);
       post.position.set(ox, 1.55, oz);
       post.castShadow = true;
@@ -675,16 +646,9 @@ export function buildSiteLandscapeProps(
   const benchGeo = new THREE.BoxGeometry(2.1, 0.55, 0.65);
   ownedGeos.push(benchGeo);
   const benchPts: [number, number, number][] = [
-    [-79, 18, Math.PI / 2],
-    [-53, 18, Math.PI / 2],
-    [-66, 31, 0],
-    [-66, 5, 0],
-    [-5, 45, Math.PI / 2],
-    [-5, -5, Math.PI / 2],
-    [-5, -55, Math.PI / 2],
-    [-86, -72, 0.4],
-    [-52, -72, -0.4],
-    [-68, -96, 0],
+    [-79, 18, Math.PI / 2], [-53, 18, Math.PI / 2], [-66, 31, 0], [-66, 5, 0],
+    [-5, 45, Math.PI / 2], [-5, -5, Math.PI / 2], [-5, -55, Math.PI / 2],
+    [-86, -72, 0.4], [-52, -72, -0.4], [-68, -96, 0],
   ];
   const benches = new THREE.InstancedMesh(benchGeo, matCedar, benchPts.length);
   benches.castShadow = true;

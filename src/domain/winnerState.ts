@@ -17,11 +17,7 @@ export const MAX_WISHLIST_ITEMS = 80;
 export const DEFAULT_LOTTERY_POSITION = 249;
 export const TOTAL_LOTTERY_WINNERS = 325;
 
-export function addToWishlist(
-  list: WishlistEntry[],
-  unitId: string,
-  tier: WishlistTier = 'A',
-): WishlistEntry[] {
+export function addToWishlist(list: WishlistEntry[], unitId: string, tier: WishlistTier = 'A'): WishlistEntry[] {
   if (list.some((x) => x.id === unitId)) return list;
   if (list.length >= MAX_WISHLIST_ITEMS) return list;
   return [...list, { id: unitId, tier, note: '' }];
@@ -67,11 +63,7 @@ export function parseWinnerPlan(raw: string, validUnitIds: Set<string>): WinnerP
         ? Math.round(obj.lotteryPosition)
         : DEFAULT_LOTTERY_POSITION;
     const takenIds = Array.isArray(obj.takenIds)
-      ? [
-          ...new Set(
-            obj.takenIds.filter((id): id is string => typeof id === 'string' && validUnitIds.has(id)),
-          ),
-        ]
+      ? [...new Set(obj.takenIds.filter((id): id is string => typeof id === 'string' && validUnitIds.has(id)))]
       : [];
     const wishlist: WishlistEntry[] = Array.isArray(obj.wishlist)
       ? obj.wishlist
@@ -83,11 +75,7 @@ export function parseWinnerPlan(raw: string, validUnitIds: Set<string>): WinnerP
               (e.tier === 'A' || e.tier === 'B' || e.tier === 'C'),
           )
           .slice(0, MAX_WISHLIST_ITEMS)
-          .map((e) => ({
-            id: e.id,
-            tier: e.tier,
-            note: typeof e.note === 'string' ? e.note.slice(0, 200) : '',
-          }))
+          .map((e) => ({ id: e.id, tier: e.tier, note: typeof e.note === 'string' ? e.note.slice(0, 200) : '' }))
       : [];
     return { version: 1, lotteryPosition, takenIds, wishlist };
   } catch {

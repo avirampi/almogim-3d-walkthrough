@@ -1126,7 +1126,8 @@ export function SiteExplorer({
                                   : 'text-rose-300'
                             }`}
                           >
-                            ~{fmtILS(fin.monthlyPayment)}/mo
+                            <span dir="ltr">~{fmtILS(fin.monthlyPayment)}</span>
+                            {he ? '/חודש' : '/mo'}
                           </div>
                         )}
                         <button

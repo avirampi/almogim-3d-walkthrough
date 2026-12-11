@@ -96,9 +96,7 @@ export function ApartmentSidebar({
       <aside
         aria-label="Apartment controls"
         className={`fixed top-[calc(max(0.75rem,env(safe-area-inset-top))+3.25rem)] right-2.5 sm:right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] w-72 max-w-[calc(100vw-1.25rem)] z-30 md:z-20 bg-slate-900/90 md:bg-slate-900/85 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl text-slate-100 flex flex-col overflow-hidden transition-all duration-300 ${
-          open
-            ? 'translate-x-0 opacity-100 pointer-events-auto'
-            : 'translate-x-[120%] opacity-0 pointer-events-none'
+          open ? 'translate-x-0 opacity-100 pointer-events-auto' : 'translate-x-[120%] opacity-0 pointer-events-none'
         }`}
       >
         <div className="p-3.5 overflow-y-auto custom-scroll space-y-4">
@@ -218,97 +216,97 @@ export function ApartmentSidebar({
 
           {/* Blueprint Overlay (single apartment mode) */}
           {snapshot.appMode === 'apt' && (
-            <div className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Blueprint Overlay
-                </span>
-                <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={snapshot.underlay.show}
-                    onChange={(e) => onUnderlayShow(e.target.checked)}
-                    className="accent-rose-400 w-3.5 h-3.5"
-                  />{' '}
-                  Show
-                </label>
-              </div>
-              <div
-                className={`text-[11px] leading-snug ${
-                  snapshot.underlay.isError ? 'text-rose-300' : 'text-slate-400'
-                }`}
-              >
-                {snapshot.underlay.status}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <label className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 border border-white/10 transition cursor-pointer text-center truncate">
-                  Choose PDF / image…
-                  <input
-                    type="file"
-                    accept=".pdf,application/pdf,image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = '';
-                      if (file) onUnderlayFile(file);
-                    }}
-                  />
-                </label>
-                <span className="text-[11px] text-slate-400">Page</span>
-                <input
-                  aria-label="Blueprint page"
-                  type="number"
-                  min={1}
-                  max={snapshot.underlay.pageCount}
-                  value={snapshot.underlay.page}
-                  onChange={(e) => onUnderlayPage(parseInt(e.target.value, 10) || 1)}
-                  className="w-12 px-1.5 py-1 rounded-md bg-white/10 border border-white/10 text-xs text-slate-100"
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-slate-400 w-12">Opacity</span>
-                <input
-                  aria-label="Blueprint opacity"
-                  type="range"
-                  min={0.1}
-                  max={1}
-                  step={0.05}
-                  value={snapshot.underlay.opacity}
-                  onChange={(e) => onUnderlayOpacity(parseFloat(e.target.value))}
-                  className="flex-1"
-                />
-              </div>
-              <label className="flex items-center justify-between px-0.5 text-xs cursor-pointer">
-                <span>Draw over model</span>
+          <div className="bg-white/5 border border-white/10 rounded-xl p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Blueprint Overlay
+              </span>
+              <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={snapshot.underlay.onTop}
-                  onChange={(e) => onUnderlayOnTop(e.target.checked)}
-                  className="accent-rose-400 w-4 h-4"
+                  checked={snapshot.underlay.show}
+                  onChange={(e) => onUnderlayShow(e.target.checked)}
+                  className="accent-rose-400 w-3.5 h-3.5"
+                />{' '}
+                Show
+              </label>
+            </div>
+            <div
+              className={`text-[11px] leading-snug ${
+                snapshot.underlay.isError ? 'text-rose-300' : 'text-slate-400'
+              }`}
+            >
+              {snapshot.underlay.status}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <label className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/15 border border-white/10 transition cursor-pointer text-center truncate">
+                Choose PDF / image…
+                <input
+                  type="file"
+                  accept=".pdf,application/pdf,image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) onUnderlayFile(file);
+                  }}
                 />
               </label>
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={onToggleAlign}
-                  className={`flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/10 transition cursor-pointer ${
-                    snapshot.clickTool === 'align'
-                      ? 'bg-rose-500 text-white'
-                      : 'bg-white/10 hover:bg-white/15 text-slate-100'
-                  }`}
-                >
-                  {snapshot.clickTool === 'align' ? 'Cancel Align' : 'Align (4 clicks)'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onResetUnderlay}
-                  title="Forget the custom file and alignment for this apartment"
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 transition cursor-pointer"
-                >
-                  Reset
-                </button>
-              </div>
+              <span className="text-[11px] text-slate-400">Page</span>
+              <input
+                aria-label="Blueprint page"
+                type="number"
+                min={1}
+                max={snapshot.underlay.pageCount}
+                value={snapshot.underlay.page}
+                onChange={(e) => onUnderlayPage(parseInt(e.target.value, 10) || 1)}
+                className="w-12 px-1.5 py-1 rounded-md bg-white/10 border border-white/10 text-xs text-slate-100"
+              />
             </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-slate-400 w-12">Opacity</span>
+              <input
+                aria-label="Blueprint opacity"
+                type="range"
+                min={0.1}
+                max={1}
+                step={0.05}
+                value={snapshot.underlay.opacity}
+                onChange={(e) => onUnderlayOpacity(parseFloat(e.target.value))}
+                className="flex-1"
+              />
+            </div>
+            <label className="flex items-center justify-between px-0.5 text-xs cursor-pointer">
+              <span>Draw over model</span>
+              <input
+                type="checkbox"
+                checked={snapshot.underlay.onTop}
+                onChange={(e) => onUnderlayOnTop(e.target.checked)}
+                className="accent-rose-400 w-4 h-4"
+              />
+            </label>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={onToggleAlign}
+                className={`flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/10 transition cursor-pointer ${
+                  snapshot.clickTool === 'align'
+                    ? 'bg-rose-500 text-white'
+                    : 'bg-white/10 hover:bg-white/15 text-slate-100'
+                }`}
+              >
+                {snapshot.clickTool === 'align' ? 'Cancel Align' : 'Align (4 clicks)'}
+              </button>
+              <button
+                type="button"
+                onClick={onResetUnderlay}
+                title="Forget the custom file and alignment for this apartment"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 transition cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
           )}
         </div>
       </aside>

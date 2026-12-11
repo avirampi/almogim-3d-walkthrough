@@ -35,7 +35,8 @@ export function BudgetPanel({
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
         <div className="min-w-0">
           <div className="text-[11px] font-semibold text-amber-300">
-            {t(lang, 'queueLabel')} <span className="text-slate-400 font-normal">({t(lang, 'outOf')})</span>
+            {t(lang, 'queueLabel')}{' '}
+            <span className="text-slate-400 font-normal">({t(lang, 'outOf')})</span>
           </div>
           <div className="text-[10px] text-slate-400 leading-snug mt-0.5">
             {lang === 'he'
@@ -83,10 +84,7 @@ export function BudgetPanel({
             min={2000}
             value={finance.maxMonthly}
             onChange={(e) =>
-              onFinanceChange({
-                ...finance,
-                maxMonthly: Math.max(1000, parseInt(e.target.value, 10) || 1000),
-              })
+              onFinanceChange({ ...finance, maxMonthly: Math.max(1000, parseInt(e.target.value, 10) || 1000) })
             }
             className="sel w-full"
           />

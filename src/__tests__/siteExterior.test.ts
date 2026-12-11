@@ -51,9 +51,7 @@ describe('buildingExteriorBuilder', () => {
 
     const group = buildRealisticBuildingExteriors(BUILDINGS, unitsOn, APARTMENTS, ownedGeos, ownedMats);
 
-    const instancedMeshes = group.children.filter(
-      (c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh,
-    );
+    const instancedMeshes = group.children.filter((c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh);
     // Expect ~10-12 batched instanced meshes (slabs, wood decks, glass railings, handrails, sliding doors, planters, pools, etc.)
     expect(instancedMeshes.length).toBeGreaterThanOrEqual(8);
 
@@ -171,9 +169,7 @@ describe('buildingExteriorBuilder', () => {
     // Every footprint must be able to hold its own floor: footprint area >= net apartment area of its
     // largest floor (a too-small scale makes the 3D floor plates spill out of their buildings).
     const polyArea = (p: [number, number][]) =>
-      Math.abs(
-        p.reduce((a, [x, y], i) => a + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0),
-      ) / 2;
+      Math.abs(p.reduce((a, [x, y], i) => a + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0)) / 2;
     const netByFloor = new Map<string, number>();
     for (const u of UNITS_RAW) {
       const k = `${u[0]}|${u[2]}`;

@@ -20,7 +20,7 @@ describe('Coordinate frame & orientation consistency', () => {
         expect(sunVec.distanceTo(siteVec)).toBeLessThan(1e-9);
 
         // Inverse check: plan angle -> true compass bearing matches (planAngle - northDeg) mod 360
-        const planAngle = ((Math.atan2(sx, -sz) * 180) / Math.PI + 360) % 360;
+        const planAngle = (((Math.atan2(sx, -sz) * 180) / Math.PI) + 360) % 360;
         const trueBearing = (((planAngle - northDeg) % 360) + 360) % 360;
         const angularDiff = Math.abs(((trueBearing - az + 540) % 360) - 180);
         expect(angularDiff).toBeLessThan(1e-6);

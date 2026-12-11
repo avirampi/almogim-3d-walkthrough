@@ -63,28 +63,26 @@ export const outdoorLabel = (u: InventoryUnit): string =>
   u.kind === 'garden' ? 'Garden' : u.kind === 'penthouse' ? 'Terrace' : 'Balcony';
 
 export function hydrateUnits(raw: RawUnitTuple[]): InventoryUnit[] {
-  return raw.map(
-    ([b, apt, floor, type, rooms, area, bal, store, target, price, air, m, fit, note, park]) => ({
-      id: `${b}-${apt}`,
-      b,
-      apt,
-      floor,
-      type,
-      rooms,
-      area,
-      bal,
-      store,
-      park: park ?? null,
-      target,
-      price,
-      air: air ?? '',
-      m,
-      fit,
-      note,
-      kind: type.startsWith('T-G') ? 'garden' : type.startsWith('T-P') ? 'penthouse' : 'regular',
-      ppm: price && area ? price / area : null,
-    }),
-  );
+  return raw.map(([b, apt, floor, type, rooms, area, bal, store, target, price, air, m, fit, note, park]) => ({
+    id: `${b}-${apt}`,
+    b,
+    apt,
+    floor,
+    type,
+    rooms,
+    area,
+    bal,
+    store,
+    park: park ?? null,
+    target,
+    price,
+    air: air ?? '',
+    m,
+    fit,
+    note,
+    kind: type.startsWith('T-G') ? 'garden' : type.startsWith('T-P') ? 'penthouse' : 'regular',
+    ppm: price && area ? price / area : null,
+  }));
 }
 
 /**
@@ -119,7 +117,13 @@ export function hydrateProjectUnits(raw: ProjectUnitTuple[]): InventoryUnit[] {
 
 export function isFiltered(f: ExplorerFilters): boolean {
   return Boolean(
-    f.rooms.length || f.b || f.fmin > -1 || f.fmax < 17 || f.air.length || f.kind.length || f.target,
+    f.rooms.length ||
+      f.b ||
+      f.fmin > -1 ||
+      f.fmax < 17 ||
+      f.air.length ||
+      f.kind.length ||
+      f.target,
   );
 }
 
