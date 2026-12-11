@@ -6,7 +6,7 @@ import {
   SITE_GARAGE_RAMPS,
   SITE_PARKING_LOTS,
 } from '../data/neighborhoodData';
-import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLAN_FACILITIES } from '../domain/neotNavon';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLAN_FACILITY_BUILDINGS } from '../domain/neotNavon';
 import type { BuildingDef } from '../types/site';
 
 interface HighwayCar {
@@ -40,7 +40,7 @@ function nearNeighbor(wx: number, wy: number, pad: number): boolean {
       return true;
     }
   }
-  for (const m of [...NEOT_NAVON_MASSING.map((n) => n.poly), ...PLAN_FACILITIES.map((f) => f.building)].map((poly) => ({ poly }))) {
+  for (const m of [...NEOT_NAVON_MASSING.map((n) => n.poly), ...PLAN_FACILITY_BUILDINGS.map((f) => f.poly)].map((poly) => ({ poly }))) {
     const xs = m.poly.map((p) => p[0]);
     const ys = m.poly.map((p) => p[1]);
     if (

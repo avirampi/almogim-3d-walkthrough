@@ -109,6 +109,14 @@ export interface PlanLandUse {
   poly: [number, number][];
 }
 
+/** A plot number printed on the zoning plan that has no other layer (open space, road, small residential). */
+export interface PlanNumber {
+  plot: string;
+  use: 'open-space' | 'road' | 'residential';
+  /** Where the number is printed, site frame. */
+  at: [number, number];
+}
+
 /** How sure a plot's facts are: high = official record, medium = consistent with several sources, low = inferred. */
 export type Confidence = 'high' | 'medium' | 'low';
 

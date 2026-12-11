@@ -198,26 +198,73 @@ export const DEVELOPER_SHORT: Record<string, string> = {
   ila: 'Unknown',
 };
 
-/** Land-use label and building height per non-residential plot type of the plan. Heights are typical, not from the plan. */
+/** Default label and building height per non-residential plot type. Heights are typical, not from the plan. */
 const FACILITY_USE = {
-  public: { en: 'Public buildings', he: 'מבני ציבור', storeys: 3, coverX: 0.62, coverY: 0.5 },
-  commercial: { en: 'Commercial', he: 'מסחר', storeys: 2, coverX: 0.7, coverY: 0.6 },
-  employment: { en: 'Hi-tech employment', he: 'תעסוקה עתירת ידע', storeys: 6, coverX: 0.6, coverY: 0.45 },
+  public: { en: 'Public buildings (use not published)', he: 'מבני ציבור (ייעוד לא פורסם)', storeys: 3, coverX: 0.62, coverY: 0.5 },
+  commercial: { en: 'Commercial centre', he: 'מרכז מסחרי', storeys: 2, coverX: 0.7, coverY: 0.6 },
+  employment: { en: 'Hi-tech office buildings', he: 'בנייני משרדים הייטק', storeys: 6, coverX: 0.6, coverY: 0.45 },
 } as const;
+
+/**
+ * What stands on each facility plot. Uses come from the developers' neighbourhood map (Shbiro, plot 223
+ * brochure, "Haifa | project location"), and for 3008 / 3009–3011 from the plan's own regulations (sections
+ * 4.4.1–4.4.2). `at` is the building centre in the site frame, `w` × `d` its size along / across the plot,
+ * storeys 0 = open ground (courts) with a label only. Sizes and storeys are estimates.
+ */
+interface ProgramItem {
+  en: string;
+  he: string;
+  at: [number, number];
+  w: number;
+  d: number;
+  storeys: number;
+  /** Axis-aligned instead of along the plot's main axis. */
+  square?: boolean;
+}
+const EDU_PUBLIC = { en: 'Education & public institutions', he: 'מוסדות חינוך וציבור' };
+const FACILITY_PROGRAM: Record<string, ProgramItem[]> = {
+  'plan:305+3005': [
+    { en: 'Campus Navon high school (54 classrooms)', he: 'קמפוס נבון · תיכון (54 כיתות)', at: [-300, 680], w: 70, d: 40, storeys: 4, square: true },
+    { en: 'Sports hall', he: 'אולם ספורט', at: [-215, 672], w: 40, d: 32, storeys: 3, square: true },
+    { ...EDU_PUBLIC, at: [-265, 560], w: 60, d: 34, storeys: 3, square: true },
+  ],
+  'plan:302+3002': [{ ...EDU_PUBLIC, at: [-111, 627], w: 90, d: 32, storeys: 3 }],
+  'plan:3001': [{ ...EDU_PUBLIC, at: [-281, 443], w: 100, d: 36, storeys: 3 }],
+  'plan:3006': [
+    { en: 'Community centre', he: 'מרכז קהילתי', at: [-460, 4], w: 34, d: 24, storeys: 3 },
+    { en: 'Sports courts', he: 'מגרשי ספורט', at: [-415, -22], w: 34, d: 22, storeys: 0 },
+    { en: 'Synagogue', he: 'בית כנסת', at: [-370, -40], w: 20, d: 16, storeys: 2 },
+    { en: 'Family health centre', he: 'מרכז לבריאות המשפחה', at: [-315, -64], w: 30, d: 20, storeys: 3 },
+    { en: 'Elementary school', he: 'בית ספר יסודי', at: [-232, -95], w: 64, d: 32, storeys: 3 },
+  ],
+  'plan:3008': [{ en: 'Public buildings · may serve transport', he: 'מבני ציבור · מותר לתחבורה', at: [298, -262], w: 52, d: 26, storeys: 2 }],
+  'plan:3009+3010': [
+    { en: 'Public · non-sensitive uses, recycling & green-waste yard', he: 'ציבור · שימושים לא רגישים, מחזור וגזם', at: [-390, -143], w: 120, d: 22, storeys: 2 },
+  ],
+  'plan:3011': [{ en: 'Public · non-sensitive uses', he: 'ציבור · שימושים לא רגישים', at: [-216, -209], w: 40, d: 18, storeys: 2 }],
+};
 
 export interface PlanFacility {
   key: string;
   plots: string[];
   use: 'public' | 'commercial' | 'employment';
-  labelEn: string;
-  labelHe: string;
   /** Plot outline from the zoning plan, site frame. */
   area: [number, number][];
-  /** A schematic building inside the plot: the plan fixes the use, not the building. */
-  building: [number, number][];
+  centroid: [number, number];
+}
+
+export interface PlanFacilityBuilding {
+  key: string;
+  facilityKey: string;
+  use: PlanFacility['use'];
+  /** Label: plot number(s) and what the building is. */
+  labelEn: string;
+  labelHe: string;
+  /** Footprint (of the courts when storeys is 0). */
+  poly: [number, number][];
   storeys: number;
   heightM: number;
-  centroid: [number, number];
+  at: [number, number];
 }
 
 export function pointInPolygon(x: number, y: number, poly: [number, number][]): boolean {
@@ -230,8 +277,8 @@ export function pointInPolygon(x: number, y: number, poly: [number, number][]): 
   return inside;
 }
 
-/** Largest centred rectangle along the plot's main axis (PCA) that fits inside it, shrunk by the use's cover. */
-function innerRect(poly: [number, number][], coverX: number, coverY: number): [number, number][] {
+/** Centroid and main-axis angle (PCA) of a plot outline. */
+function principalAxis(poly: [number, number][]): { cx: number; cy: number; ang: number } {
   const n = poly.length;
   const cx = poly.reduce((a, p) => a + p[0], 0) / n;
   const cy = poly.reduce((a, p) => a + p[1], 0) / n;
@@ -243,7 +290,25 @@ function innerRect(poly: [number, number][], coverX: number, coverY: number): [n
     syy += (y - cy) ** 2;
     sxy += (x - cx) * (y - cy);
   }
-  const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  return { cx, cy, ang: 0.5 * Math.atan2(2 * sxy, sxx - syy) };
+}
+
+function rectAt(cx: number, cy: number, w: number, d: number, ang: number): [number, number][] {
+  const ux = Math.cos(ang);
+  const uy = Math.sin(ang);
+  return (
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const
+  ).map(([a, b]) => [cx + ((a * w) / 2) * ux - ((b * d) / 2) * uy, cy + ((a * w) / 2) * uy + ((b * d) / 2) * ux]);
+}
+
+/** Largest centred rectangle along the plot's main axis that fits inside it, shrunk by the use's cover. */
+function innerRect(poly: [number, number][], coverX: number, coverY: number): [number, number][] {
+  const { cx, cy, ang } = principalAxis(poly);
   const ux = Math.cos(ang);
   const uy = Math.sin(ang);
   let u0 = Infinity;
@@ -260,39 +325,59 @@ function innerRect(poly: [number, number][], coverX: number, coverY: number): [n
   }
   const uc = (u0 + u1) / 2;
   const vc = (v0 + v1) / 2;
-  const corners = (k: number): [number, number][] =>
-    [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ].map(([a, b]) => {
-      const u = uc + (a * k * coverX * (u1 - u0)) / 2;
-      const v = vc + (b * k * coverY * (v1 - v0)) / 2;
-      return [cx + u * ux - v * uy, cy + u * uy + v * ux] as [number, number];
-    });
+  const mx = cx + uc * ux - vc * uy;
+  const my = cy + uc * uy + vc * ux;
   for (let k = 1; k > 0.2; k -= 0.05) {
-    const c = corners(k);
+    const c = rectAt(mx, my, k * coverX * (u1 - u0), k * coverY * (v1 - v0), ang);
     const mids = c.map((p, i) => [(p[0] + c[(i + 1) % 4][0]) / 2, (p[1] + c[(i + 1) % 4][1]) / 2] as const);
     if ([...c, ...mids].every(([x, y]) => pointInPolygon(x, y, poly))) return c;
   }
-  return corners(0.2);
+  return rectAt(mx, my, 0.2 * coverX * (u1 - u0), 0.2 * coverY * (v1 - v0), ang);
 }
 
-/** Public-building, commercial and employment plots of zoning plan 304-0086512, each with one schematic building. */
+/** Public-building, commercial and employment plots of zoning plan 304-0086512. */
 export const PLAN_FACILITIES: PlanFacility[] = PLAN_LANDUSE.map((l) => {
-  const u = FACILITY_USE[l.use];
   const n = l.poly.length;
   return {
     key: `plan:${l.plots.join('+')}`,
     plots: l.plots,
     use: l.use,
-    labelEn: `${l.plots.join(' / ')} · ${u.en}`,
-    labelHe: `${l.plots.join(' / ')} · ${u.he}`,
     area: l.poly,
-    building: innerRect(l.poly, u.coverX, u.coverY),
-    storeys: u.storeys,
-    heightM: u.storeys * FLOOR_H,
     centroid: [l.poly.reduce((a, p) => a + p[0], 0) / n, l.poly.reduce((a, p) => a + p[1], 0) / n],
   };
+});
+
+/** The buildings (and labelled grounds) on those plots: the published programme where there is one, else one schematic building. */
+export const PLAN_FACILITY_BUILDINGS: PlanFacilityBuilding[] = PLAN_FACILITIES.flatMap((f) => {
+  const u = FACILITY_USE[f.use];
+  const plots = f.plots.join(' / ');
+  const program = FACILITY_PROGRAM[f.key];
+  if (!program) {
+    const poly = innerRect(f.area, u.coverX, u.coverY);
+    return [
+      {
+        key: `${f.key}#0`,
+        facilityKey: f.key,
+        use: f.use,
+        labelEn: `${plots} · ${u.en}`,
+        labelHe: `${plots} · ${u.he}`,
+        poly,
+        storeys: u.storeys,
+        heightM: u.storeys * FLOOR_H,
+        at: [poly.reduce((a, p) => a + p[0], 0) / 4, poly.reduce((a, p) => a + p[1], 0) / 4],
+      },
+    ];
+  }
+  const { ang } = principalAxis(f.area);
+  return program.map((item, i) => ({
+    key: `${f.key}#${i}`,
+    facilityKey: f.key,
+    use: f.use,
+    labelEn: `${plots} · ${item.en}`,
+    labelHe: `${plots} · ${item.he}`,
+    poly: rectAt(item.at[0], item.at[1], item.w, item.d, item.square ? 0 : ang),
+    storeys: item.storeys,
+    heightM: item.storeys * FLOOR_H,
+    at: item.at,
+  }));
 });

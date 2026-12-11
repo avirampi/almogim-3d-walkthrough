@@ -10,6 +10,7 @@ interface MapLayersControlProps {
   showNeighbors: boolean;
   showParking: boolean;
   showRoadLabels: boolean;
+  showPlotMarks: boolean;
   rightPanelOpen: boolean;
   sunDate: string;
   sunHour: number;
@@ -20,6 +21,7 @@ interface MapLayersControlProps {
   onToggleNeighbors: () => void;
   onToggleParking: () => void;
   onToggleRoadLabels: () => void;
+  onTogglePlotMarks: () => void;
   onFlyLandmark: (landmark: SiteLandmark) => void;
   onSunDate: (iso: string) => void;
   onSunHour: (h: number) => void;
@@ -95,6 +97,7 @@ export function MapLayersControl({
   showNeighbors,
   showParking,
   showRoadLabels,
+  showPlotMarks,
   rightPanelOpen,
   sunDate,
   sunHour,
@@ -105,6 +108,7 @@ export function MapLayersControl({
   onToggleNeighbors,
   onToggleParking,
   onToggleRoadLabels,
+  onTogglePlotMarks,
   onFlyLandmark,
   onSunDate,
   onSunHour,
@@ -306,6 +310,17 @@ export function MapLayersControl({
                 checked={showRoadLabels}
                 onChange={onToggleRoadLabels}
                 className="accent-amber-400 w-3.5 h-3.5"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 cursor-pointer">
+              <span className="text-[11.5px] text-slate-200">
+                🔢 {he ? 'מספרי מגרשים (תב״ע 304-0086512)' : 'Plot Numbers (zoning plan)'}
+              </span>
+              <input
+                type="checkbox"
+                checked={showPlotMarks}
+                onChange={onTogglePlotMarks}
+                className="accent-violet-400 w-3.5 h-3.5"
               />
             </label>
           </div>

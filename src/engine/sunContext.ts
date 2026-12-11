@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { baseFloor, bldHeight, byPlace, FLOOR_H, floorName } from '../domain/explorer';
-import { NEOT_NAVON_MASSING, PLAN_FACILITIES } from '../domain/neotNavon';
+import { NEOT_NAVON_MASSING, PLAN_FACILITY_BUILDINGS } from '../domain/neotNavon';
 import { computeBalconyBearing, facadeDistance } from '../domain/orientation';
 import { SUN_STEP, SUN_T0, SUN_T1, sunDirectionVec, sunPosition } from '../domain/solar';
 import type { ApartmentDef, MappedView, PlanTransform, SunHoursReport } from '../types/apartment';
@@ -29,7 +29,7 @@ export class SunContextController {
   private readonly neighborGeo: THREE.BufferGeometry | null = mergeGeometries(
     [
       ...NEOT_NAVON_MASSING,
-      ...PLAN_FACILITIES.map((f) => ({ poly: f.building, heightM: f.heightM })),
+      ...PLAN_FACILITY_BUILDINGS.filter((b) => b.storeys > 0),
     ].map((m) => {
       const shape = new THREE.Shape(m.poly.map(([x, y]) => new THREE.Vector2(x, y)));
       const geo = new THREE.ExtrudeGeometry(shape, { depth: m.heightM, bevelEnabled: false });

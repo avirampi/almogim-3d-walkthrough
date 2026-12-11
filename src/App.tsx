@@ -131,6 +131,7 @@ const INITIAL_SNAPSHOT: EngineSnapshot = {
   showNeighbors: true,
   showParking: true,
   showRoadLabels: true,
+  showPlotMarks: false,
   mapLayer: 'landscape',
   clickTool: null,
   hint: null,
@@ -856,6 +857,7 @@ export default function App() {
             showNeighbors={snapshot.showNeighbors}
             showParking={snapshot.showParking}
             showRoadLabels={snapshot.showRoadLabels}
+            showPlotMarks={snapshot.showPlotMarks}
             rightPanelOpen={!snapshot.balconyView && Boolean(selectedUnit || selectedBuilding)}
             sunDate={snapshot.sunDate}
             sunHour={snapshot.sunHour}
@@ -866,6 +868,7 @@ export default function App() {
             onToggleNeighbors={() => engineRef.current?.setShowNeighbors(!snapshot.showNeighbors)}
             onToggleParking={() => engineRef.current?.setShowParking(!snapshot.showParking)}
             onToggleRoadLabels={() => engineRef.current?.setShowRoadLabels(!snapshot.showRoadLabels)}
+            onTogglePlotMarks={() => engineRef.current?.setShowPlotMarks(!snapshot.showPlotMarks)}
             onFlyLandmark={(landmark) => engineRef.current?.flyToLandmark(landmark)}
             onSunDate={(iso) => engineRef.current?.setSunDate(iso)}
             onSunHour={(h) => engineRef.current?.setSunHour(h)}

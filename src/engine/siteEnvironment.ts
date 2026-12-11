@@ -9,7 +9,13 @@ import {
   type SiteParkingLotDef,
 } from '../data/neighborhoodData';
 import { FLOOR_H } from '../domain/explorer';
-import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLAN_FACILITIES, PLOT_MARKS } from '../domain/neotNavon';
+import {
+  CONTEXT_BLOCKS,
+  NEOT_NAVON_MASSING,
+  PLAN_FACILITIES,
+  PLAN_FACILITY_BUILDINGS,
+  PLOT_MARKS,
+} from '../domain/neotNavon';
 import type { BuildingDef } from '../types/site';
 import { buildSiteLandscapeProps } from './siteLandscapeProps';
 
@@ -392,6 +398,23 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     ctx.fill();
     ctx.strokeStyle = isPlan ? '#cbd5e1' : '#e7e2d6';
     ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // Sports courts on the public plots (open ground, no building)
+  for (const b of PLAN_FACILITY_BUILDINGS) {
+    if (b.storeys > 0) continue;
+    ctx.beginPath();
+    b.poly.forEach(([wx, wy], i) => {
+      const [px, py] = toPx(wx, wy);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = isPlan ? '#e4b5a4' : '#b5654a';
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1;
     ctx.stroke();
   }
 
@@ -1439,7 +1462,7 @@ export function buildNeotNavonMassing(
   const edges: THREE.BufferGeometry[] = [];
   for (const m of [
     ...NEOT_NAVON_MASSING,
-    ...PLAN_FACILITIES.map((f) => ({ poly: f.building, heightM: f.heightM, storeys: f.storeys, kind: f.use })),
+    ...PLAN_FACILITY_BUILDINGS.filter((b) => b.storeys > 0).map((b) => ({ ...b, kind: b.use })),
   ]) {
     const xs = m.poly.map((p) => p[0]);
     const ys = m.poly.map((p) => p[1]);

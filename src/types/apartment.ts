@@ -130,6 +130,8 @@ export interface EngineSnapshot {
   showNeighbors: boolean;
   showParking: boolean;
   showRoadLabels: boolean;
+  /** Plot outlines and every plot number of zoning plan 304-0086512. */
+  showPlotMarks: boolean;
   mapLayer: SiteMapLayer;
   clickTool: ClickTool;
   hint: string | null;

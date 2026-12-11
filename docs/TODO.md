@@ -69,6 +69,12 @@ Not found online: Eshel's building numbers per footprint (207-2 … 208-6) and t
   (`PLAN_FACILITIES`: public 3 storeys, commercial 2, employment 6). The plan fixes the use, not the buildings or
   their heights, and does not say which public plot is a school. 3006 and 3009–3011 may not hold schools or
   nurseries (within 100 m of Road 4); 3008 may be used for transport.
+- What each public building is (Dec 2026): from Shbiro's plot-223 brochure map ("Haifa | project location",
+  marked "for illustration only"): 3005 Campus Navon high school (54 classrooms) + sports hall; 305, 302/3002 and
+  3001 "education & public institutions"; 3006 community centre, synagogue, sports courts, family health centre
+  and elementary school; 701/7001 commercial centre; 8001 hi-tech offices. 3009–3011 and 3008 follow the plan's
+  rules (non-sensitive uses, recycling yard; transport). 3003, 3004 and 3007 are unpublished. Building sizes
+  and storeys are estimates. Toggle "Plot Numbers (zoning plan)" in Map Layers shows every plot number.
 - Roads moved onto the plan (Dec 2026): the north road is the plan's roads 6002/6003 at y ≈ 746 (was a road at
   y ≈ 610 that is not in the plan), with road 6019 at x ≈ -385 and the north link at x ≈ -163; the south-west
   diagonal (6028) now follows the plan; the "Tirat Carmel" road at y ≈ -245 was removed (it crossed open-space

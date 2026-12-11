@@ -10,6 +10,7 @@ import {
   DEVELOPER_SHORT,
   NEOT_NAVON_MASSING,
   PLAN_FACILITIES,
+  PLAN_FACILITY_BUILDINGS,
   PLOT_MARKS,
   pointInPolygon,
   rayIntersectPolygon,
@@ -162,13 +163,15 @@ describe('Neot Navon buildings placed from the zoning plan', () => {
     expect(plots).toEqual(
       ['302', '305', '701', '7001', '8001', ...Array.from({ length: 11 }, (_, i) => String(3001 + i))].sort(),
     );
-    for (const f of PLAN_FACILITIES) {
-      for (const [x, y] of f.building) expect(pointInPolygon(x, y, f.area), f.key).toBe(true);
+    for (const b of PLAN_FACILITY_BUILDINGS) {
+      const f = PLAN_FACILITIES.find((x) => x.key === b.facilityKey);
+      expect(f, b.key).toBeDefined();
+      for (const [x, y] of b.poly) expect(pointInPolygon(x, y, f!.area), b.labelEn).toBe(true);
       // never on a traced residential building
-      for (const b of PLAN_FOOTPRINTS) {
-        expect(pointInPolygon(f.centroid[0], f.centroid[1], b.poly), `${f.key} on plot ${b.plot}`).toBe(false);
-        for (const [x, y] of b.poly) expect(pointInPolygon(x, y, f.building), `${f.key} vs plot ${b.plot}`).toBe(false);
+      for (const r of PLAN_FOOTPRINTS) {
+        for (const [x, y] of r.poly) expect(pointInPolygon(x, y, b.poly), `${b.key} vs plot ${r.plot}`).toBe(false);
       }
     }
+    expect(PLAN_FACILITY_BUILDINGS.map((b) => b.labelEn)).toContain('3006 · Elementary school');
   });
 });

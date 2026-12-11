@@ -538,6 +538,10 @@ export class WalkthroughEngine {
   }
 
   /** Show or hide every Neot Navon plot's outline and number. */
+  getShowPlotMarks(): boolean {
+    return this.siteCtrl.getShowPlotMarks();
+  }
+
   setShowPlotMarks(visible: boolean): void {
     this.siteCtrl.setShowPlotMarks(visible);
     this.emit();
@@ -1333,7 +1337,7 @@ export class WalkthroughEngine {
 
     this.roadLabels = this.siteCtrl.roadLabels.map(({ def, pos }) => {
       const el = document.createElement('div');
-      el.className = `site-road-label kind-${def.kind}`;
+      el.className = `site-road-label kind-${def.kind}${def.id.startsWith('plan-num:') ? ' plan-num' : ''}`;
       el.dataset.roadId = def.id;
       if (def.color) el.style.borderColor = def.color;
       this.labelsLayer.appendChild(el);
@@ -1988,7 +1992,8 @@ export class WalkthroughEngine {
       } else {
         const showParking = this.siteCtrl.getShowParking();
         // Zoning-plan facility labels (ids 'plan:…') come right after the residential plot numbers and may be culled
-        const rank = (d: SiteRoadLabelDef) => kindRank[d.kind] + (d.id.startsWith('plan:') ? 0.5 : 0);
+        const rank = (d: SiteRoadLabelDef) =>
+          kindRank[d.kind] + (d.id.startsWith('plan:') ? 0.5 : d.id.startsWith('plan-num:') ? 0.7 : 0);
         const orderedRoads = [...this.roadLabels].sort((a, b) => rank(a.def) - rank(b.def));
         for (const r of orderedRoads) {
           if (
@@ -2018,7 +2023,7 @@ export class WalkthroughEngine {
           const y2 = p.y + h / 2;
           const inSafeView = x1 >= minX && x2 <= maxX && y1 >= minY && y2 <= maxY;
           // Residential plot numbers are never culled: each one marks its own plot
-          const cullable = r.def.kind !== 'plot' || r.def.id.startsWith('plan:');
+          const cullable = r.def.kind !== 'plot' || r.def.id.startsWith('plan');
           if (!inSafeView || (cullable && overlapsPlaced(x1, y1, x2, y2, 6))) {
             r.el.style.display = 'none';
             continue;
@@ -2066,6 +2071,7 @@ export class WalkthroughEngine {
       showNeighbors: this.siteCtrl.getShowNeighbors(),
       showParking: this.siteCtrl.getShowParking(),
       showRoadLabels: this.showRoadLabels,
+      showPlotMarks: this.siteCtrl.getShowPlotMarks(),
       mapLayer: this.siteCtrl.getMapLayer(),
       clickTool: this.clickTool,
       hint: this.hint,
@@ -2092,6 +2098,7 @@ export class WalkthroughEngine {
       showNeighbors: this.siteCtrl.getShowNeighbors(),
       showParking: this.siteCtrl.getShowParking(),
       showRoadLabels: this.showRoadLabels,
+      showPlotMarks: this.siteCtrl.getShowPlotMarks(),
       mapLayer: this.siteCtrl.getMapLayer(),
       clickTool: this.clickTool,
       hint: this.hint,
