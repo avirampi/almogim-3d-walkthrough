@@ -717,6 +717,7 @@ export default function App() {
             wishlistIds={wishlistIds}
             compareIds={compareIds}
             scoresById={scoresById}
+            badgesById={BADGES_BY_ID}
             finance={winner.finance}
             lotteryPosition={winner.lotteryPosition}
             onLotteryPositionChange={(pos) => updateWinner((w) => ({ ...w, lotteryPosition: pos }))}
