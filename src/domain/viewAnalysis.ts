@@ -288,7 +288,7 @@ export function analyzeUnitView(
     }
   }
 
-  // 3. Real 3D Mediterranean Sea Visibility Raycast (9-ray panoramic balcony fan ±60° toward shoreline wx = -1140)
+  // 3. Real 3D Mediterranean Sea Visibility Raycast (9-ray panoramic balcony fan ±60° toward shoreline wx = -1258)
   //    Only units with a westward balcony or W exposure can see the Mediterranean Sea!
   let seaRaysTotal = 0;
   let seaRaysClear = 0;
@@ -296,20 +296,30 @@ export function analyzeUnitView(
   if (canLookWest) {
     const seaFanAngles = [-60, -45, -30, -15, 0, 15, 30, 45, 60];
     const baseSeaBearing = seaBreeze && bear != null ? bear : 270;
+    // When evaluating sea view from a West window on a non-West balcony, anchor the ray origin on the West facade
+    // so rays never pass through the unit's own building footprint!
+    const useWestOrigin = Math.abs(((baseSeaBearing - effectiveBearing + 540) % 360) - 180) > 45;
+    const seaOriginRad = (baseSeaBearing * Math.PI) / 180;
+    const sdx0 = Math.sin(seaOriginRad);
+    const sdy0 = Math.cos(seaOriginRad);
+    const seaFd = useWestOrigin ? facadeDistance(own, sdx0, sdy0) : fd;
+    const seaOx = useWestOrigin ? own.label[0] + sdx0 * (seaFd + 0.6) : ox;
+    const seaOy = useWestOrigin ? own.label[1] + sdy0 * (seaFd + 0.6) : oy;
+
     for (const deltaDeg of seaFanAngles) {
       const r = ((baseSeaBearing + deltaDeg) * Math.PI) / 180;
       const dx = Math.sin(r);
       const dy = Math.cos(r);
       if (dx >= -0.25) continue; // Not aiming toward the western coastline
       seaRaysTotal++;
-      const tSea = (SEA_SHORELINE_X - ox) / dx;
+      const tSea = (SEA_SHORELINE_X - seaOx) / dx;
       if (tSea <= 0) continue;
 
       let blocked = false;
       // Check against our 14 other Shmurat Almogim buildings
       for (const other of buildings) {
         if (other.id === own.id) continue;
-        const hit = rayIntersectPoly(ox, oy, dx, dy, other.poly);
+        const hit = rayIntersectPoly(seaOx, seaOy, dx, dy, other.poly);
         if (hit != null && hit < tSea) {
           const otherTopY = (other.maxFloor - baseFloor(other) + 1) * FLOOR_H;
           // Sightline to the sea surface slopes down from eyeY at t=0 to 0 at t=tSea
@@ -323,7 +333,7 @@ export function analyzeUnitView(
       if (!blocked) {
         // Check against all Neot Navon & coastal corridor buildings (including WZN Neot Yam & Dado beach towers!)
         for (const nb of NEIGHBOR_OBSTACLES) {
-          const hit = nb.hit(ox, oy, dx, dy);
+          const hit = nb.hit(seaOx, seaOy, dx, dy);
           if (hit != null && hit < tSea && nb.topY >= eyeY * (1 - hit / tSea)) {
             blocked = true;
             break;

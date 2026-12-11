@@ -116,7 +116,7 @@ export class SiteMassingController {
 
   setShowParking(visible: boolean): void {
     this.showParking = visible;
-    if (this.parkingGroup) this.parkingGroup.visible = visible;
+    if (this.parkingGroup) this.parkingGroup.visible = visible && this.mapLayer !== 'satellite';
   }
 
   getShowParking(): boolean {
@@ -341,9 +341,10 @@ export class SiteMassingController {
         const isPenthouse = f === b.maxFloor;
         const isDarkBand = isTower ? f === 5 || f === 11 : isPenthouse;
 
+        const baseMap = isDarkBand ? facades.charcoal : facades.limestone;
         const mat = new THREE.MeshStandardMaterial({
           color: isDarkBand ? C_DARK_SLATE : C_LIGHT_STONE,
-          map: isDarkBand ? facades.charcoal : facades.limestone,
+          map: baseMap,
           roughness: 0.78,
           metalness: 0.05,
           transparent: true,
@@ -354,7 +355,9 @@ export class SiteMassingController {
         mesh.position.y = (f - base) * FLOOR_H;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        mesh.userData = { b: b.id, f, isDarkBand } satisfies SiteSlabUserData;
+        mesh.userData = { b: b.id, f, isDarkBand, baseMap } satisfies SiteSlabUserData & {
+          baseMap: THREE.Texture | null;
+        };
         mesh.add(new THREE.LineSegments(isPenthouse ? pentEdges : edges, this.matEdge));
         this.group.add(mesh);
         this.slabs.push(mesh);
@@ -389,7 +392,9 @@ export class SiteMassingController {
     if (this.exteriorGroup) this.exteriorGroup.visible = !filtered;
 
     for (const mesh of this.slabs) {
-      const { b, f, isDarkBand } = mesh.userData as SiteSlabUserData;
+      const { b, f, isDarkBand, baseMap } = mesh.userData as SiteSlabUserData & {
+        baseMap?: THREE.Texture | null;
+      };
       const fu = this.unitsOn[`${b}|${f}`] ?? [];
       const hit = fu.filter(
         (u) => matchesFilters(u, filters) && (allowedUnitIds === null || allowedUnitIds.has(u.id)),
@@ -408,7 +413,7 @@ export class SiteMassingController {
         mat.color.set(roomColor(Math.max(...hit.map((u) => u.rooms))));
       } else if (filtered) {
         mat.color.copy(C_LIGHT_STONE);
-        mat.opacity = 0.16;
+        mat.opacity = 0.14;
       } else if (selectedBuilding === b) {
         mat.color.copy(isDarkBand ? C_DARK_SLATE : C_LIGHT_STONE);
         mat.emissive.setHex(0x3a2a0a);
@@ -418,6 +423,12 @@ export class SiteMassingController {
 
       if (selectedBuilding === b && selectedFloor === f && !(selectedUnit && selectedUnit.floor === f)) {
         mat.emissive.setHex(0x92400e);
+      }
+      // Detach high-contrast facade window texture on translucent ghosted slabs so available floors pop cleanly!
+      const nextMap = mat.opacity < 1 ? null : (baseMap ?? null);
+      if (mat.map !== nextMap) {
+        mat.map = nextMap;
+        mat.needsUpdate = true;
       }
       mat.depthWrite = mat.opacity === 1;
       if (mesh.children[0]) mesh.children[0].visible = mat.opacity === 1;
@@ -448,6 +459,11 @@ export class SiteMassingController {
   dispose(): void {
     this.tileCancels.forEach((c) => c());
     this.tileCancels = [];
+    this.group.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) {
+        obj.dispose();
+      }
+    });
     this.sharedGeos.forEach((g) => g.dispose());
     this.ownedMaterials.forEach((m) => m.dispose());
     this.matEdge.dispose();

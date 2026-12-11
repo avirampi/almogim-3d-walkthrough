@@ -227,6 +227,7 @@ export class WalkthroughEngine {
   private currentFilters: ExplorerFilters | null = null;
   private allowedUnitIds: Set<string> | null = null;
   private selectedBuilding: string | null = null;
+  private activeLandmark: SiteLandmark | null = null;
 
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointerNDC = new THREE.Vector2();
@@ -587,12 +588,31 @@ export class WalkthroughEngine {
     this.emit();
   }
 
+  private landmarkHintText(landmark: SiteLandmark): string | null {
+    const he = this.lang === 'he';
+    if (landmark === 'stadium') {
+      const km = (Math.hypot(SAMMY_OFER_STADIUM.cx, SAMMY_OFER_STADIUM.cy) / 1000).toFixed(1);
+      return he
+        ? `אצטדיון סמי עופר · 30,780 מושבים · כ-${km} ק״מ צפון-מערבית לשמורת אלמוגים · נאות פרס ממזרח`
+        : `Sammy Ofer Stadium · 30,780 seats · ~${km} km north-west of Shmurat Almogim · Neot Peres to its east`;
+    }
+    if (landmark === 'peres') {
+      return he
+        ? 'מבט צפונה: שמורת אלמוגים בחזית → נאות נבון צפון → נאות פרס ואצטדיון סמי עופר (כ-0.6–1.2 ק״מ)'
+        : 'Looking north: Shmurat Almogim in front → North Neot Navon → Neot Peres & Sammy Ofer Stadium (~0.6–1.2 km)';
+    }
+    return this.modeHintText();
+  }
+
   /** Sync active UI language ('en' | 'he') into 3D road, parking & coastal landmark labels + hints. */
   setLang(lang: 'en' | 'he'): void {
     this.lang = lang;
     this.updateRoadLabelContent();
     if (!this.clickTool) {
-      this.hint = this.modeHintText();
+      this.hint =
+        this.appMode === 'site' && !this.balconyView && this.activeLandmark
+          ? this.landmarkHintText(this.activeLandmark)
+          : this.modeHintText();
       this.emit();
     }
   }
@@ -668,6 +688,7 @@ export class WalkthroughEngine {
   }
 
   flyToBuilding(bid: string, floor: number | null = null): void {
+    this.activeLandmark = null;
     if (this.balconyView) this.exitBalconyView(false);
     const b = BLD_BY_ID[bid];
     if (!b) return;
@@ -687,6 +708,7 @@ export class WalkthroughEngine {
   }
 
   flyOverview(): void {
+    this.activeLandmark = null;
     if (this.balconyView) this.exitBalconyView(false);
     const aspect = (this.container.clientWidth || window.innerWidth) / Math.max(1, this.container.clientHeight || window.innerHeight);
     const portraitScale = aspect < 1 ? Math.min(1.85, 1 / Math.max(aspect, 0.5)) : 1;
@@ -700,13 +722,13 @@ export class WalkthroughEngine {
   flyToLandmark(landmark: SiteLandmark): void {
     if (this.appMode !== 'site') return;
     if (this.balconyView) this.exitBalconyView(false);
-    const he = this.lang === 'he';
     if (landmark === 'site') {
       this.flyOverview();
       this.hint = this.modeHintText();
       this.emit();
       return;
     }
+    this.activeLandmark = landmark;
     if (landmark === 'stadium') {
       // Frame Sammy Ofer Stadium with the Neot Peres towers immediately to its east
       this.flyTo(
@@ -714,10 +736,7 @@ export class WalkthroughEngine {
         new THREE.Vector3(90, 290, 410).normalize(),
         680,
       );
-      const km = (Math.hypot(SAMMY_OFER_STADIUM.cx, SAMMY_OFER_STADIUM.cy) / 1000).toFixed(1);
-      this.hint = he
-        ? `אצטדיון סמי עופר · 30,780 מושבים · כ-${km} ק״מ צפון-מערבית לשמורת אלמוגים · נאות פרס ממזרח`
-        : `Sammy Ofer Stadium · 30,780 seats · ~${km} km north-west of Shmurat Almogim · Neot Peres to its east`;
+      this.hint = this.landmarkHintText('stadium');
       this.emit();
       return;
     }
@@ -729,9 +748,7 @@ export class WalkthroughEngine {
         new THREE.Vector3(0.18, 0.62, 1).normalize(),
         980,
       );
-      this.hint = he
-        ? 'מבט צפונה: שמורת אלמוגים בחזית → נאות נבון צפון → נאות פרס ואצטדיון סמי עופר (כ-0.6–1.2 ק״מ)'
-        : 'Looking north: Shmurat Almogim in front → North Neot Navon → Neot Peres & Sammy Ofer Stadium (~0.6–1.2 km)';
+      this.hint = this.landmarkHintText('peres');
       this.emit();
       return;
     }

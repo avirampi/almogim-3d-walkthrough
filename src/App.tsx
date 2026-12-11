@@ -21,7 +21,17 @@ import { FILTER_DEFAULT, matchesUnitSearch, toggleCompareId } from './domain/exp
 import { DEFAULT_FINANCE, evaluateUnitFinance, type FinanceProfile } from './domain/finance';
 import { NEIGHBOURHOOD_VIEWS, type NeighbourhoodView } from './domain/neotNavon';
 import { t, type Lang } from './domain/i18n';
-import { ACTIVE_PROJECT, projectStorageKey } from './domain/projects';
+import { ACTIVE_PROJECT } from './domain/projects';
+import { persist } from './services/cloudSync';
+import {
+  COMPARE_STORAGE_KEY,
+  FILTERS_STORAGE_KEY,
+  LANG_STORAGE_KEY,
+  LEGACY_WINNER_STORAGE_KEY,
+  LIST_PREFS_STORAGE_KEY,
+  LIST_VIEW_STORAGE_KEY,
+  WINNER_STORAGE_KEY,
+} from './storageKeys';
 import {
   pushUndo,
   setTaken,
@@ -63,15 +73,6 @@ import {
 import type { CameraMode, EngineSnapshot } from './types/apartment';
 import type { ExplorerFilters, InventoryUnit } from './types/site';
 
-const FILTERS_STORAGE_KEY = 'almogim-filters';
-const COMPARE_STORAGE_KEY = 'almogim-compare';
-const PROJECT_ID = ACTIVE_PROJECT.id;
-// Per-project personal state (multi-project ready). The legacy single-project key is migrated on load.
-const WINNER_STORAGE_KEY = projectStorageKey(PROJECT_ID, 'winner-v1');
-const LEGACY_WINNER_STORAGE_KEY = 'almogim-winner-v1';
-const LIST_VIEW_STORAGE_KEY = projectStorageKey(PROJECT_ID, 'list-view');
-const LIST_PREFS_STORAGE_KEY = projectStorageKey(PROJECT_ID, 'list-prefs');
-const LANG_STORAGE_KEY = 'almogim-lang';
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
@@ -193,17 +194,25 @@ export default function App() {
     loadJson(FILTERS_STORAGE_KEY, { ...FILTER_DEFAULT }),
   );
   const [winner, setWinner] = useState<StoredWinner>(() => {
-    let hasNew = false;
+    let rawStr: string | null = null;
     try {
-      hasNew = localStorage.getItem(WINNER_STORAGE_KEY) != null;
+      rawStr = localStorage.getItem(WINNER_STORAGE_KEY) ?? localStorage.getItem(LEGACY_WINNER_STORAGE_KEY);
     } catch {
       // ignore
     }
-    const loaded = loadJson(hasNew ? WINNER_STORAGE_KEY : LEGACY_WINNER_STORAGE_KEY, DEFAULT_WINNER);
-    // Older saves kept sheet-imported taken units inside `takenIds`
+    let parsedRaw: Partial<StoredWinner> | null = null;
+    if (rawStr) {
+      try {
+        parsedRaw = JSON.parse(rawStr) as Partial<StoredWinner>;
+      } catch {
+        parsedRaw = null;
+      }
+    }
+    const loaded: StoredWinner = parsedRaw ? { ...DEFAULT_WINNER, ...parsedRaw } : { ...DEFAULT_WINNER };
+    // Older saves kept sheet-imported taken units inside `takenIds` (check raw JSON before DEFAULT_WINNER spread!)
     const migrated =
-      loaded.sheetImport && !Array.isArray((loaded as Partial<StoredWinner>).sheetTakenIds)
-        ? { takenIds: [], sheetTakenIds: loaded.takenIds ?? [] }
+      parsedRaw?.sheetImport && !Array.isArray(parsedRaw.sheetTakenIds)
+        ? { takenIds: [], sheetTakenIds: parsedRaw.takenIds ?? [] }
         : {};
     return {
       ...DEFAULT_WINNER,
@@ -226,11 +235,7 @@ export default function App() {
   });
   const setListView = useCallback((v: ListView) => {
     setListViewState(v);
-    try {
-      localStorage.setItem(LIST_VIEW_STORAGE_KEY, v);
-    } catch {
-      // ignore
-    }
+    persist(LIST_VIEW_STORAGE_KEY, v);
   }, []);
   const hideTaken = listView === 'available';
   const setHideTaken = useCallback((v: boolean) => setListView(v ? 'available' : 'all'), [setListView]);
@@ -266,21 +271,13 @@ export default function App() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
     engineRef.current?.setLang(lang);
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, lang);
-    } catch {
-      // ignore
-    }
+    persist(LANG_STORAGE_KEY, lang);
   }, [lang]);
 
   const updateWinner = useCallback((updater: (prev: StoredWinner) => StoredWinner) => {
     setWinner((prev) => {
       const next = updater(prev);
-      try {
-        localStorage.setItem(WINNER_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      persist(WINNER_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -372,32 +369,20 @@ export default function App() {
 
   const updateFilters = useCallback((next: ExplorerFilters) => {
     setFilters(next);
-    try {
-      localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
+    persist(FILTERS_STORAGE_KEY, JSON.stringify(next));
   }, []);
 
   const handleToggleCompare = useCallback((unitId: string) => {
     setCompareIds((prev) => {
       const next = toggleCompareId(prev, unitId);
-      try {
-        localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
+      persist(COMPARE_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
 
   const handleClearCompare = useCallback(() => {
     setCompareIds([]);
-    try {
-      localStorage.setItem(COMPARE_STORAGE_KEY, '[]');
-    } catch {
-      // ignore
-    }
+    persist(COMPARE_STORAGE_KEY, '[]');
   }, []);
 
   const selectUnit = useCallback((u: InventoryUnit, opts: { fly?: boolean } = {}) => {
@@ -859,6 +844,7 @@ export default function App() {
             showRoadLabels={snapshot.showRoadLabels}
             showPlotMarks={snapshot.showPlotMarks}
             rightPanelOpen={!snapshot.balconyView && Boolean(selectedUnit || selectedBuilding)}
+            inBalconyView={Boolean(snapshot.balconyView)}
             sunDate={snapshot.sunDate}
             sunHour={snapshot.sunHour}
             sunRise={snapshot.sunRise}
@@ -910,6 +896,7 @@ export default function App() {
               compareIds={compareIds}
               wishlistIds={wishlistIds}
               takenSet={takenSet}
+              allowedUnitIds={allowedUnitIds}
               onSelectUnit={(u) => selectUnit(u)}
               onOpenUnit={(u, mode) => openUnitIn3D(u, mode)}
               onOpenFloor={(bid, fl, focusId) => openFloorIn3D(bid, fl, focusId)}
@@ -1006,6 +993,7 @@ export default function App() {
           <ModeHint
             text={snapshot.hint}
             siteMode={isSiteMode}
+            rightPanelOpen={!snapshot.balconyView && Boolean(selectedUnit || selectedBuilding)}
             hideOnMobile={sidebarOpen || (!isSiteMode && snapshot.camMode === 'fps')}
           />
         </>
@@ -1078,6 +1066,7 @@ export default function App() {
           lang={lang}
           units={UNITS}
           takenCount={takenSet.size}
+          sheetTakenCount={winner.sheetTakenIds.length}
           activeImport={winner.sheetImport}
           onApply={(takenIds, meta) => {
             updateWinner((w) => ({ ...w, sheetTakenIds: takenIds, sheetImport: meta }));
