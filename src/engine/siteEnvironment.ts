@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
-  NEIGHBOR_CONTEXT_BLOCKS,
+  NEOT_NAVON_ROADS,
   SAMMY_OFER_STADIUM,
   SITE_GARAGE_RAMPS,
   SITE_PARKING_LOTS,
@@ -8,12 +9,19 @@ import {
   type SiteParkingLotDef,
 } from '../data/neighborhoodData';
 import { FLOOR_H } from '../domain/explorer';
+import {
+  CONTEXT_BLOCKS,
+  NEOT_NAVON_MASSING,
+  PLAN_FACILITIES,
+  PLAN_FACILITY_BUILDINGS,
+  PLOT_MARKS,
+} from '../domain/neotNavon';
 import type { BuildingDef } from '../types/site';
 import { buildSiteLandscapeProps } from './siteLandscapeProps';
 
 /**
  * True 1:1 metre regional ground plane anchored to Shmurat Almogim (32.77565°N, 34.96844°E):
- *   - East(wx): -1890 (deep Mediterranean Sea) .. -1258 (shoreline) .. -1080 (Hwy 2) .. -495 (Hwy 4) .. 0 (Almogim) .. +314 (Route 11) .. +1110 (Carmel)
+ *   - East(wx): -1890 (deep Mediterranean Sea) .. -1258 (shoreline) .. -1080 (Hwy 2) .. -560 (Hwy 4) .. 0 (Almogim) .. +344 (Route 11) .. +1110 (Carmel)
  *   - North(wy): -1090 (Kfar Galim / Tirat Carmel) .. +827 (Sammy Ofer Stadium & Neot Peres) .. +1610 (Carmel Tunnels / MATAM North)
  */
 export const REGIONAL_GROUND = {
@@ -23,12 +31,12 @@ export const REGIONAL_GROUND = {
   cy: 460,
 } as const;
 
-/** Transparent internal site overlay covering Plots 211/214/215, SW Park, and all 6 parking lots cleanly without clipping outer roads/roundabouts. */
+/** Transparent internal site overlay covering Plots 211/214/215, SW Park, and all 5 parking lots cleanly without clipping outer roads/roundabouts. */
 export const SITE_OVERLAY_BOUNDS = {
   w: 256,
   h: 286,
   cx: 0,
-  cy: -16, // wy = -159 .. +127 (reaches South Park Rd at -150 & Yitzhak Navon Blvd at +119 cleanly)
+  cy: -16, // wy = -159 .. +127
 } as const;
 
 /**
@@ -219,7 +227,7 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     }
   }
 
-  // --- Coastal Plain Zones (between Highway 4 wx=-495 & Highway 2 wx=-1080) ---
+  // --- Coastal Plain Zones (between Highway 4 wx=-560 & Highway 2 wx=-1080) ---
   // 1. MATAM Hi-Tech Park campus apron (NW)
   {
     const [mx, my] = toPx(-1015, 1080);
@@ -355,7 +363,7 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
   }
 
   // Soft architectural plot pads beneath all neighbor & coastal buildings
-  for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+  for (const nb of CONTEXT_BLOCKS) {
     const [x, y] = toPx(nb.cx - nb.w / 2 - 4, nb.cy + nb.d / 2 + 4);
     const pw = (nb.w + 8) * mToPxX;
     const ph = (nb.d + 8) * mToPxY;
@@ -369,6 +377,57 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
             : 'rgba(218, 213, 200, 0.58)';
     ctx.beginPath();
     ctx.roundRect(x, y, pw, ph, 4);
+    ctx.fill();
+  }
+
+  // Public-building, commercial and employment plots of zoning plan 304-0086512: tinted ground with a kerb
+  const facilityGround = {
+    public: isPlan ? '#e6d8bd' : '#cdbb97',
+    commercial: isPlan ? '#dfe3e8' : '#c4c8cc',
+    employment: isPlan ? '#e4dcef' : '#c9c2d3',
+  } as const;
+  for (const f of PLAN_FACILITIES) {
+    ctx.beginPath();
+    f.area.forEach(([wx, wy], i) => {
+      const [px, py] = toPx(wx, wy);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = facilityGround[f.use];
+    ctx.fill();
+    ctx.strokeStyle = isPlan ? '#cbd5e1' : '#e7e2d6';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // Sports courts on the public plots (open ground, no building)
+  for (const b of PLAN_FACILITY_BUILDINGS) {
+    if (b.storeys > 0) continue;
+    ctx.beginPath();
+    b.poly.forEach(([wx, wy], i) => {
+      const [px, py] = toPx(wx, wy);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = isPlan ? '#e4b5a4' : '#b5654a';
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Pads under the Neot Navon buildings placed from the zoning plan (Shbiro, Eshel HaYarden)
+  ctx.fillStyle = isPlan ? 'rgba(203, 213, 225, 0.6)' : 'rgba(218, 213, 200, 0.62)';
+  for (const m of NEOT_NAVON_MASSING) {
+    ctx.beginPath();
+    m.poly.forEach(([wx, wy], i) => {
+      const [px, py] = toPx(wx, wy);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
     ctx.fill();
   }
 
@@ -458,32 +517,19 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     }
   }
 
-  // --- 3. Highway 2 (wx = -1080), Highway 4 (wx = -495), Route 11 (wx = +314) ---
+  // --- 3. Highway 2 (wx = -1080), Highway 4 (wx = -560, west of plots 201–203), Route 11 (wx = +344, east of plots 218/220) ---
   drawHighway(-1080, 28);
-  drawHighway(-495, 30);
-  drawHighway(314, 22);
+  drawHighway(-560, 30);
+  // Road 11 along the east edge is a plan road (NEOT_NAVON_ROADS 'road-11'), not a straight highway
 
   // --- 4. Coastal Plain Connector Roads (MATAM / Kfar Samir / Dado Beach — strictly clear of buildings!) ---
-  drawRoadStroke([[-1165, 198], [-495, 198]], 11);
-  drawRoadStroke([[-1165, 510], [-495, 510]], 12, true);
-  drawRoadStroke([[-1165, 880], [-495, 880]], 11);
+  drawRoadStroke([[-1165, 198], [-575, 198]], 11);
+  drawRoadStroke([[-1165, 510], [-575, 510]], 12, true);
+  drawRoadStroke([[-1165, 880], [-575, 880]], 11);
   drawRoadStroke([[-790, 1080], [-790, -395]], 10); // Clean central spine dividing MATAM / Kfar Samir / Kfar Galim!
 
-  // --- 5. Full Calibrated Neot Navon & Neot Peres Road Grid (Exact Match to Satellite!) ---
-  // East-West Avenues
-  drawRoadStroke([[-495, 119], [310, 119]], 14, true);   // Yitzhak Navon Blvd (commercial avenue)
-  drawRoadStroke([[-495, -150], [310, -150]], 11);       // South Park Rd
-  drawRoadStroke([[-495, -200], [-190, -245], [310, -245]], 12, true); // Tirat Carmel Border Rd
-  drawRoadStroke([[-495, 250], [310, 250]], 11);         // Mid Neot Navon Cross St
-  drawRoadStroke([[-495, 388], [310, 388]], 11, true);   // North Neot Navon / School Rd
-  drawRoadStroke([[-495, 610], [310, 610]], 13, true);   // Sammy Ofer South Rd / Neot Peres South Border
-  drawRoadStroke([[-495, 1045], [205, 1045]], 13, true); // Flieman Ave / Sammy Ofer North Rd
-
-  // North-South Collectors (Neot Yam -345, Shweger/Sammy Ofer Blvd -129, Benedikt +129, Neot Peres East +205)
-  drawRoadStroke([[-345, 610], [-345, -220]], 11);
-  drawRoadStroke([[-129, 1320], [-129, -240]], 13, true); // Central Spine straight up to Sammy Ofer & Neot Peres!
-  drawRoadStroke([[129, 610], [129, -240]], 11);          // Benedikt St
-  drawRoadStroke([[205, 1280], [205, 610]], 10);          // Neot Peres East Ring Rd (bordering Carmel slope)
+  // --- 5. Neot Navon streets, traced from zoning plan 304-0086512 (see NEOT_NAVON_ROADS) ---
+  for (const r of NEOT_NAVON_ROADS) drawRoadStroke(r.pts, r.w, r.median ?? false);
 
   // Shmurat Almogim Parking Entrance Driveways painted continuously on regional layer too (ZERO seam!)
   drawRoadStroke([[-129, 95], [-110, 95]], 8.0);
@@ -512,16 +558,14 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     ctx.arc(cx, cy, rM * mToPx, 0, Math.PI * 2);
     ctx.fill();
   };
-  drawRoundabout(-345, 119, 6.5);
-  drawRoundabout(-129, 119, 6.5);
-  drawRoundabout(129, 119, 6.5);
-  drawRoundabout(-345, 388, 6.0);
-  drawRoundabout(-129, 388, 6.0);
-  drawRoundabout(-129, 610, 7.2);   // Real Sammy Ofer South Roundabout
+  drawRoundabout(-402, 216, 6.0);
+  drawRoundabout(-129, 216, 6.5);
+  drawRoundabout(129, 216, 6.5);
   drawRoundabout(-129, 1045, 7.2);  // Real Sammy Ofer North Roundabout
   drawRoundabout(205, 1045, 6.0);   // Real Neot Peres East Roundabout
-  drawRoundabout(-129, -150, 5.5);
-  drawRoundabout(129, -150, 5.5);
+  drawRoundabout(-150, -222, 5.5);
+  drawRoundabout(-385, 746, 6.0);
+  drawRoundabout(-163, 746, 6.0);
 
   // Crisp zebra crosswalks at Shmurat Almogim's boulevard crossings
   const drawCrosswalk = (wx: number, wy: number, horizontal: boolean) => {
@@ -535,10 +579,10 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
       }
     }
   };
-  drawCrosswalk(-2, 119, false);
-  drawCrosswalk(-78, 119, false);
-  drawCrosswalk(74, 119, false);
-  drawCrosswalk(-2, -150, false);
+  drawCrosswalk(-2, 216, false);
+  drawCrosswalk(-78, 216, false);
+  drawCrosswalk(74, 216, false);
+  drawCrosswalk(-60, -222, false);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -550,7 +594,7 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
  * for Shmurat Almogim (Plots 211, 214, 215 & SW Park):
  *   - ZERO opaque green rectangle → ZERO rectangular seams or cut roundabouts!
  *   - Composites cleanly over Architectural Landscape, Satellite Hybrid, and Plot Plan layers!
- *   - Draws all 6 properly scaled parking lots (open curb throats, realistic 5.2 m stalls, blue accessible bays)
+ *   - Draws all 5 properly scaled parking lots (open curb throats, realistic 5.2 m stalls, blue accessible bays)
  *   - Draws all 3 underground garage entry approaches cleanly clear of bike trails & plot badges
  *   - Draws Plot 211 circular lawn, limestone walkways, N–S green spine + red bike lane reaching South Park Rd, and SW park!
  */
@@ -587,15 +631,15 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
     ctx.stroke();
   };
 
-  // --- 1. SW Neighborhood Park (directly South of B2, C3, B4 down to South Park Rd -150) ---
+  // --- 1. SW Neighborhood Park: the strip between Plot 211 (south edge -20) and Shoval's Plot 228 (north edge -86) ---
   {
-    const [parkX, parkY] = toPx(-68, -86);
+    const [parkX, parkY] = toPx(-66, -54);
     ctx.fillStyle = 'rgba(115, 166, 85, 0.55)';
     ctx.beginPath();
-    ctx.roundRect(parkX - 46 * mToPx, parkY - 40 * mToPx, 96 * mToPx, 82 * mToPx, 26);
+    ctx.roundRect(parkX - 52 * mToPx, parkY - 28 * mToPx, 104 * mToPx, 56 * mToPx, 22);
     ctx.fill();
-    drawPath([[-112, -110], [-86, -82], [-48, -82], [-2, -92]], 4.8, '#e6e1d3');
-    drawPath([[-114, -126], [-84, -108], [-44, -120], [-2, -138]], 2.2, '#d9776c');
+    drawPath([[-114, -62], [-86, -48], [-48, -48], [-4, -58]], 4.8, '#e6e1d3');
+    drawPath([[-114, -78], [-84, -70], [-44, -78], [-4, -80]], 2.2, '#d9776c');
     ctx.fillStyle = '#d9c5a3';
     ctx.beginPath();
     ctx.roundRect(parkX - 24 * mToPx, parkY - 12 * mToPx, 32 * mToPx, 22 * mToPx, 10);
@@ -624,9 +668,10 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
   drawPath([[32, -52], [100, -52]], 5.8);
   drawPath([[66, -52], [66, -70]], 5.0);
 
-  // Winding N-S Green Promenade + Red Bike Lane running continuously from Yitzhak Navon Blvd (110) to South Park Rd (-142)!
+  // Winding N-S Green Promenade + Red Bike Lane from Yitzhak Navon Blvd (110), between Plots 211 and 214/215, then
+  // south through the gap between Shoval's Plots 228 (east edge x = 10) and 229 (west edge x = 26)
   const spinePts: [number, number][] = [
-    [-2, 110], [-5, 62], [2, 20], [-3, -28], [0, -84], [-2, -142],
+    [-2, 110], [-5, 62], [2, 20], [-3, -28], [0, -80], [17, -96], [17, -150],
   ];
   drawPath(spinePts, 8.2, '#e6e1d3');
   drawPath(
@@ -662,7 +707,7 @@ export function createDetailedSiteGroundTexture(buildings: BuildingDef[]): THREE
   drawDriveway(48, -34, 48, -22, 6.8);       // Plot 214/215 West Throat → Plot 214 Underground Garage Ramp
   drawDriveway(17, -46, 46, -34, 6.4);       // Plot 214/215 West Throat → Plot 215 Underground Garage Ramp
 
-  // --- 4. ALL 6 PROPERLY SCALED SURFACE PARKING LOTS (with open entry throats!) ---
+  // --- 4. ALL 5 PROPERLY SCALED SURFACE PARKING LOTS (with open entry throats!) ---
   const drawParkingLot = (lot: SiteParkingLotDef) => {
     const [x, y] = toPx(lot.cx - lot.w / 2, lot.cy + lot.d / 2);
     const pw = lot.w * mToPx;
@@ -983,7 +1028,7 @@ function buildMountCarmelRidge(
   ownedGeos: THREE.BufferGeometry[],
   ownedMats: THREE.Material[],
 ): THREE.Mesh {
-  const widthX = 760; // Spans wx = 355 .. 1115 (41 m clear east of Route 11 at wx = 314!)
+  const widthX = 760; // Spans wx = 355 .. 1115 (east of Route 11 at wx = 344)
   const depthZ = 2900;
   const segX = 36;
   const segZ = 64;
@@ -1296,9 +1341,184 @@ function createGableRoofGeometry(widthX: number, depthZ: number, peakH: number):
  *   - Unified, zero-Z-fighting animated Mediterranean Sea + stone breakwaters (West, wx <= -1140)
  *   - Smooth sculpted Mount Carmel ridge strictly east of Route 11 (wx >= 400)
  *   - Separate `parkingGroup` (all 3 underground garage portals) & `oceanGroup` (hides cleanly on raw Satellite/Street Map if desired)
- *   - Multi-species trees, parked cars in all 6 lots, live Hwy 4 & Hwy 2 traffic, and Coastal Train
+ *   - Multi-species trees, parked cars in all 5 lots, live Hwy 4 & Hwy 2 traffic, and Coastal Train
  *   - Full 3D buildings from Shmurat Almogim all the way to the sea shore (`neighborsGroup`)
  */
+/**
+ * Real footprints of the other Neot Navon developers' buildings (traced from the zoning plan and the
+ * neighbourhood map, see tools/build_neot_navon_plan.py), extruded to their published storey counts.
+ * A white floor slab marks every storey; towers get a slightly cooler body colour. Everything is merged
+ * into four meshes (midrise bodies, tower bodies, slabs, edges) so the 27 buildings cost four draw calls.
+ */
+/**
+ * Ground outline of every Neot Navon plot, coloured by developer: one merged mesh of 2.4 m wide kerb ribbons
+ * standing 0.5 m proud of the ground, so it reads on the landscape and the satellite layer alike.
+ */
+export function buildPlotMarks(ownedGeos: THREE.BufferGeometry[], ownedMats: THREE.Material[]): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'neot-navon-plot-marks';
+  const W = 2.4;
+  const H = 0.5;
+  const parts: THREE.BufferGeometry[] = [];
+  const color = new THREE.Color();
+  for (const m of PLOT_MARKS) {
+    const [x0, y0, x1, y1] = m.rect;
+    color.set(m.color);
+    const sides: [number, number, number, number][] = [
+      [(x0 + x1) / 2, y0, x1 - x0 + W, W],
+      [(x0 + x1) / 2, y1, x1 - x0 + W, W],
+      [x0, (y0 + y1) / 2, W, y1 - y0 - W],
+      [x1, (y0 + y1) / 2, W, y1 - y0 - W],
+    ];
+    for (const [cx, cy, w, d] of sides) {
+      const g = new THREE.BoxGeometry(w, H, d);
+      g.translate(cx, H / 2 + 0.05, -cy);
+      const n = g.attributes.position.count;
+      const cols = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) color.toArray(cols, i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      parts.push(g);
+    }
+  }
+  const geo = mergeGeometries(parts);
+  parts.forEach((g) => g.dispose());
+  if (!geo) return group;
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  ownedGeos.push(geo);
+  ownedMats.push(mat);
+  group.add(new THREE.Mesh(geo, mat));
+  return group;
+}
+
+/**
+ * One storey (3.15 m) × one 3.6 m bay of an apartment facade: rendered plaster with a dark glazed window band.
+ * Extruded walls get world-metre UVs (u along the wall, v = 1 − height), so a repeat of (1/3.6, −1/3.15)
+ * puts one window per bay on every floor.
+ */
+function createMassingWindowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const W = 144;
+  const H = 126; // 40 px per metre
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  // canvas y = 0 is the top of the storey
+  const glass = ctx.createLinearGradient(0, 22, 0, 90);
+  glass.addColorStop(0, '#4b5a6e');
+  glass.addColorStop(0.55, '#2f3b4c');
+  glass.addColorStop(1, '#3d4a5c');
+  ctx.fillStyle = glass;
+  ctx.fillRect(14, 22, 116, 68);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(14, 22, 116, 6);
+  ctx.fillStyle = '#d9dde2';
+  ctx.fillRect(70, 22, 4, 68); // mullion
+  ctx.fillStyle = '#c9ccd0';
+  ctx.fillRect(10, 90, 124, 4); // sill
+  ctx.fillStyle = '#e4e2dc';
+  ctx.fillRect(0, H - 8, W, 8); // floor slab line
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1 / 3.6, -1 / FLOOR_H);
+  tex.offset.set(0, 1 / FLOOR_H);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export function buildNeotNavonMassing(
+  ownedGeos: THREE.BufferGeometry[],
+  ownedMats: THREE.Material[],
+  ownedTextures?: THREE.Texture[],
+): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'neot-navon-massing';
+  const windows = createMassingWindowTexture();
+  const matBody = new THREE.MeshStandardMaterial({ color: 0xf3f1ea, roughness: 0.84, map: windows });
+  const matTower = new THREE.MeshStandardMaterial({ color: 0xe9edf1, roughness: 0.78, map: windows });
+  if (windows) ownedTextures?.push(windows);
+  const matSlab = new THREE.MeshStandardMaterial({ color: 0xfdfdfb, roughness: 0.7 });
+  const matEdge = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.35 });
+  // Plan facilities: warm stone for public buildings, cool grey for commerce, blue-grey glass for hi-tech
+  const matFacility = {
+    public: new THREE.MeshStandardMaterial({ color: 0xe8d6b8, roughness: 0.86, map: windows }),
+    commercial: new THREE.MeshStandardMaterial({ color: 0xd5dbe2, roughness: 0.6, map: windows }),
+    employment: new THREE.MeshStandardMaterial({ color: 0xc3d2e2, roughness: 0.45, metalness: 0.1, map: windows }),
+  };
+  ownedMats.push(matBody, matTower, matSlab, matEdge, ...Object.values(matFacility));
+  const facilityParts = { public: [], commercial: [], employment: [] } as Record<
+    keyof typeof matFacility,
+    THREE.BufferGeometry[]
+  >;
+
+  const bodies: THREE.BufferGeometry[] = [];
+  const towers: THREE.BufferGeometry[] = [];
+  const slabs: THREE.BufferGeometry[] = [];
+  const edges: THREE.BufferGeometry[] = [];
+  for (const m of [
+    ...NEOT_NAVON_MASSING,
+    ...PLAN_FACILITY_BUILDINGS.filter((b) => b.storeys > 0).map((b) => ({ ...b, kind: b.use })),
+  ]) {
+    const xs = m.poly.map((p) => p[0]);
+    const ys = m.poly.map((p) => p[1]);
+    const cx = xs.reduce((a, v) => a + v, 0) / xs.length;
+    const cy = ys.reduce((a, v) => a + v, 0) / ys.length;
+    const shape = new THREE.Shape(m.poly.map(([x, y]) => new THREE.Vector2(x - cx, y - cy)));
+    const body = new THREE.ExtrudeGeometry(shape, { depth: m.heightM, bevelEnabled: false });
+    // Roof cap (group 0) samples a plain wall texel, so only the walls show windows
+    const uv = body.attributes.uv;
+    const cap = body.groups[0];
+    if (uv && cap) for (let i = cap.start; i < cap.start + cap.count; i++) uv.setXY(i, 0.3, 0.85);
+    body.rotateX(-Math.PI / 2);
+    const edge = new THREE.EdgesGeometry(body);
+    body.translate(cx, 0, -cy);
+    edge.translate(cx, 0, -cy);
+    if (m.kind === 'public' || m.kind === 'commercial' || m.kind === 'employment') facilityParts[m.kind].push(body);
+    else (m.kind === 'tower' ? towers : bodies).push(body);
+    edges.push(edge);
+
+    // Slabs stick out ~0.6 m: scale the footprint about its centre by the matching factor.
+    const sx = 1 + 1.2 / Math.max(4, Math.max(...xs) - Math.min(...xs));
+    const sz = 1 + 1.2 / Math.max(4, Math.max(...ys) - Math.min(...ys));
+    const slab = new THREE.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false });
+    slab.rotateX(-Math.PI / 2);
+    slab.scale(sx, 1, sz);
+    for (let f = 1; f < m.storeys; f++) slabs.push(slab.clone().translate(cx, f * FLOOR_H - 0.11, -cy));
+    slab.dispose();
+  }
+
+  const merge = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry | null => {
+    if (!parts.length) return null;
+    const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
+    parts.forEach((g) => g.dispose());
+    if (geo) ownedGeos.push(geo);
+    return geo;
+  };
+  for (const [parts, mat] of [
+    [bodies, matBody],
+    [towers, matTower],
+    [slabs, matSlab],
+    [facilityParts.public, matFacility.public],
+    [facilityParts.commercial, matFacility.commercial],
+    [facilityParts.employment, matFacility.employment],
+  ] as const) {
+    const geo = merge(parts);
+    if (!geo) continue;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  const edgeGeo = merge(edges);
+  if (edgeGeo) group.add(new THREE.LineSegments(edgeGeo, matEdge));
+  return group;
+}
+
 const RESIDENTIAL_KINDS = new Set(['tower', 'boutique', 'commercial-res']);
 
 /**
@@ -1315,7 +1535,7 @@ export function buildResidentialFacadeBands(
   const glass: THREE.Matrix4[] = [];
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
-  for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+  for (const nb of CONTEXT_BLOCKS) {
     if (!RESIDENTIAL_KINDS.has(nb.kind)) continue;
     q.setFromAxisAngle(up, nb.rotY ?? 0);
     // Commercial podiums hide the ground floor, so their bands start one floor higher.
@@ -1432,7 +1652,7 @@ export function buildSiteSurroundings(
   ownedMats.push(poleMat, sailOrange, sailBlue);
 
   const parkCx = -68;
-  const parkCz = 84;
+  const parkCz = 54; // y = -54, the middle of the park strip south of Plot 211
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     const sx = parkCx + Math.cos(a) * 10.5;
@@ -1450,7 +1670,7 @@ export function buildSiteSurroundings(
     landscapeGroup.add(pole);
   }
 
-  // --- 5. Multi-Species Trees, Parked Cars in All 6 Lots, Hwy 4 & Hwy 2 Cars, Coastal Train & Street Props ---
+  // --- 5. Multi-Species Trees, Parked Cars in All 5 Lots, Hwy 4 & Hwy 2 Cars, Coastal Train & Street Props ---
   const props = buildSiteLandscapeProps(buildings, ownedGeos, ownedMats);
   landscapeGroup.add(props.group);
   parkingGroup.add(props.parkedCarsGroup);
@@ -1488,7 +1708,7 @@ export function buildSiteSurroundings(
     matNeighborEdge,
   );
 
-  for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+  for (const nb of CONTEXT_BLOCKS) {
     const h = nb.floors * FLOOR_H;
     const boxGeo = new THREE.BoxGeometry(nb.w, h, nb.d);
     const edgeGeo = new THREE.EdgesGeometry(boxGeo);
@@ -1586,6 +1806,7 @@ export function buildSiteSurroundings(
   }
 
   neighborsGroup.add(buildResidentialFacadeBands(ownedGeos, ownedMats));
+  neighborsGroup.add(buildNeotNavonMassing(ownedGeos, ownedMats, ownedTextures));
 
   const update = (dt: number) => {
     if (waterBump) {

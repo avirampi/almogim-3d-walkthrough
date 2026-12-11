@@ -19,6 +19,7 @@ import { WishlistDrawer } from './components/WishlistDrawer';
 import { APARTMENTS } from './data/apartments';
 import { FILTER_DEFAULT, matchesUnitSearch, toggleCompareId } from './domain/explorer';
 import { DEFAULT_FINANCE, evaluateUnitFinance, type FinanceProfile } from './domain/finance';
+import { NEIGHBOURHOOD_VIEWS, type NeighbourhoodView } from './domain/neotNavon';
 import { t, type Lang } from './domain/i18n';
 import { ACTIVE_PROJECT } from './domain/projects';
 import { persist } from './services/cloudSync';
@@ -131,6 +132,7 @@ const INITIAL_SNAPSHOT: EngineSnapshot = {
   showNeighbors: true,
   showParking: true,
   showRoadLabels: true,
+  showPlotMarks: false,
   mapLayer: 'landscape',
   clickTool: null,
   hint: null,
@@ -520,6 +522,15 @@ export default function App() {
       } else {
         engine.enterSite(filtersRef.current, null, null, null);
       }
+    } else if (hashUnit === 'view' && NEIGHBOURHOOD_VIEWS.includes(hashMode as NeighbourhoodView)) {
+      // #view/<top|south|north|east|west|southwest>[/satellite|hybrid|landscape]: a clean, full-window render
+      // of the whole neighbourhood with every plot outlined and numbered
+      document.body.classList.add('present-mode');
+      engine.setPresentation(true);
+      engine.enterSite(filtersRef.current, null, null, null, { fly: false });
+      engine.setShowPlotMarks(true);
+      if (hashThird === 'satellite' || hashThird === 'hybrid' || hashThird === 'landscape') engine.setMapLayer(hashThird);
+      engine.flyToNeighbourhoodView(hashMode as NeighbourhoodView, true);
     } else if (!hashUnit || hashUnit === 'site' || hashUnit === 'units') {
       const initialUnit = hashMode ? (UNIT_BY_ID[hashMode] ?? null) : null;
       if (initialUnit) {
@@ -831,6 +842,7 @@ export default function App() {
             showNeighbors={snapshot.showNeighbors}
             showParking={snapshot.showParking}
             showRoadLabels={snapshot.showRoadLabels}
+            showPlotMarks={snapshot.showPlotMarks}
             rightPanelOpen={!snapshot.balconyView && Boolean(selectedUnit || selectedBuilding)}
             inBalconyView={Boolean(snapshot.balconyView)}
             sunDate={snapshot.sunDate}
@@ -842,6 +854,7 @@ export default function App() {
             onToggleNeighbors={() => engineRef.current?.setShowNeighbors(!snapshot.showNeighbors)}
             onToggleParking={() => engineRef.current?.setShowParking(!snapshot.showParking)}
             onToggleRoadLabels={() => engineRef.current?.setShowRoadLabels(!snapshot.showRoadLabels)}
+            onTogglePlotMarks={() => engineRef.current?.setShowPlotMarks(!snapshot.showPlotMarks)}
             onFlyLandmark={(landmark) => engineRef.current?.flyToLandmark(landmark)}
             onSunDate={(iso) => engineRef.current?.setSunDate(iso)}
             onSunHour={(h) => engineRef.current?.setSunHour(h)}

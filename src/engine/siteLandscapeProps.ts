@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import {
-  NEIGHBOR_CONTEXT_BLOCKS,
+  distanceToLocalRoad,
+  NEOT_NAVON_ROADS,
   SAMMY_OFER_STADIUM,
   SITE_GARAGE_RAMPS,
   SITE_PARKING_LOTS,
 } from '../data/neighborhoodData';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLAN_FACILITY_BUILDINGS } from '../domain/neotNavon';
 import type { BuildingDef } from '../types/site';
 
 interface HighwayCar {
@@ -33,8 +35,20 @@ function nearBuilding(wx: number, wy: number, buildings: BuildingDef[], pad: num
 }
 
 function nearNeighbor(wx: number, wy: number, pad: number): boolean {
-  for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+  for (const nb of CONTEXT_BLOCKS) {
     if (Math.abs(wx - nb.cx) < nb.w / 2 + pad && Math.abs(wy - nb.cy) < nb.d / 2 + pad) {
+      return true;
+    }
+  }
+  for (const m of [...NEOT_NAVON_MASSING.map((n) => n.poly), ...PLAN_FACILITY_BUILDINGS.map((f) => f.poly)].map((poly) => ({ poly }))) {
+    const xs = m.poly.map((p) => p[0]);
+    const ys = m.poly.map((p) => p[1]);
+    if (
+      wx > Math.min(...xs) - pad &&
+      wx < Math.max(...xs) + pad &&
+      wy > Math.min(...ys) - pad &&
+      wy < Math.max(...ys) + pad
+    ) {
       return true;
     }
   }
@@ -42,19 +56,8 @@ function nearNeighbor(wx: number, wy: number, pad: number): boolean {
 }
 
 function onCoreRoadOrParking(wx: number, wy: number): boolean {
-  // Neot Navon & Neot Peres perimeter & collector streets
-  if (Math.abs(wy - 119) < 11) return true;  // Yitzhak Navon Blvd
-  if (Math.abs(wy + 150) < 10) return true;  // South Park Rd
-  if (Math.abs(wy - 250) < 10) return true;  // Mid Neot Navon Cross St
-  if (Math.abs(wy - 388) < 10) return true;  // North Neot Navon Rd
-  if (Math.abs(wy - 610) < 11) return true;  // Sammy Ofer South Rd
-  if (Math.abs(wy - 1045) < 11) return true; // Flieman Ave / Sammy Ofer North Rd
-  if (Math.abs(wy + 245) < 11) return true;  // Diagonal Tirat Carmel Border Rd
-  if (Math.abs(wx + 129) < 11) return true;  // Yeshayahu Shweger / Sammy Ofer Blvd
-  if (Math.abs(wx - 129) < 10) return true;  // Rabbi B.Z. Benedikt St
-  if (Math.abs(wx - 205) < 9 && wy > 600) return true; // Neot Peres East Ring Rd
-  if (Math.abs(wx + 345) < 10 && wy < 620) return true; // Neot Yam Blvd
-  if (Math.abs(wx - 314) < 18) return true;  // Route 11 (Carmel Foothills)
+  // Neot Navon streets (zoning plan 304-0086512) and the roads leading out of it
+  for (const r of NEOT_NAVON_ROADS) if (distanceToLocalRoad(wx, wy, r) < r.w / 2 + 4) return true;
   // Sammy Ofer Stadium & surrounding plaza/parking
   if (
     Math.abs(wx - SAMMY_OFER_STADIUM.cx) < SAMMY_OFER_STADIUM.w / 2 + 65 &&
@@ -63,11 +66,11 @@ function onCoreRoadOrParking(wx: number, wy: number): boolean {
     return true;
   }
   // Coastal transport corridors & beach sand (true 1:1 Haifa scale)
-  if (Math.abs(wx + 495) < 22) return true;  // Highway 4
+  if (Math.abs(wx + 560) < 22) return true;  // Highway 4
   if (Math.abs(wx + 790) < 11) return true;  // MATAM / Kfar Samir / Kfar Galim spine
-  if (Math.abs(wy - 198) < 10 && wx < -495 && wx > -1165) return true; // Coastal E-W connector S
-  if (Math.abs(wy - 510) < 11 && wx < -495 && wx > -1165) return true; // Coastal E-W connector N
-  if (Math.abs(wy - 880) < 10 && wx < -495 && wx > -1165) return true; // Coastal E-W connector MATAM N
+  if (Math.abs(wy - 198) < 10 && wx < -560 && wx > -1165) return true; // Coastal E-W connector S
+  if (Math.abs(wy - 510) < 11 && wx < -560 && wx > -1165) return true; // Coastal E-W connector N
+  if (Math.abs(wy - 880) < 10 && wx < -560 && wx > -1165) return true; // Coastal E-W connector MATAM N
   if (Math.abs(wx + 1080) < 20) return true; // Highway 2 (Coastal Road)
   if (Math.abs(wx + 1127) < 12) return true; // Haifa Coastal Railway
   if (Math.abs(wx + 1165) < 11) return true; // David Elazar Blvd
@@ -78,7 +81,7 @@ function onCoreRoadOrParking(wx: number, wy: number): boolean {
   // Parking entrance driveways
   if (wx >= -129 && wx <= -104 && Math.abs(wy - 95) < 7) return true;
   if (wx >= 102 && wx <= 129 && Math.abs(wy + 34) < 7) return true;
-  // Keep clear of all 6 project surface parking lots
+  // Keep clear of all 5 project surface parking lots
   for (const lot of SITE_PARKING_LOTS) {
     if (Math.abs(wx - lot.cx) < lot.w / 2 + 3.0 && Math.abs(wy - lot.cy) < lot.d / 2 + 3.0) {
       return true;
@@ -102,7 +105,7 @@ function onCoreRoadOrParking(wx: number, wy: number): boolean {
  *   - Tall Slender Israeli Cypresses
  *   - Coastal Date Palms (along Dado Beach Promenade, Yitzhak Navon Blvd & courtyards)
  *   - Courtyard flowering hedges & shrubs
- *   - Parked sedans/SUVs across ALL 6 surface parking lots (`parkedCarsGroup`)
+ *   - Parked sedans/SUVs across ALL 5 surface parking lots (`parkedCarsGroup`)
  *   - Live gliding Highway 4 & Highway 2 traffic + Israel Railways coastal train
  *   - Street lamps, wooden courtyard pergolas, park benches & SW playground set
  */
@@ -144,7 +147,7 @@ export function buildSiteLandscapeProps(
   }
 
   // Line N–S green bike promenade between Plot 211 & Plot 214
-  for (let wy = -124; wy <= 92; wy += 12) {
+  for (let wy = -80; wy <= 92; wy += 12) {
     const lx = -10 + (rand() - 0.5) * 3;
     const rx = 10 + (rand() - 0.5) * 3;
     if (canPlant(lx, wy, 6.2)) pineSpots.push([lx, wy, 0.95 + rand() * 0.45]);
@@ -154,9 +157,9 @@ export function buildSiteLandscapeProps(
     }
   }
 
-  // Coastal Date Palms lining Yitzhak Navon Blvd, Dado Beach Promenade (wx = -1232) & courtyard plazas!
-  for (let wx = -325; wx <= 115; wx += 22) {
-    const wy = 107;
+  // Coastal Date Palms lining Yitzhak Navon Blvd (south kerb), Dado Beach Promenade (wx = -1232) & courtyard plazas!
+  for (let wx = -390; wx <= 320; wx += 22) {
+    const wy = 206;
     if (canPlant(wx, wy, 5.0)) palmSpots.push([wx, wy, 0.95 + rand() * 0.28]);
   }
   for (let wy = -380; wy <= 720; wy += 28) {
@@ -174,8 +177,8 @@ export function buildSiteLandscapeProps(
 
   // SW Neighborhood Park groves
   for (let i = 0; i < 40; i++) {
-    const wx = -112 + rand() * 100;
-    const wy = -134 + rand() * 88;
+    const wx = -116 + rand() * 100;
+    const wy = -82 + rand() * 56; // park strip between Plot 211 (-20) and Plot 228 (-86)
     if (canPlant(wx, wy, 6.2)) {
       if (rand() < 0.22) cypressSpots.push([wx, wy, 0.85 + rand() * 0.45]);
       else pineSpots.push([wx, wy, 0.9 + rand() * 0.65]);
@@ -185,7 +188,7 @@ export function buildSiteLandscapeProps(
   // Courtyards inside Plots 211, 214, 215
   for (let i = 0; i < 64; i++) {
     const wx = -108 + rand() * 216;
-    const wy = -115 + rand() * 200;
+    const wy = -82 + rand() * 167;
     if (Math.hypot(wx + 66, wy - 18) < 14) continue;
     if (canPlant(wx, wy, 6.2)) {
       if (rand() < 0.25) cypressSpots.push([wx, wy, 0.8 + rand() * 0.4]);
@@ -197,7 +200,7 @@ export function buildSiteLandscapeProps(
   for (let i = 0; i < 240; i++) {
     const wx = -465 + rand() * 760;
     const wy = -230 + rand() * 1450;
-    if (Math.abs(wx) < 120 && wy > -140 && wy < 115) continue;
+    if (Math.abs(wx) < 120 && wy > -84 && wy < 115) continue;
     if (canPlant(wx, wy, 6.8)) {
       if (rand() < 0.28) cypressSpots.push([wx, wy, 0.95 + rand() * 0.5]);
       else pineSpots.push([wx, wy, 1.05 + rand() * 0.7]);
@@ -215,7 +218,7 @@ export function buildSiteLandscapeProps(
     }
   }
 
-  // Coastal green belt trees in Kfar Galim, Kfar Samir & around MATAM (between Hwy 4 -495 & Hwy 2 -1080)
+  // Coastal green belt trees in Kfar Galim, Kfar Samir & around MATAM (between Hwy 4 -560 & Hwy 2 -1080)
   for (let i = 0; i < 185; i++) {
     const wx = -1030 + rand() * 510;
     const wy = -520 + rand() * 1580;
@@ -235,7 +238,7 @@ export function buildSiteLandscapeProps(
   // Low courtyard hedges & flowering garden shrubs
   for (let i = 0; i < 85; i++) {
     const wx = -108 + rand() * 216;
-    const wy = -115 + rand() * 200;
+    const wy = -82 + rand() * 167;
     if (canPlant(wx, wy, 4.4)) {
       shrubSpots.push([wx, wy, 0.75 + rand() * 0.55]);
     }
@@ -478,20 +481,20 @@ export function buildSiteLandscapeProps(
     parkedCarsGroup.add(pBodies, pCabins);
   }
 
-  // --- 2b. Live Gliding Traffic on Highway 4 (-495), Highway 2 (-1080) & Boulevard ---
+  // --- 2b. Live Gliding Traffic on Highway 4 (-560), Highway 2 (-1080) & Boulevard ---
   const blvdCars: { wx: number; wy: number; rotY: number; colorHex: number }[] = [
-    { wx: -210, wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: -90,  wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: -25,  wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: 55,   wy: 116.2, rotY: 0, colorHex: pickCarColor() },
-    { wx: 100,  wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
-    { wx: 15,   wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
-    { wx: -65,  wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
-    { wx: -230, wy: 121.8, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: -210, wy: 213.6, rotY: 0, colorHex: pickCarColor() },
+    { wx: -90,  wy: 213.6, rotY: 0, colorHex: pickCarColor() },
+    { wx: -25,  wy: 213.6, rotY: 0, colorHex: pickCarColor() },
+    { wx: 55,   wy: 213.6, rotY: 0, colorHex: pickCarColor() },
+    { wx: 100,  wy: 218.4, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: 15,   wy: 218.4, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: -65,  wy: 218.4, rotY: Math.PI, colorHex: pickCarColor() },
+    { wx: -230, wy: 218.4, rotY: Math.PI, colorHex: pickCarColor() },
   ];
 
   const highwayCars: HighwayCar[] = [];
-  for (const hwyX of [-495, -1080]) {
+  for (const hwyX of [-560, -1080]) {
     for (let i = 0; i < 20; i++) {
       const dir: 1 | -1 = i % 2 === 0 ? 1 : -1;
       const laneOffset = i % 4 < 2 ? -2.3 : 2.3;
@@ -569,13 +572,13 @@ export function buildSiteLandscapeProps(
 
   // --- 3. Modern Street Lamps along Yitzhak Navon Blvd, Green Spine & SW Park ---
   const lampPts: [number, number, number][] = [];
-  for (let wx = -325; wx <= 120; wx += 26) {
-    lampPts.push([wx, 119, 0]);
+  for (let wx = -390; wx <= 320; wx += 26) {
+    lampPts.push([wx, 225, 0]);
   }
-  for (let wy = -132; wy <= 98; wy += 24) {
+  for (let wy = -80; wy <= 98; wy += 24) {
     lampPts.push([4.2, wy, Math.PI / 2]);
   }
-  for (const [wx, wy] of [[-96, -78], [-68, -64], [-40, -78], [-68, -104]] as [number, number][]) {
+  for (const [wx, wy] of [[-96, -46], [-68, -36], [-40, -46], [-68, -74]] as [number, number][]) {
     lampPts.push([wx, wy, 0]);
   }
 
@@ -648,7 +651,7 @@ export function buildSiteLandscapeProps(
   const benchPts: [number, number, number][] = [
     [-79, 18, Math.PI / 2], [-53, 18, Math.PI / 2], [-66, 31, 0], [-66, 5, 0],
     [-5, 45, Math.PI / 2], [-5, -5, Math.PI / 2], [-5, -55, Math.PI / 2],
-    [-86, -72, 0.4], [-52, -72, -0.4], [-68, -96, 0],
+    [-86, -48, 0.4], [-52, -48, -0.4], [-68, -70, 0],
   ];
   const benches = new THREE.InstancedMesh(benchGeo, matCedar, benchPts.length);
   benches.castShadow = true;
@@ -664,7 +667,7 @@ export function buildSiteLandscapeProps(
   group.add(benches);
 
   const playGroup = new THREE.Group();
-  playGroup.position.set(-68, 0, 84);
+  playGroup.position.set(-68, 0, 54);
   const towerGeo = new THREE.BoxGeometry(2.4, 2.6, 2.4);
   const roofGeo = new THREE.ConeGeometry(2.0, 1.3, 4);
   const slideGeo = new THREE.BoxGeometry(0.85, 0.16, 3.4);

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { baseFloor, bldHeight, byPlace, FLOOR_H, floorName } from '../domain/explorer';
+import { NEOT_NAVON_MASSING, PLAN_FACILITY_BUILDINGS } from '../domain/neotNavon';
 import { computeBalconyBearing, facadeDistance } from '../domain/orientation';
 import { SUN_STEP, SUN_T0, SUN_T1, sunDirectionVec, sunPosition } from '../domain/solar';
 import type { ApartmentDef, MappedView, PlanTransform, SunHoursReport } from '../types/apartment';
@@ -23,6 +25,18 @@ export class SunContextController {
   private readonly groundMat = new THREE.MeshStandardMaterial({ color: 0xd5dfcb, roughness: 1 });
   private readonly geoCache = new Map<string, THREE.ExtrudeGeometry>();
   private readonly raycaster = new THREE.Raycaster();
+  /** Other developers' Neot Navon buildings, extruded once in the north-up site frame and merged into one mesh. */
+  private readonly neighborGeo: THREE.BufferGeometry | null = mergeGeometries(
+    [
+      ...NEOT_NAVON_MASSING,
+      ...PLAN_FACILITY_BUILDINGS.filter((b) => b.storeys > 0),
+    ].map((m) => {
+      const shape = new THREE.Shape(m.poly.map(([x, y]) => new THREE.Vector2(x, y)));
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: m.heightM, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2);
+      return geo;
+    }),
+  );
 
   constructor(
     private readonly buildings: BuildingDef[],
@@ -98,6 +112,12 @@ export class SunContextController {
       mesh.userData.own = isOwn;
       this.blocks.add(mesh);
     }
+    if (this.neighborGeo) {
+      const mesh = new THREE.Mesh(this.neighborGeo, this.matCtx);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.blocks.add(mesh);
+    }
 
     const bear = computeBalconyBearing(this.apartments, key) ?? 180;
     const rad = THREE.MathUtils.degToRad(bear);
@@ -122,7 +142,8 @@ export class SunContextController {
     ceilingGroup: THREE.Group,
   ): SunHoursReport | null {
     const bal = view.rooms.find((r) => /^(balcony|terrace|garden)/.test(r.id));
-    const liv = view.rooms.find((r) => /^living/.test(r.id)) ?? view.rooms.find((r) => /living/i.test(r.name));
+    const liv =
+      view.rooms.find((r) => /^living/.test(r.id)) ?? view.rooms.find((r) => /living/i.test(r.name));
     const spots = [
       bal && { name: bal.name.replace(/\s*\(\d+\)/, ''), p: new THREE.Vector3(bal.x, 1.0, pz(bal.yp)) },
       liv && { name: 'Living room', p: new THREE.Vector3(liv.x, 1.0, pz(liv.yp)) },
@@ -191,6 +212,7 @@ export class SunContextController {
 
   dispose(): void {
     this.geoCache.forEach((g) => g.dispose());
+    this.neighborGeo?.dispose();
     this.geoCache.clear();
     this.matCtx.dispose();
     this.matCtxOwn.dispose();
