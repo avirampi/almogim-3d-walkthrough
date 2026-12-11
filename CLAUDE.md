@@ -26,6 +26,9 @@ project/
 │   │   ├── explorer.ts             #   406-unit filters, sorts, groups, compare helpers
 │   │   ├── projects.ts             #   Project/developer registry + per-project storage keys (nn:<id>:<name>)
 │   │   └── unitStatus.ts           #   Choosing-period status (available/taken/mine), bulk marks, paste parser, undo
+│   ├── config/cloud.ts             # Supabase URL + publishable key (empty → guest mode)
+│   ├── services/cloudSync.ts       # Email-link sign-in + per-key localStorage ↔ Supabase sync (persist())
+│   ├── storageKeys.ts              # localStorage keys; SYNCED_STORAGE_KEYS follow the signed-in user
 │   ├── data/
 │   │   ├── siteData.ts             # Generated 406 units, 15 building polygons, SITE_MAP
 │   │   ├── projects.ts             # Neot Navon registry: developers → projects, plots, programs, public docs
@@ -42,6 +45,7 @@ project/
 │   │                               # SiteExplorer, UnitDetailsPanel, CompareDrawer, SunPanel,
 │   │                               # ApartmentHeader, ApartmentSidebar, CompassHud, ModeHint
 │   └── __tests__/                  # Vitest unit, solar, orientation, 20-model geometry & inventory tests
+├── supabase/schema.sql             # user_state table + row-level security (run in Supabase SQL editor)
 ├── e2e/smoke.spec.ts               # Playwright browser E2E test
 ├── sources/neot-navon/            # Text unit tables copied from developer sites (input to build_project_units.py)
 ├── tools/

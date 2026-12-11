@@ -18,9 +18,9 @@ import { buildSiteLandscapeProps } from './siteLandscapeProps';
  */
 export const REGIONAL_GROUND = {
   w: 3000,
-  h: 2700,
+  h: 3100,
   cx: -390,
-  cy: 260,
+  cy: 460,
 } as const;
 
 /** Transparent internal site overlay covering Plots 211/214/215, SW Park, and all 6 parking lots cleanly without clipping outer roads/roundabouts. */
@@ -843,7 +843,7 @@ function createCoastalOceanColorTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  // u = 0 is far west (deep sea), u = 1 is east shoreline (wx = -1140)
+  // u = 0 is far west (deep sea), u = 1 is east shoreline (wx = -1258)
   const g = ctx.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0.0, '#0f4c81');
   g.addColorStop(0.65, '#156299');
@@ -1377,7 +1377,7 @@ export function buildSiteSurroundings(
   const parkingGroup = new THREE.Group();
   const neighborsGroup = new THREE.Group();
 
-  // --- 1. Unified Zero-Z-Fighting Shimmering Mediterranean Sea & Stone Breakwaters (wx <= -1140) ---
+  // --- 1. Unified Zero-Z-Fighting Shimmering Mediterranean Sea & Stone Breakwaters (wx <= -1258) ---
   const oceanColor = createCoastalOceanColorTexture();
   const waterBump = createOrganicWaterBumpTexture();
   if (oceanColor && ownedTextures) ownedTextures.push(oceanColor);
