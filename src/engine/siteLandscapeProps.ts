@@ -58,7 +58,6 @@ function nearNeighbor(wx: number, wy: number, pad: number): boolean {
 function onCoreRoadOrParking(wx: number, wy: number): boolean {
   // Neot Navon streets (zoning plan 304-0086512) and the roads leading out of it
   for (const r of NEOT_NAVON_ROADS) if (distanceToLocalRoad(wx, wy, r) < r.w / 2 + 4) return true;
-  if (Math.abs(wx - 344) < 18) return true;  // Route 11 (Carmel Foothills)
   // Sammy Ofer Stadium & surrounding plaza/parking
   if (
     Math.abs(wx - SAMMY_OFER_STADIUM.cx) < SAMMY_OFER_STADIUM.w / 2 + 65 &&

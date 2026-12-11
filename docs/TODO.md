@@ -79,6 +79,12 @@ Not found online: Eshel's building numbers per footprint (207-2 … 208-6) and t
   y ≈ 610 that is not in the plan), with road 6019 at x ≈ -385 and the north link at x ≈ -163; the south-west
   diagonal (6028) now follows the plan; the "Tirat Carmel" road at y ≈ -245 was removed (it crossed open-space
   plots 4010/4011). The plan's west strip (6007/6040/6018) is Road 4's right-of-way, drawn as Highway 4.
+- Road widths (Dec 2026, roads appendix 39 of the plan, typical sections at 1:100): roads 11, 20, 21 and 22 are
+  25 m boulevards (2+2 lanes of 3.25 m, 2 m median, parking and sidewalks): Navon (21), Shweger (22), the south
+  road and the SW diagonal (20) are drawn 19 m with a median, road 11 (the diagonal east edge road toward Tirat
+  Carmel, which replaces the straight "Route 11" at x = 344) 20 m. Roads 23–26 are 18 m local streets (11 m
+  asphalt, as drawn). Roads 31–40 are 20 m local streets with angled parking (about 14 m asphalt); the two
+  cul-de-sacs at 228–230 are now 14 m. The plan's GIS download (3050301.zip) is damaged on the government site.
 - Plot 215's "south bays" are removed: they sat inside plot 229 and the plan has no street there.
 - Small retail pavilions (< 150 m²) on the map are not modelled.
 - The Almogim site frame comes from an illustrated map: against the zoning plan's grid it is ~7% larger, so

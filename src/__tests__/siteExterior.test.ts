@@ -210,7 +210,6 @@ describe('buildingExteriorBuilder', () => {
       { name: 'Highway 2', x: -1080, halfW: 15.0, yMin: -900, yMax: 1350 },
       { name: 'Coastal Spine', x: -790, halfW: 6.5, yMin: -395, yMax: 1080 },
       { name: 'Highway 4', x: -560, halfW: 16.0, yMin: -900, yMax: 1350 },
-      { name: 'Route 11', x: 344, halfW: 12.0, yMin: -900, yMax: 1350 },
     ];
     const ewRoads: { name: string; y: number; halfW: number; xMin: number; xMax: number }[] = [
       { name: 'Coastal E-W S', y: 198, halfW: 7.0, xMin: -1165, xMax: -575 },

@@ -520,7 +520,7 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
   // --- 3. Highway 2 (wx = -1080), Highway 4 (wx = -560, west of plots 201–203), Route 11 (wx = +344, east of plots 218/220) ---
   drawHighway(-1080, 28);
   drawHighway(-560, 30);
-  drawHighway(344, 22);
+  // Road 11 along the east edge is a plan road (NEOT_NAVON_ROADS 'road-11'), not a straight highway
 
   // --- 4. Coastal Plain Connector Roads (MATAM / Kfar Samir / Dado Beach — strictly clear of buildings!) ---
   drawRoadStroke([[-1165, 198], [-575, 198]], 11);
