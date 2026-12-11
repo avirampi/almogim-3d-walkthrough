@@ -9,7 +9,7 @@ import {
   type SiteParkingLotDef,
 } from '../data/neighborhoodData';
 import { FLOOR_H } from '../domain/explorer';
-import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLOT_MARKS } from '../domain/neotNavon';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLAN_FACILITIES, PLOT_MARKS } from '../domain/neotNavon';
 import type { BuildingDef } from '../types/site';
 import { buildSiteLandscapeProps } from './siteLandscapeProps';
 
@@ -374,6 +374,27 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
     ctx.fill();
   }
 
+  // Public-building, commercial and employment plots of zoning plan 304-0086512: tinted ground with a kerb
+  const facilityGround = {
+    public: isPlan ? '#e6d8bd' : '#cdbb97',
+    commercial: isPlan ? '#dfe3e8' : '#c4c8cc',
+    employment: isPlan ? '#e4dcef' : '#c9c2d3',
+  } as const;
+  for (const f of PLAN_FACILITIES) {
+    ctx.beginPath();
+    f.area.forEach(([wx, wy], i) => {
+      const [px, py] = toPx(wx, wy);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = facilityGround[f.use];
+    ctx.fill();
+    ctx.strokeStyle = isPlan ? '#cbd5e1' : '#e7e2d6';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
   // Pads under the Neot Navon buildings placed from the zoning plan (Shbiro, Eshel HaYarden)
   ctx.fillStyle = isPlan ? 'rgba(203, 213, 225, 0.6)' : 'rgba(218, 213, 200, 0.62)';
   for (const m of NEOT_NAVON_MASSING) {
@@ -520,6 +541,8 @@ export function createRegionalGroundTexture(style: 'landscape' | 'plan' = 'lands
   drawRoundabout(-129, 1045, 7.2);  // Real Sammy Ofer North Roundabout
   drawRoundabout(205, 1045, 6.0);   // Real Neot Peres East Roundabout
   drawRoundabout(-150, -222, 5.5);
+  drawRoundabout(-385, 746, 6.0);
+  drawRoundabout(-163, 746, 6.0);
 
   // Crisp zebra crosswalks at Shmurat Almogim's boulevard crossings
   const drawCrosswalk = (wx: number, wy: number, horizontal: boolean) => {
@@ -1398,13 +1421,26 @@ export function buildNeotNavonMassing(
   if (windows) ownedTextures?.push(windows);
   const matSlab = new THREE.MeshStandardMaterial({ color: 0xfdfdfb, roughness: 0.7 });
   const matEdge = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.35 });
-  ownedMats.push(matBody, matTower, matSlab, matEdge);
+  // Plan facilities: warm stone for public buildings, cool grey for commerce, blue-grey glass for hi-tech
+  const matFacility = {
+    public: new THREE.MeshStandardMaterial({ color: 0xe8d6b8, roughness: 0.86, map: windows }),
+    commercial: new THREE.MeshStandardMaterial({ color: 0xd5dbe2, roughness: 0.6, map: windows }),
+    employment: new THREE.MeshStandardMaterial({ color: 0xc3d2e2, roughness: 0.45, metalness: 0.1, map: windows }),
+  };
+  ownedMats.push(matBody, matTower, matSlab, matEdge, ...Object.values(matFacility));
+  const facilityParts = { public: [], commercial: [], employment: [] } as Record<
+    keyof typeof matFacility,
+    THREE.BufferGeometry[]
+  >;
 
   const bodies: THREE.BufferGeometry[] = [];
   const towers: THREE.BufferGeometry[] = [];
   const slabs: THREE.BufferGeometry[] = [];
   const edges: THREE.BufferGeometry[] = [];
-  for (const m of NEOT_NAVON_MASSING) {
+  for (const m of [
+    ...NEOT_NAVON_MASSING,
+    ...PLAN_FACILITIES.map((f) => ({ poly: f.building, heightM: f.heightM, storeys: f.storeys, kind: f.use })),
+  ]) {
     const xs = m.poly.map((p) => p[0]);
     const ys = m.poly.map((p) => p[1]);
     const cx = xs.reduce((a, v) => a + v, 0) / xs.length;
@@ -1419,7 +1455,8 @@ export function buildNeotNavonMassing(
     const edge = new THREE.EdgesGeometry(body);
     body.translate(cx, 0, -cy);
     edge.translate(cx, 0, -cy);
-    (m.kind === 'tower' ? towers : bodies).push(body);
+    if (m.kind === 'public' || m.kind === 'commercial' || m.kind === 'employment') facilityParts[m.kind].push(body);
+    else (m.kind === 'tower' ? towers : bodies).push(body);
     edges.push(edge);
 
     // Slabs stick out ~0.6 m: scale the footprint about its centre by the matching factor.
@@ -1443,6 +1480,9 @@ export function buildNeotNavonMassing(
     [bodies, matBody],
     [towers, matTower],
     [slabs, matSlab],
+    [facilityParts.public, matFacility.public],
+    [facilityParts.commercial, matFacility.commercial],
+    [facilityParts.employment, matFacility.employment],
   ] as const) {
     const geo = merge(parts);
     if (!geo) continue;

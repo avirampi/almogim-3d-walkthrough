@@ -277,10 +277,11 @@ describe('buildingExteriorBuilder', () => {
     // Neot Navon itself is drawn from traced footprints (buildNeotNavonMassing); bands cover the rest
     expect(Math.min(...counts)).toBeGreaterThan(150);
     const massing = buildNeotNavonMassing([], []);
-    expect(massing.children).toHaveLength(4);
+    // bodies, towers, slabs, public / commercial / employment buildings of the plan, and edges
+    expect(massing.children).toHaveLength(7);
     for (const child of massing.children) {
       const pos = (child as THREE.Mesh).geometry.getAttribute('position');
-      expect(pos.count).toBeGreaterThan(1000);
+      expect(pos.count).toBeGreaterThan(20);
       for (let i = 0; i < pos.array.length; i += 97) expect(Number.isFinite(pos.array[i])).toBe(true);
     }
 

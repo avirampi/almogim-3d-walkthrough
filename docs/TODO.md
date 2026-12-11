@@ -63,6 +63,16 @@ Not found online: Eshel's building numbers per footprint (207-2 … 208-6) and t
   green strips with footpaths: north of Almogim (y ≈ 106), between 215/219/220 and 229–231 (y ≈ -105),
   y ≈ 347 and x ≈ -271. Street names other than Shweger and Benedikt are not confirmed; "Yitzhak Navon
   Blvd" is put on the main east–west road, the one the map lines with shops.
+- Public, commercial and employment plots (Dec 2026, plan table 3.1): 302/3002, 305/3005, 3001, 3003, 3004,
+  3006, 3007, 3008, 3009/3010, 3011 (public buildings), 701/7001 (commercial) and 8001 (hi-tech employment) are
+  traced from the plan into `PLAN_LANDUSE` and shown as tinted ground with one schematic building each
+  (`PLAN_FACILITIES`: public 3 storeys, commercial 2, employment 6). The plan fixes the use, not the buildings or
+  their heights, and does not say which public plot is a school. 3006 and 3009–3011 may not hold schools or
+  nurseries (within 100 m of Road 4); 3008 may be used for transport.
+- Roads moved onto the plan (Dec 2026): the north road is the plan's roads 6002/6003 at y ≈ 746 (was a road at
+  y ≈ 610 that is not in the plan), with road 6019 at x ≈ -385 and the north link at x ≈ -163; the south-west
+  diagonal (6028) now follows the plan; the "Tirat Carmel" road at y ≈ -245 was removed (it crossed open-space
+  plots 4010/4011). The plan's west strip (6007/6040/6018) is Road 4's right-of-way, drawn as Highway 4.
 - Plot 215's "south bays" are removed: they sat inside plot 229 and the plan has no street there.
 - Small retail pavilions (< 150 m²) on the map are not modelled.
 - The Almogim site frame comes from an illustrated map: against the zoning plan's grid it is ~7% larger, so

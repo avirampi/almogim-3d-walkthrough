@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SITE_ROAD_LABELS, type SiteRoadLabelDef } from '../data/neighborhoodData';
-import { DEVELOPER_SHORT, PLOT_MARKS } from '../domain/neotNavon';
+import { DEVELOPER_SHORT, PLAN_FACILITIES, PLOT_MARKS } from '../domain/neotNavon';
 import { baseFloor, FLOOR_H, isFiltered, matchesFilters, roomColor } from '../domain/explorer';
 import { computeBalconyBearing, facadeDistance } from '../domain/orientation';
 import type { ApartmentDef } from '../types/apartment';
@@ -251,6 +251,21 @@ export class SiteMassingController {
         en: `${m.plot} · ${DEVELOPER_SHORT[m.developerId] ?? m.developerEn}`,
         he: `${m.plot} · ${m.developerHe}`,
         color: m.color,
+      };
+      this.roadLabels.push({ def, pos: new THREE.Vector3(def.wx, def.elev, -def.wy) });
+    }
+    // Public-building, commercial and employment plots of the zoning plan
+    const facilityColors = { public: '#b08968', commercial: '#64748b', employment: '#8b5cf6' } as const;
+    for (const f of PLAN_FACILITIES) {
+      const def: SiteRoadLabelDef = {
+        id: f.key,
+        wx: f.centroid[0],
+        wy: f.centroid[1],
+        elev: f.heightM + 10,
+        kind: 'plot',
+        en: f.labelEn,
+        he: f.labelHe,
+        color: facilityColors[f.use],
       };
       this.roadLabels.push({ def, pos: new THREE.Vector3(def.wx, def.elev, -def.wy) });
     }

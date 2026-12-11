@@ -5,7 +5,7 @@
 import { NEIGHBOR_CONTEXT_BLOCKS, type NeighborContextBlock } from '../data/neighborhoodData';
 import { DEVELOPERS, PROJECTS } from '../data/projects';
 import { PROJECT_BUILDINGS } from '../data/projectBuildings';
-import { PLAN_FOOTPRINTS, PLAN_PLOTS } from '../data/neotNavonPlan';
+import { PLAN_FOOTPRINTS, PLAN_LANDUSE, PLAN_PLOTS } from '../data/neotNavonPlan';
 import { plotInfo } from '../data/neotNavonPlots';
 import { BUILDINGS } from '../data/siteData';
 import { baseFloor, FLOOR_H } from './explorer';
@@ -197,3 +197,102 @@ export const DEVELOPER_SHORT: Record<string, string> = {
   zn: 'Z.N.',
   ila: 'Unknown',
 };
+
+/** Land-use label and building height per non-residential plot type of the plan. Heights are typical, not from the plan. */
+const FACILITY_USE = {
+  public: { en: 'Public buildings', he: 'מבני ציבור', storeys: 3, coverX: 0.62, coverY: 0.5 },
+  commercial: { en: 'Commercial', he: 'מסחר', storeys: 2, coverX: 0.7, coverY: 0.6 },
+  employment: { en: 'Hi-tech employment', he: 'תעסוקה עתירת ידע', storeys: 6, coverX: 0.6, coverY: 0.45 },
+} as const;
+
+export interface PlanFacility {
+  key: string;
+  plots: string[];
+  use: 'public' | 'commercial' | 'employment';
+  labelEn: string;
+  labelHe: string;
+  /** Plot outline from the zoning plan, site frame. */
+  area: [number, number][];
+  /** A schematic building inside the plot: the plan fixes the use, not the building. */
+  building: [number, number][];
+  storeys: number;
+  heightM: number;
+  centroid: [number, number];
+}
+
+export function pointInPolygon(x: number, y: number, poly: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Largest centred rectangle along the plot's main axis (PCA) that fits inside it, shrunk by the use's cover. */
+function innerRect(poly: [number, number][], coverX: number, coverY: number): [number, number][] {
+  const n = poly.length;
+  const cx = poly.reduce((a, p) => a + p[0], 0) / n;
+  const cy = poly.reduce((a, p) => a + p[1], 0) / n;
+  let sxx = 0;
+  let syy = 0;
+  let sxy = 0;
+  for (const [x, y] of poly) {
+    sxx += (x - cx) ** 2;
+    syy += (y - cy) ** 2;
+    sxy += (x - cx) * (y - cy);
+  }
+  const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  const ux = Math.cos(ang);
+  const uy = Math.sin(ang);
+  let u0 = Infinity;
+  let u1 = -Infinity;
+  let v0 = Infinity;
+  let v1 = -Infinity;
+  for (const [x, y] of poly) {
+    const u = (x - cx) * ux + (y - cy) * uy;
+    const v = -(x - cx) * uy + (y - cy) * ux;
+    u0 = Math.min(u0, u);
+    u1 = Math.max(u1, u);
+    v0 = Math.min(v0, v);
+    v1 = Math.max(v1, v);
+  }
+  const uc = (u0 + u1) / 2;
+  const vc = (v0 + v1) / 2;
+  const corners = (k: number): [number, number][] =>
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].map(([a, b]) => {
+      const u = uc + (a * k * coverX * (u1 - u0)) / 2;
+      const v = vc + (b * k * coverY * (v1 - v0)) / 2;
+      return [cx + u * ux - v * uy, cy + u * uy + v * ux] as [number, number];
+    });
+  for (let k = 1; k > 0.2; k -= 0.05) {
+    const c = corners(k);
+    const mids = c.map((p, i) => [(p[0] + c[(i + 1) % 4][0]) / 2, (p[1] + c[(i + 1) % 4][1]) / 2] as const);
+    if ([...c, ...mids].every(([x, y]) => pointInPolygon(x, y, poly))) return c;
+  }
+  return corners(0.2);
+}
+
+/** Public-building, commercial and employment plots of zoning plan 304-0086512, each with one schematic building. */
+export const PLAN_FACILITIES: PlanFacility[] = PLAN_LANDUSE.map((l) => {
+  const u = FACILITY_USE[l.use];
+  const n = l.poly.length;
+  return {
+    key: `plan:${l.plots.join('+')}`,
+    plots: l.plots,
+    use: l.use,
+    labelEn: `${l.plots.join(' / ')} · ${u.en}`,
+    labelHe: `${l.plots.join(' / ')} · ${u.he}`,
+    area: l.poly,
+    building: innerRect(l.poly, u.coverX, u.coverY),
+    storeys: u.storeys,
+    heightM: u.storeys * FLOOR_H,
+    centroid: [l.poly.reduce((a, p) => a + p[0], 0) / n, l.poly.reduce((a, p) => a + p[1], 0) / n],
+  };
+});

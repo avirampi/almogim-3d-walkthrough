@@ -1987,7 +1987,9 @@ export class WalkthroughEngine {
         for (const r of this.roadLabels) r.el.style.display = 'none';
       } else {
         const showParking = this.siteCtrl.getShowParking();
-        const orderedRoads = [...this.roadLabels].sort((a, b) => kindRank[a.def.kind] - kindRank[b.def.kind]);
+        // Zoning-plan facility labels (ids 'plan:…') come right after the residential plot numbers and may be culled
+        const rank = (d: SiteRoadLabelDef) => kindRank[d.kind] + (d.id.startsWith('plan:') ? 0.5 : 0);
+        const orderedRoads = [...this.roadLabels].sort((a, b) => rank(a.def) - rank(b.def));
         for (const r of orderedRoads) {
           if (
             (r.def.kind === 'parking' && !showParking) ||
@@ -2015,8 +2017,9 @@ export class WalkthroughEngine {
           const y1 = p.y - h / 2;
           const y2 = p.y + h / 2;
           const inSafeView = x1 >= minX && x2 <= maxX && y1 >= minY && y2 <= maxY;
-          // Plot numbers are never culled: each one marks its own plot
-          if (!inSafeView || (r.def.kind !== 'plot' && overlapsPlaced(x1, y1, x2, y2, 6))) {
+          // Residential plot numbers are never culled: each one marks its own plot
+          const cullable = r.def.kind !== 'plot' || r.def.id.startsWith('plan:');
+          if (!inSafeView || (cullable && overlapsPlaced(x1, y1, x2, y2, 6))) {
             r.el.style.display = 'none';
             continue;
           }

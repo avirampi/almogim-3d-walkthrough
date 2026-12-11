@@ -100,6 +100,15 @@ export interface PlanFootprint {
   poly: [number, number][];
 }
 
+/** A non-residential plot of zoning plan 304-0086512 (public buildings, commerce, employment), site-frame metres. */
+export interface PlanLandUse {
+  /** Plot numbers as printed on the plan; touching plots of one use are traced as one area. */
+  plots: string[];
+  use: 'public' | 'commercial' | 'employment';
+  areaM2: number;
+  poly: [number, number][];
+}
+
 /** How sure a plot's facts are: high = official record, medium = consistent with several sources, low = inferred. */
 export type Confidence = 'high' | 'medium' | 'low';
 

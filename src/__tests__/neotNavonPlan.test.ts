@@ -9,7 +9,9 @@ import {
   DEVELOPER_COLORS,
   DEVELOPER_SHORT,
   NEOT_NAVON_MASSING,
+  PLAN_FACILITIES,
   PLOT_MARKS,
+  pointInPolygon,
   rayIntersectPolygon,
 } from '../domain/neotNavon';
 
@@ -153,5 +155,20 @@ describe('Neot Navon buildings placed from the zoning plan', () => {
       expect(m.topM, `plot ${m.plot}`).toBeGreaterThan(0);
     }
     expect(PLOT_MARKS.filter((m) => m.developerId === 'almogim').map((m) => m.plot)).toEqual([211, 214, 215]);
+  });
+
+  it('places every public, commercial and employment plot of the plan, each building inside its plot', () => {
+    const plots = PLAN_FACILITIES.flatMap((f) => f.plots).sort();
+    expect(plots).toEqual(
+      ['302', '305', '701', '7001', '8001', ...Array.from({ length: 11 }, (_, i) => String(3001 + i))].sort(),
+    );
+    for (const f of PLAN_FACILITIES) {
+      for (const [x, y] of f.building) expect(pointInPolygon(x, y, f.area), f.key).toBe(true);
+      // never on a traced residential building
+      for (const b of PLAN_FOOTPRINTS) {
+        expect(pointInPolygon(f.centroid[0], f.centroid[1], b.poly), `${f.key} on plot ${b.plot}`).toBe(false);
+        for (const [x, y] of b.poly) expect(pointInPolygon(x, y, f.building), `${f.key} vs plot ${b.plot}`).toBe(false);
+      }
+    }
   });
 });
