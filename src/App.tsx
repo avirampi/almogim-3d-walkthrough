@@ -192,17 +192,25 @@ export default function App() {
     loadJson(FILTERS_STORAGE_KEY, { ...FILTER_DEFAULT }),
   );
   const [winner, setWinner] = useState<StoredWinner>(() => {
-    let hasNew = false;
+    let rawStr: string | null = null;
     try {
-      hasNew = localStorage.getItem(WINNER_STORAGE_KEY) != null;
+      rawStr = localStorage.getItem(WINNER_STORAGE_KEY) ?? localStorage.getItem(LEGACY_WINNER_STORAGE_KEY);
     } catch {
       // ignore
     }
-    const loaded = loadJson(hasNew ? WINNER_STORAGE_KEY : LEGACY_WINNER_STORAGE_KEY, DEFAULT_WINNER);
-    // Older saves kept sheet-imported taken units inside `takenIds`
+    let parsedRaw: Partial<StoredWinner> | null = null;
+    if (rawStr) {
+      try {
+        parsedRaw = JSON.parse(rawStr) as Partial<StoredWinner>;
+      } catch {
+        parsedRaw = null;
+      }
+    }
+    const loaded: StoredWinner = parsedRaw ? { ...DEFAULT_WINNER, ...parsedRaw } : { ...DEFAULT_WINNER };
+    // Older saves kept sheet-imported taken units inside `takenIds` (check raw JSON before DEFAULT_WINNER spread!)
     const migrated =
-      loaded.sheetImport && !Array.isArray((loaded as Partial<StoredWinner>).sheetTakenIds)
-        ? { takenIds: [], sheetTakenIds: loaded.takenIds ?? [] }
+      parsedRaw?.sheetImport && !Array.isArray(parsedRaw.sheetTakenIds)
+        ? { takenIds: [], sheetTakenIds: parsedRaw.takenIds ?? [] }
         : {};
     return {
       ...DEFAULT_WINNER,
@@ -824,6 +832,7 @@ export default function App() {
             showParking={snapshot.showParking}
             showRoadLabels={snapshot.showRoadLabels}
             rightPanelOpen={!snapshot.balconyView && Boolean(selectedUnit || selectedBuilding)}
+            inBalconyView={Boolean(snapshot.balconyView)}
             sunDate={snapshot.sunDate}
             sunHour={snapshot.sunHour}
             sunRise={snapshot.sunRise}
@@ -874,6 +883,7 @@ export default function App() {
               compareIds={compareIds}
               wishlistIds={wishlistIds}
               takenSet={takenSet}
+              allowedUnitIds={allowedUnitIds}
               onSelectUnit={(u) => selectUnit(u)}
               onOpenUnit={(u, mode) => openUnitIn3D(u, mode)}
               onOpenFloor={(bid, fl, focusId) => openFloorIn3D(bid, fl, focusId)}
@@ -970,6 +980,7 @@ export default function App() {
           <ModeHint
             text={snapshot.hint}
             siteMode={isSiteMode}
+            rightPanelOpen={!snapshot.balconyView && Boolean(selectedUnit || selectedBuilding)}
             hideOnMobile={sidebarOpen || (!isSiteMode && snapshot.camMode === 'fps')}
           />
         </>
@@ -1042,6 +1053,7 @@ export default function App() {
           lang={lang}
           units={UNITS}
           takenCount={takenSet.size}
+          sheetTakenCount={winner.sheetTakenIds.length}
           activeImport={winner.sheetImport}
           onApply={(takenIds, meta) => {
             updateWinner((w) => ({ ...w, sheetTakenIds: takenIds, sheetImport: meta }));

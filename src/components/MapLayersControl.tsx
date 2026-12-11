@@ -11,6 +11,7 @@ interface MapLayersControlProps {
   showParking: boolean;
   showRoadLabels: boolean;
   rightPanelOpen: boolean;
+  inBalconyView?: boolean;
   sunDate: string;
   sunHour: number;
   sunRise: string;
@@ -96,6 +97,7 @@ export function MapLayersControl({
   showParking,
   showRoadLabels,
   rightPanelOpen,
+  inBalconyView = false,
   sunDate,
   sunHour,
   sunRise,
@@ -128,19 +130,32 @@ export function MapLayersControl({
   const togglePopover = (which: 'layers' | 'sun') =>
     setOpenPopover((cur) => (cur === which ? 'none' : which));
 
+  // Hide desktop landmark jumps when balcony HUD is active or below xl (1280px) while right panel is open;
+  // at 1280px+ with rightPanelOpen, md:left-[412px] md:right-[366px] + flex-wrap keeps both rows cleanly clear of sidebars!
+  const landmarkBarClass = inBalconyView
+    ? 'hidden'
+    : rightPanelOpen
+      ? 'hidden xl:flex'
+      : 'hidden lg:flex';
+  const popoverLandmarksClass = inBalconyView
+    ? ''
+    : rightPanelOpen
+      ? 'xl:hidden'
+      : 'lg:hidden';
+
   return (
     <div
-      className={`fixed z-20 transition-all duration-200 ${
+      className={`fixed z-20 pointer-events-none transition-all duration-200 ${
         rightPanelOpen
-          ? 'top-[62px] right-3 md:top-3 md:right-[366px]'
-          : 'top-[62px] right-3 md:top-3 md:right-3'
+          ? 'top-[calc(max(0.75rem,env(safe-area-inset-top))+4.1rem)] right-3 md:top-3 md:left-[412px] md:right-[366px]'
+          : 'top-[calc(max(0.75rem,env(safe-area-inset-top))+4.1rem)] right-3 md:top-3 md:left-[412px] md:right-3'
       }`}
     >
       {/* Unified Top-Right 3D Viewport Toolbar: Quick Landmarks + Sunlight + Map Layers */}
       <div className="flex items-center justify-end gap-1.5 flex-wrap">
         {/* Quick Camera View Jump Pills (Desktop / Tablet) */}
         <div
-          className="hidden lg:flex glass p-1 items-center gap-0.5 text-[11px] font-semibold"
+          className={`${landmarkBarClass} pointer-events-auto glass p-1 items-center gap-0.5 text-[11px] font-semibold`}
           role="group"
           aria-label={he ? 'נקודות מבט מהירות' : 'Quick camera views'}
         >
@@ -165,7 +180,7 @@ export function MapLayersControl({
           aria-expanded={openPopover === 'sun'}
           aria-label={he ? 'סימולטור שמש וצל' : 'Toggle 3D sunlight simulator'}
           data-testid="map-sun-btn"
-          className={`hidden md:inline-flex glass px-2.5 py-1.5 items-center gap-1.5 text-xs font-semibold cursor-pointer transition hover:bg-slate-800/95 ${
+          className={`hidden md:inline-flex pointer-events-auto glass px-2.5 py-1.5 items-center gap-1.5 text-xs font-semibold cursor-pointer transition hover:bg-slate-800/95 ${
             openPopover === 'sun' ? 'ring-1 ring-amber-400/60 text-amber-200' : 'text-amber-200/90'
           }`}
         >
@@ -180,7 +195,7 @@ export function MapLayersControl({
           aria-expanded={openPopover === 'layers'}
           aria-label={he ? 'שכבות מפה' : 'Map layers'}
           data-testid="map-layers-btn"
-          className={`glass px-3 py-1.5 flex items-center gap-2 text-xs font-bold cursor-pointer transition hover:bg-slate-800/95 ${
+          className={`pointer-events-auto glass px-3 py-1.5 flex items-center gap-2 text-xs font-bold cursor-pointer transition hover:bg-slate-800/95 ${
             openPopover === 'layers' ? 'ring-1 ring-amber-400/60 text-amber-200' : 'text-slate-100'
           }`}
         >
@@ -192,7 +207,7 @@ export function MapLayersControl({
 
       {/* Sunlight Popover */}
       {openPopover === 'sun' && (
-        <div className="glass mt-2 w-[280px] p-2.5 shadow-2xl ms-auto">
+        <div className="pointer-events-auto glass mt-2 w-[280px] p-2.5 shadow-2xl ms-auto">
           <SunPanel
             compact
             dateISO={sunDate}
@@ -210,7 +225,7 @@ export function MapLayersControl({
       {openPopover === 'layers' && (
         <div
           data-testid="map-layers-panel"
-          className="glass mt-2 w-[278px] p-3 space-y-3 text-xs shadow-2xl ms-auto"
+          className="pointer-events-auto glass mt-2 w-[278px] p-3 space-y-3 text-xs shadow-2xl ms-auto"
         >
           <div className="flex items-center justify-between">
             <span className="font-bold text-slate-100">
@@ -249,7 +264,7 @@ export function MapLayersControl({
           </div>
 
           {/* Mobile / Compact Quick Landmark Jumps inside Layers panel */}
-          <div className="lg:hidden pt-2 border-t border-white/10">
+          <div className={`${popoverLandmarksClass} pt-2 border-t border-white/10`}>
             <div className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wide mb-1.5">
               {he ? 'קפיצה מהירה במפה' : 'Quick Map Views'}
             </div>

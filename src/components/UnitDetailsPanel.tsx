@@ -24,6 +24,7 @@ interface UnitDetailsPanelProps {
   compareIds: string[];
   wishlistIds: Set<string>;
   takenSet: Set<string>;
+  allowedUnitIds: Set<string> | null;
   onSelectUnit: (unit: InventoryUnit) => void;
   onOpenUnit: (unit: InventoryUnit, mode: CameraMode) => void;
   onOpenFloor: (buildingId: string, floor: number, focusUnitId?: string) => void;
@@ -75,6 +76,7 @@ export function UnitDetailsPanel({
   compareIds,
   wishlistIds,
   takenSet,
+  allowedUnitIds,
   onSelectUnit,
   onOpenUnit,
   onOpenFloor,
@@ -209,11 +211,13 @@ export function UnitDetailsPanel({
                   ⚠{' '}
                 </span>
               )}
-              {AIR_DIRS.map((d) => (
-                <span key={d} className={`dir ${u.air.includes(d) ? 'on' : ''}`}>
-                  {d}
-                </span>
-              ))}
+              <span dir="ltr" className="inline-block">
+                {AIR_DIRS.map((d) => (
+                  <span key={d} className={`dir ${u.air.includes(d) ? 'on' : ''}`}>
+                    {d}
+                  </span>
+                ))}
+              </span>
             </dd>
             {bear != null && (
               <>
@@ -243,7 +247,10 @@ export function UnitDetailsPanel({
                     </span>
                   ) : view.facingBuildingId ? (
                     <span className="text-amber-200">
-                      {t(lang, 'facesBldg')} {view.facingBuildingId} · {view.facingDistanceM} m
+                      {t(lang, 'facesBldg')} {view.facingBuildingId} ·{' '}
+                      <span dir="ltr">
+                        {view.facingDistanceM} {lang === 'he' ? 'מ׳' : 'm'}
+                      </span>
                     </span>
                   ) : (
                     '—'
@@ -274,14 +281,19 @@ export function UnitDetailsPanel({
                     <dt className="text-slate-400">{t(lang, 'neighborAhead')}</dt>
                     <dd className="font-semibold text-end text-amber-200/90 text-[11px]">
                       {lang === 'he' ? view.blockingNeighbor.labelHe : view.blockingNeighbor.labelEn} ·{' '}
-                      {view.blockingNeighbor.distM} m
+                      <span dir="ltr">
+                        {view.blockingNeighbor.distM} {lang === 'he' ? 'מ׳' : 'm'}
+                      </span>
                     </dd>
                   </>
                 )}
 
                 <dt className="text-slate-400">{t(lang, 'hwy4Dist')}</dt>
                 <dd className="font-semibold text-end text-slate-300">
-                  🛣️ {view.highway4DistM} m{' '}
+                  🛣️{' '}
+                  <span dir="ltr">
+                    {view.highway4DistM} {lang === 'he' ? 'מ׳' : 'm'}
+                  </span>{' '}
                   <span className="text-[10.5px] text-slate-400 font-normal">
                     (
                     {view.highway4DistM >= 450
@@ -303,7 +315,7 @@ export function UnitDetailsPanel({
             <dt className="text-slate-400">{t(lang, 'price')}</dt>
             <dd className="font-semibold text-end">
               {u.price ? (
-                fmtILS(u.price)
+                <span dir="ltr">{fmtILS(u.price)}</span>
               ) : (
                 <span className="text-slate-400 font-normal">{t(lang, 'noTargetPrice')}</span>
               )}
@@ -311,7 +323,9 @@ export function UnitDetailsPanel({
             {u.ppm != null && (
               <>
                 <dt className="text-slate-400">{t(lang, 'perSqm')}</dt>
-                <dd className="font-semibold text-end">{fmtILS(u.ppm)}</dd>
+                <dd className="font-semibold text-end">
+                  <span dir="ltr">{fmtILS(u.ppm)}</span>
+                </dd>
               </>
             )}
             {fin && (
@@ -327,7 +341,8 @@ export function UnitDetailsPanel({
                           : 'text-rose-300'
                     }
                   >
-                    {fmtILS(fin.monthlyPayment)}/mo ·{' '}
+                    <span dir="ltr">{fmtILS(fin.monthlyPayment)}</span>
+                    {lang === 'he' ? '/חודש' : '/mo'} ·{' '}
                     {fin.fit === 'fit'
                       ? t(lang, 'budgetFit')
                       : fin.fit === 'tight'
@@ -482,13 +497,23 @@ export function UnitDetailsPanel({
               </span>
             </div>
             <div className="text-[11px] text-slate-400">
-              {bUnits.filter((x) => matchesFilters(x, filters)).length} / {bUnits.length}
+              <span dir="ltr">
+                {
+                  bUnits.filter(
+                    (x) =>
+                      matchesFilters(x, filters) &&
+                      !takenSet.has(x.id) &&
+                      (allowedUnitIds === null || allowedUnitIds.has(x.id)),
+                  ).length
+                }{' '}
+                / {bUnits.length}
+              </span>
             </div>
           </div>
           <div className="text-[11px] text-slate-400 mb-2">
             {lang === 'he'
               ? 'קומות × דירות (מס׳ דירה · חדרים). עמום = מסונן או תפוס.'
-              : 'Floors × apartments (apartment no. · rooms). Faded = filtered out.'}
+              : 'Floors × apartments (apartment no. · rooms). Faded = filtered out or taken.'}
           </div>
 
           {bFloors.map((f) => {
@@ -503,7 +528,10 @@ export function UnitDetailsPanel({
                   {floorShort(f)}
                 </div>
                 {fu.map((cell) => {
-                  const hit = matchesFilters(cell, filters) && !takenSet.has(cell.id);
+                  const hit =
+                    matchesFilters(cell, filters) &&
+                    !takenSet.has(cell.id) &&
+                    (allowedUnitIds === null || allowedUnitIds.has(cell.id));
                   return (
                     <button
                       key={cell.id}
@@ -515,11 +543,15 @@ export function UnitDetailsPanel({
                           background: roomColor(cell.rooms),
                         } as CSSProperties
                       }
-                      title={`Apt ${cell.apt} · ${cell.type} · ${cell.area} m² · air ${cell.air}`}
+                      title={
+                        lang === 'he'
+                          ? `דירה ${cell.apt} · ${cell.type} · ${cell.area} מ״ר · אוויר ${cell.air}`
+                          : `Apt ${cell.apt} · ${cell.type} · ${cell.area} m² · air ${cell.air}`
+                      }
                       className={`stack-cell ${hit ? '' : 'dim'} ${selectedUnit?.id === cell.id ? 'on' : ''}`}
                     >
                       {cell.apt}
-                      <span>{takenSet.has(cell.id) ? '✕' : `${cell.rooms}r`}</span>
+                      <span>{takenSet.has(cell.id) ? '✕' : lang === 'he' ? `${cell.rooms} ח׳` : `${cell.rooms}r`}</span>
                     </button>
                   );
                 })}
