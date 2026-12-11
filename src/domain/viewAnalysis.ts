@@ -3,7 +3,7 @@ import type { BuildingDef, CardinalDir, InventoryUnit } from '../types/site';
 import { baseFloor, FLOOR_H } from './explorer';
 import { evaluateUnitFinance, type FinanceProfile } from './finance';
 import type { I18nKey } from './i18n';
-import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, rayIntersectPolygon } from './neotNavon';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLAN_FACILITY_BUILDINGS, rayIntersectPolygon } from './neotNavon';
 import { computeBalconyBearing, facadeDistance } from './orientation';
 
 export type SeaViewLevel = 'direct' | 'partial' | 'none';
@@ -56,6 +56,16 @@ const NEIGHBOR_OBSTACLES: NeighborObstacle[] = [
     floors: m.storeys,
     topY: m.heightM,
     hit: (ox: number, oy: number, dx: number, dy: number) => rayIntersectPolygon(ox, oy, dx, dy, m.poly),
+  })),
+  // Public, commercial and employment buildings on the plan's facility plots (open courts have no height)
+  ...PLAN_FACILITY_BUILDINGS.filter((b) => b.storeys > 0).map((b) => ({
+    id: b.key,
+    labelEn: b.labelEn,
+    labelHe: b.labelHe,
+    developerEn: 'Haifa Municipality (zoning plan 304-0086512)',
+    floors: b.storeys,
+    topY: b.heightM,
+    hit: (ox: number, oy: number, dx: number, dy: number) => rayIntersectPolygon(ox, oy, dx, dy, b.poly),
   })),
 ];
 
