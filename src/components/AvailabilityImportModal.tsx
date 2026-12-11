@@ -16,6 +16,7 @@ interface AvailabilityImportModalProps {
   lang: Lang;
   units: InventoryUnit[];
   takenCount: number;
+  sheetTakenCount: number;
   activeImport: SheetImportMeta | null;
   onApply: (takenIds: string[], meta: SheetImportMeta) => void;
   onClearAvailability: () => void;
@@ -26,6 +27,7 @@ export function AvailabilityImportModal({
   lang,
   units,
   takenCount,
+  sheetTakenCount,
   activeImport,
   onApply,
   onClearAvailability,
@@ -90,6 +92,7 @@ export function AvailabilityImportModal({
     async (file: File) => {
       setError(null);
       setBusy(true);
+      modeTouched.current = false;
       try {
         const res = await parseAvailabilityFile(file, units);
         setFileName(file.name);
@@ -103,6 +106,8 @@ export function AvailabilityImportModal({
           );
         }
       } catch (e) {
+        setParsed(null);
+        setFileName('');
         setError(
           he
             ? `שגיאה בקריאת הקובץ: ${e instanceof Error ? e.message : 'פורמט לא נתמך'}`
@@ -121,6 +126,7 @@ export function AvailabilityImportModal({
     if (!value.trim()) {
       setParsed(null);
       setFileName('');
+      modeTouched.current = false;
       return;
     }
     const res = parseAvailabilityRows(parseDelimitedText(value), units);
@@ -144,7 +150,7 @@ export function AvailabilityImportModal({
     a.href = url;
     a.download = 'shmurat-almogim-available-sample.csv';
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleApply = () => {
@@ -200,7 +206,7 @@ export function AvailabilityImportModal({
         {/* Body */}
         <div className="p-4 overflow-y-auto custom-scroll space-y-3.5 text-xs">
           {/* Active imported sheet banner */}
-          {(activeImport || takenCount > 0) && (
+          {(activeImport || sheetTakenCount > 0) && (
             <div className="rounded-xl bg-emerald-500/12 border border-emerald-400/30 px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap">
               <div className="text-[11.5px] text-emerald-200">
                 <strong className="font-bold">
@@ -216,13 +222,20 @@ export function AvailabilityImportModal({
                 type="button"
                 onClick={() => {
                   onClearAvailability();
+                  modeTouched.current = false;
                   setParsed(null);
                   setPasteText('');
                   setFileName('');
                 }}
                 className="btn !py-1 !px-2.5 text-[11px] !border-rose-400/40 !text-rose-200 hover:!bg-rose-500/20"
               >
-                {he ? 'איפוס (הצג את כל 406)' : 'Reset (Show all 406)'}
+                {takenCount > sheetTakenCount
+                  ? he
+                    ? 'נקה גיליון מיובא'
+                    : 'Clear imported sheet'
+                  : he
+                    ? 'איפוס (הצג את כל 406)'
+                    : 'Reset (Show all 406)'}
               </button>
             </div>
           )}

@@ -119,4 +119,29 @@ describe('spreadsheetImport — Leftover / Taken Apartment Availability Importer
     expect(decodeSheetText(cp1255)).toBe('בניין');
     expect(decodeSheetText(new TextEncoder().encode('דירה').buffer as ArrayBuffer)).toBe('דירה');
   });
+
+  it('correctly interprets inverted "Sold?" (נמכרה) status headers without flipping availability', () => {
+    const parsed = parseAvailabilityRows(
+      parseDelimitedText('מס. בניין,מס. דירה,נמכרה\nA1,45,כן\nA1,46,לא\nA7,55,true\nA7,56,false'),
+      UNITS,
+    );
+    expect(parsed.matchedIds).toEqual(['A1-45', 'A1-46', 'A7-55', 'A7-56']);
+    expect(parsed.explicitTakenIds).toEqual(['A1-45', 'A7-55']);
+    expect(parsed.explicitAvailableIds).toEqual(['A1-46', 'A7-56']);
+    expect(parsed.suggestedMode).toBe('status-column');
+    const taken = computeTakenIdsFromImport(parsed, 'status-column', UNITS);
+    expect(taken).toEqual(['A1-45', 'A7-55']);
+  });
+
+  it('reconciles duplicate rows with conflicting statuses (last row wins) and prefers letter-form building IDs', () => {
+    const dup = parseAvailabilityRows(
+      parseDelimitedText('בניין,דירה,סטטוס\nA1,45,זמינה\nA1,45,נמכרה\nA1,46,נמכרה\nA1,46,זמינה'),
+      UNITS,
+    );
+    expect(dup.explicitTakenIds).toEqual(['A1-45']);
+    expect(dup.explicitAvailableIds).toEqual(['A1-46']);
+
+    const noHeader = parseAvailabilityRows(parseDelimitedText('4,14C,9\n5,A1,45'), UNITS);
+    expect(noHeader.matchedIds).toEqual(['C14-9', 'A1-45']);
+  });
 });
