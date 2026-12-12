@@ -34,7 +34,10 @@ Config lives in `src/config/cloud.ts` (public URL + publishable key; override wi
 `VITE_SUPABASE_ANON_KEY`). With no config the app runs in guest mode, exactly as before.
 
 One-time setup in the Supabase dashboard:
-1. **SQL Editor:** run `supabase/schema.sql` (table + row-level security: each user sees only their rows).
+1. **SQL Editor:** run `supabase/schema.sql` (`app_users` approval list + `user_state`, with row-level security), then
+   make yourself admin: `update public.app_users set approved = true, is_admin = true where email = '<your email>';`
+   (sign in once first so your row exists). New sign-ups see "Waiting for approval" until an admin approves them
+   in the app (account menu → Manage users).
 2. **Authentication → URL Configuration:** set Site URL to the main deployment and add every deployment
    (`https://almogim-3d-walkthrough.pages.dev/**`, `https://*.almogim-3d-walkthrough.pages.dev/**`,
    the GitHub Pages URL, `http://localhost:5173/**`) to Redirect URLs.

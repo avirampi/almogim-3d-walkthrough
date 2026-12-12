@@ -458,7 +458,7 @@ export function SiteExplorer({
               >
                 {he ? 'EN' : 'עב'}
               </button>
-              <AccountButton lang={lang} className="hidden md:block" />
+              <AccountButton lang={lang} className="hidden md:flex" />
               <button
                 type="button"
                 onClick={onOpenModels}

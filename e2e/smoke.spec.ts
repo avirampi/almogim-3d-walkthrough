@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { gotoApp, signInForTests } from './auth';
+
+test.beforeEach(async ({ page }) => {
+  await signInForTests(page);
+});
 
 test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surroundings, Hebrew RTL), Compare, and 3D Walkthrough load with zero errors', async ({
   page,
@@ -9,7 +14,7 @@ test('Desktop: Site explorer, Winner tools (Budget, Wishlist, Taken, Surrounding
     if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
   });
 
-  await page.goto('/');
+  await gotoApp(page);
 
   // 1. Site Explorer loads with 406 units, queue #249/325 & WebGL canvas
   const explorer = page.getByRole('region', { name: 'Site and Units Explorer' });
@@ -115,7 +120,7 @@ test('Desktop: Map Layers switcher (Satellite, Hybrid, Street Map, Plot Plan) an
     if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
   });
 
-  await page.goto('/');
+  await gotoApp(page);
   await expect(page.locator('#canvas-container canvas')).toBeVisible();
 
   const layersBtn = page.getByTestId('map-layers-btn');
@@ -201,7 +206,7 @@ test('Desktop: Full-page apartments list supports one-click taken, undo, paste l
     if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
   });
 
-  await page.goto('/');
+  await gotoApp(page);
   const explorer = page.getByRole('region', { name: 'Site and Units Explorer' });
   await expect(explorer.getByText('Shmurat Almogim')).toBeVisible();
   await explorer.getByTestId('open-full-list').click();

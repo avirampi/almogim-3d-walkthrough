@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CLOUD_ENABLED } from '../config/cloud';
 import type { Lang } from '../domain/i18n';
+import { AdminUsersPanel } from './AdminUsersPanel';
 import {
   getCloudState,
+  listAppUsers,
   sendSignInLink,
   signOut,
   subscribeCloudState,
@@ -19,7 +21,8 @@ const TEXT = {
   en: {
     signIn: 'Sign in',
     title: 'Sign in to sync',
-    blurb: 'Your wishlist, taken marks and budget follow you to every device. We email you a one-time link, no password.',
+    blurb:
+      'Your wishlist, taken marks and budget follow you to every device. We email you a one-time link, no password.',
     email: 'Email',
     send: 'Email me a link',
     sending: 'Sending…',
@@ -30,7 +33,8 @@ const TEXT = {
     error: 'Sync failed',
     retry: 'Retry',
     signOut: 'Sign out',
-    signOutNote: 'Your data stays in this browser too.',
+    manageUsers: 'Manage users',
+    signOutNote: 'You will need to sign in again to open the app.',
   },
   he: {
     signIn: 'כניסה',
@@ -46,7 +50,8 @@ const TEXT = {
     error: 'הסנכרון נכשל',
     retry: 'נסו שוב',
     signOut: 'יציאה',
-    signOutNote: 'הנתונים נשארים גם בדפדפן הזה.',
+    manageUsers: 'ניהול משתמשים',
+    signOutNote: 'כדי לפתוח שוב את האפליקציה יהיה צורך להתחבר.',
   },
 } as const;
 
@@ -57,10 +62,23 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
   const [email, setEmail] = useState('');
   const [phase, setPhase] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [formError, setFormError] = useState<string | null>(null);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const tx = TEXT[lang];
 
   useEffect(() => subscribeCloudState(setCloud), []);
+  // Admins see how many accounts are waiting for approval.
+  useEffect(() => {
+    if (!cloud.isAdmin) return;
+    const load = () =>
+      listAppUsers()
+        .then((list) => setPendingCount(list.filter((u) => !u.approved && !u.is_admin).length))
+        .catch(() => {});
+    void load();
+    const id = setInterval(load, 60_000);
+    return () => clearInterval(id);
+  }, [cloud.isAdmin]);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
@@ -96,7 +114,7 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
     cloud.status === 'error' ? 'bg-rose-400' : cloud.status === 'syncing' ? 'bg-amber-300' : 'bg-emerald-400';
 
   return (
-    <div ref={rootRef} className={`relative ${className}`}>
+    <div ref={rootRef} className={`relative items-center gap-1 ${className || 'flex'}`}>
       <button
         type="button"
         data-testid="account-button"
@@ -110,11 +128,36 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
           <>
             <span className={`w-2 h-2 rounded-full ${dot}`} aria-hidden />
             <span className="uppercase">{cloud.email!.charAt(0)}</span>
+            {cloud.isAdmin && pendingCount > 0 && (
+              <span
+                data-testid="pending-users-badge"
+                className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-slate-900 text-[10.5px] leading-[18px] text-center"
+              >
+                {pendingCount}
+              </span>
+            )}
           </>
         ) : (
           tx.signIn
         )}
       </button>
+      {signedIn && (
+        <button
+          type="button"
+          data-testid="sign-out-button"
+          onClick={() => {
+            setOpen(false);
+            setPhase('idle');
+            void signOut();
+          }}
+          title={tx.signOut}
+          aria-label={tx.signOut}
+          className="btn !py-1.5 !px-2.5 min-h-[36px] text-[12px] font-bold whitespace-nowrap"
+        >
+          <span aria-hidden>⎋</span>
+          <span className="hidden sm:inline ms-1">{tx.signOut}</span>
+        </button>
+      )}
       {open && (
         <div
           role="dialog"
@@ -133,12 +176,30 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
                   {cloud.status === 'syncing' ? tx.syncing : cloud.status === 'error' ? tx.error : tx.synced}
                 </span>
                 {cloud.status === 'error' && (
-                  <button type="button" className="btn !py-0.5 !px-2 text-[11px] ms-auto" onClick={() => void syncNow()}>
+                  <button
+                    type="button"
+                    className="btn !py-0.5 !px-2 text-[11px] ms-auto"
+                    onClick={() => void syncNow()}
+                  >
                     {tx.retry}
                   </button>
                 )}
               </div>
               {cloud.error && <div className="text-rose-300 text-[11px] break-words">{cloud.error}</div>}
+              {cloud.isAdmin && (
+                <button
+                  type="button"
+                  data-testid="manage-users-button"
+                  className="btn primary mt-1"
+                  onClick={() => {
+                    setOpen(false);
+                    setAdminOpen(true);
+                  }}
+                >
+                  👥 {tx.manageUsers}
+                  {pendingCount > 0 ? ` (${pendingCount})` : ''}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn mt-1"
@@ -177,6 +238,9 @@ export function AccountButton({ lang, className = '' }: AccountButtonProps) {
             </form>
           )}
         </div>
+      )}
+      {adminOpen && (
+        <AdminUsersPanel lang={lang} onClose={() => setAdminOpen(false)} onPendingCount={setPendingCount} />
       )}
     </div>
   );
