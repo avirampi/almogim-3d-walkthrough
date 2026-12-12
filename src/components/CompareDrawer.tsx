@@ -1,5 +1,5 @@
 import { APARTMENTS } from '../data/apartments';
-import { floorName, fmtILS, MAX_COMPARE_UNITS, outdoorLabel, roomColor } from '../domain/explorer';
+import { floorName, fmtILS, MAX_COMPARE_UNITS, outdoorLabel, roomInk } from '../domain/explorer';
 import { evaluateUnitFinance, type FinanceProfile } from '../domain/finance';
 import { compass8Label, computeBalconyBearing } from '../domain/orientation';
 import type { ViewAnalysis } from '../domain/viewAnalysis';
@@ -119,7 +119,7 @@ export function CompareDrawer({
                 <tr>
                   <td className="py-2.5 pr-3 text-slate-400">Rooms</td>
                   {units.map((u) => (
-                    <td key={u.id} className="py-2.5 px-3 font-bold" style={{ color: roomColor(u.rooms) }}>
+                    <td key={u.id} className="py-2.5 px-3 font-bold" style={{ color: roomInk(u.rooms) }}>
                       {u.rooms} rooms
                     </td>
                   ))}

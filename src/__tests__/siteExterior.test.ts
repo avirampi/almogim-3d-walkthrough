@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { APARTMENTS } from '../data/apartments';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLACED_PLOT_RECTS } from '../domain/neotNavon';
 import {
   NEIGHBOR_CONTEXT_BLOCKS,
+  NEOT_NAVON_ROADS,
   SAMMY_OFER_STADIUM,
   SITE_GARAGE_RAMPS,
   SITE_GEO_ORIGIN,
@@ -17,7 +19,11 @@ import {
   getBuildingBalconyBearings,
 } from '../engine/buildingExteriorBuilder';
 import { latLonToTileFrac, worldToLatLon } from '../engine/mapTileLayers';
-import { buildResidentialFacadeBands, buildSiteSurroundings } from '../engine/siteEnvironment';
+import {
+  buildNeotNavonMassing,
+  buildResidentialFacadeBands,
+  buildSiteSurroundings,
+} from '../engine/siteEnvironment';
 import type { InventoryUnit } from '../types/site';
 
 function buildUnitsOn(): Record<string, InventoryUnit[]> {
@@ -127,7 +133,7 @@ describe('buildingExteriorBuilder', () => {
   });
 
   it('QA spatial & scale invariants: zero building-on-road overlaps, realistic parking scale, and 1:1 Haifa geodetic alignment', () => {
-    expect(SITE_PARKING_LOTS.length).toBe(6);
+    expect(SITE_PARKING_LOTS.length).toBe(5);
     expect(SITE_GARAGE_RAMPS.length).toBe(3);
 
     // 1. Verify realistic parking lot dimensions (5-6m single row, 15-16m double row) & no driveway blockage at wy = -34
@@ -203,25 +209,21 @@ describe('buildingExteriorBuilder', () => {
       { name: 'Coastal Railway', x: -1127, halfW: 7.0, yMin: -900, yMax: 1350 },
       { name: 'Highway 2', x: -1080, halfW: 15.0, yMin: -900, yMax: 1350 },
       { name: 'Coastal Spine', x: -790, halfW: 6.5, yMin: -395, yMax: 1080 },
-      { name: 'Highway 4', x: -495, halfW: 16.0, yMin: -900, yMax: 1350 },
-      { name: 'Neot Yam Blvd', x: -345, halfW: 7.0, yMin: -220, yMax: 610 },
-      { name: 'Shweger / Sammy Ofer Blvd', x: -129, halfW: 7.5, yMin: -240, yMax: 1320 },
-      { name: 'Benedikt St', x: 129, halfW: 7.0, yMin: -240, yMax: 610 },
-      { name: 'Neot Peres East Ring', x: 205, halfW: 6.5, yMin: 610, yMax: 1280 },
-      { name: 'Route 11', x: 314, halfW: 12.0, yMin: -900, yMax: 1350 },
+      { name: 'Highway 4', x: -560, halfW: 16.0, yMin: -900, yMax: 1350 },
     ];
     const ewRoads: { name: string; y: number; halfW: number; xMin: number; xMax: number }[] = [
-      { name: 'Yitzhak Navon Blvd', y: 119, halfW: 8.5, xMin: -495, xMax: 310 },
-      { name: 'South Park Rd', y: -150, halfW: 7.0, xMin: -495, xMax: 310 },
-      { name: 'Mid Neot Navon Cross', y: 250, halfW: 7.0, xMin: -495, xMax: 310 },
-      { name: 'North Neot Navon Rd', y: 388, halfW: 7.5, xMin: -495, xMax: 310 },
-      { name: 'Sammy Ofer South Rd', y: 610, halfW: 8.0, xMin: -495, xMax: 310 },
-      { name: 'Flieman Ave (Stadium N)', y: 1045, halfW: 8.0, xMin: -495, xMax: 205 },
-      { name: 'Coastal E-W S', y: 198, halfW: 7.0, xMin: -1165, xMax: -495 },
-      { name: 'Coastal E-W N', y: 510, halfW: 7.5, xMin: -1165, xMax: -495 },
-      { name: 'Coastal E-W MATAM N', y: 880, halfW: 7.0, xMin: -1165, xMax: -495 },
+      { name: 'Coastal E-W S', y: 198, halfW: 7.0, xMin: -1165, xMax: -575 },
+      { name: 'Coastal E-W N', y: 510, halfW: 7.5, xMin: -1165, xMax: -575 },
+      { name: 'Coastal E-W MATAM N', y: 880, halfW: 7.0, xMin: -1165, xMax: -575 },
     ];
-    for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
+    // Placed Neot Navon buildings (real footprints) as their bounding boxes, plus the remaining schematic blocks
+    const placed = NEOT_NAVON_MASSING.map((m) => {
+      const xs = m.poly.map((p) => p[0]);
+      const ys = m.poly.map((p) => p[1]);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      return { id: m.key, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, d: y1 - y0 };
+    });
+    for (const nb of [...CONTEXT_BLOCKS, ...placed]) {
       const bMinX = nb.cx - nb.w / 2;
       const bMaxX = nb.cx + nb.w / 2;
       const bMinY = nb.cy - nb.d / 2;
@@ -235,6 +237,19 @@ describe('buildingExteriorBuilder', () => {
         const xHits = bMaxX > rd.xMin && bMinX < rd.xMax;
         const yHits = bMaxY > rd.y - rd.halfW && bMinY < rd.y + rd.halfW;
         expect(xHits && yHits, `Building ${nb.id} must not overlap ${rd.name}`).toBe(false);
+      }
+      for (const rd of NEOT_NAVON_ROADS) {
+        for (let i = 0; i < rd.pts.length - 1; i++) {
+          const [ax, ay] = rd.pts[i];
+          const [bx, by] = rd.pts[i + 1];
+          const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2);
+          for (let k = 0; k <= n; k++) {
+            const x = ax + ((bx - ax) * k) / n;
+            const y = ay + ((by - ay) * k) / n;
+            const hit = x > bMinX - rd.w / 2 && x < bMaxX + rd.w / 2 && y > bMinY - rd.w / 2 && y < bMaxY + rd.w / 2;
+            if (hit) expect.fail(`Building ${nb.id} must not overlap ${rd.en}`);
+          }
+        }
       }
       // Must not overlap Sammy Ofer Stadium footprint
       const stadOverlap =
@@ -258,7 +273,16 @@ describe('buildingExteriorBuilder', () => {
     const bands = buildResidentialFacadeBands([], []);
     const counts = bands.children.map((m) => (m as THREE.InstancedMesh).count);
     expect(counts).toHaveLength(2);
-    expect(Math.min(...counts)).toBeGreaterThan(500);
+    // Neot Navon itself is drawn from traced footprints (buildNeotNavonMassing); bands cover the rest
+    expect(Math.min(...counts)).toBeGreaterThan(150);
+    const massing = buildNeotNavonMassing([], []);
+    // bodies, towers, slabs, public / commercial / employment buildings of the plan, and edges
+    expect(massing.children).toHaveLength(7);
+    for (const child of massing.children) {
+      const pos = (child as THREE.Mesh).geometry.getAttribute('position');
+      expect(pos.count).toBeGreaterThan(20);
+      for (let i = 0; i < pos.array.length; i += 97) expect(Number.isFinite(pos.array[i])).toBe(true);
+    }
 
     // 3. True 1:1 Haifa scale: coastal towers sit ~1,200 m west (~1.26 km to sea), Neot Peres extends north > +1100 m
     const minWx = Math.min(...NEIGHBOR_CONTEXT_BLOCKS.map((b) => b.cx));
@@ -291,6 +315,16 @@ describe('buildingExteriorBuilder', () => {
     for (const lbl of SITE_ROAD_LABELS) {
       expect(lbl.en.trim().length).toBeGreaterThan(0);
       expect(lbl.he.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps Almogim's parking bays off the other developers' plots (e.g. Shoval 228–229 to the south)", () => {
+    for (const lot of SITE_PARKING_LOTS) {
+      const [lx0, lx1, ly0, ly1] = [lot.cx - lot.w / 2, lot.cx + lot.w / 2, lot.cy - lot.d / 2, lot.cy + lot.d / 2];
+      for (const [x0, y0, x1, y1] of PLACED_PLOT_RECTS) {
+        const overlaps = lx0 < x1 && lx1 > x0 && ly0 < y1 && ly1 > y0;
+        expect(overlaps, `${lot.id} overlaps plot rect ${[x0, y0, x1, y1].join(',')}`).toBe(false);
+      }
     }
   });
 });

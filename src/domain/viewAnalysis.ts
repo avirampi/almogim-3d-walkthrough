@@ -1,9 +1,9 @@
-import { NEIGHBOR_CONTEXT_BLOCKS, type NeighborContextBlock } from '../data/neighborhoodData';
 import type { ApartmentDef } from '../types/apartment';
 import type { BuildingDef, CardinalDir, InventoryUnit } from '../types/site';
 import { baseFloor, FLOOR_H } from './explorer';
 import { evaluateUnitFinance, type FinanceProfile } from './finance';
 import type { I18nKey } from './i18n';
+import { CONTEXT_BLOCKS, NEOT_NAVON_MASSING, PLAN_FACILITY_BUILDINGS, rayIntersectPolygon } from './neotNavon';
 import { computeBalconyBearing, facadeDistance } from './orientation';
 
 export type SeaViewLevel = 'direct' | 'partial' | 'none';
@@ -16,6 +16,58 @@ export interface BlockingNeighborInfo {
   distM: number;
   floors: number;
 }
+
+/** A neighbouring building that can block a sightline: a schematic context block or a placed Neot Navon building. */
+interface NeighborObstacle {
+  id: string;
+  labelEn: string;
+  labelHe: string;
+  developerEn: string;
+  floors: number;
+  topY: number;
+  hit: (ox: number, oy: number, dx: number, dy: number) => number | null;
+}
+
+const NEIGHBOR_OBSTACLES: NeighborObstacle[] = [
+  ...CONTEXT_BLOCKS.map((nb) => ({
+    id: nb.id,
+    labelEn: nb.labelEn,
+    labelHe: nb.labelHe,
+    developerEn: nb.developerEn,
+    floors: nb.floors,
+    topY: nb.floors * FLOOR_H,
+    hit: (ox: number, oy: number, dx: number, dy: number) =>
+      rayIntersectAABB(
+        ox,
+        oy,
+        dx,
+        dy,
+        nb.cx - nb.w / 2,
+        nb.cx + nb.w / 2,
+        nb.cy - nb.d / 2,
+        nb.cy + nb.d / 2,
+      ),
+  })),
+  ...NEOT_NAVON_MASSING.map((m) => ({
+    id: m.key,
+    labelEn: m.labelEn,
+    labelHe: m.labelHe,
+    developerEn: m.developerEn,
+    floors: m.storeys,
+    topY: m.heightM,
+    hit: (ox: number, oy: number, dx: number, dy: number) => rayIntersectPolygon(ox, oy, dx, dy, m.poly),
+  })),
+  // Public, commercial and employment buildings on the plan's facility plots (open courts have no height)
+  ...PLAN_FACILITY_BUILDINGS.filter((b) => b.storeys > 0).map((b) => ({
+    id: b.key,
+    labelEn: b.labelEn,
+    labelHe: b.labelHe,
+    developerEn: 'Haifa Municipality (zoning plan 304-0086512)',
+    floors: b.storeys,
+    topY: b.heightM,
+    hit: (ox: number, oy: number, dx: number, dy: number) => rayIntersectPolygon(ox, oy, dx, dy, b.poly),
+  })),
+];
 
 export interface ViewAnalysis {
   balconyBearing: number | null;
@@ -36,7 +88,7 @@ export interface ViewAnalysis {
   seaViewPct: number;
   /** True if balcony directly overlooks the SW Neighborhood Park or central N-S Green Promenade with open frontage. */
   parkView: boolean;
-  /** Distance in metres from the unit's balcony facade to Highway 4 (wx = -495 m) for acoustic awareness. */
+  /** Distance in metres from the unit's balcony facade to Highway 4 (wx = -560 m) for acoustic awareness. */
   highway4DistM: number;
   seaBreeze: boolean;
   morningSun: boolean;
@@ -63,7 +115,7 @@ export interface SmartBadge {
 }
 
 const SEA_SHORELINE_X = -1258;
-const HIGHWAY_4_X = -495;
+const HIGHWAY_4_X = -560;
 
 /** Compute a reasonable outward bearing (0=N, 90=E, 180=S, 270=W) from air directions string (e.g. 'ESW') when blueprint bearing is absent. */
 export function fallbackBearingFromAir(air: string): number {
@@ -222,28 +274,16 @@ export function analyzeUnitView(
   }
 
   // 2. Surrounding Neot Navon neighbor tower blockage check (±22° fan within 240 m)
-  let blockingNb: { nb: NeighborContextBlock; dist: number } | null = null;
+  let blockingNb: { nb: NeighborObstacle; dist: number } | null = null;
   for (const deltaDeg of [-22, -11, 0, 11, 22]) {
     const r = ((effectiveBearing + deltaDeg) * Math.PI) / 180;
     const dx = Math.sin(r);
     const dy = Math.cos(r);
-    for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
-      const hit = rayIntersectAABB(
-        ox,
-        oy,
-        dx,
-        dy,
-        nb.cx - nb.w / 2,
-        nb.cx + nb.w / 2,
-        nb.cy - nb.d / 2,
-        nb.cy + nb.d / 2,
-      );
-      if (hit != null && hit <= 240) {
-        const nbTopY = nb.floors * FLOOR_H;
-        // Blocks view if neighbor roof rises above eye level
-        if (nbTopY >= eyeY - 1.0) {
-          if (!blockingNb || hit < blockingNb.dist) blockingNb = { nb, dist: hit };
-        }
+    for (const nb of NEIGHBOR_OBSTACLES) {
+      const hit = nb.hit(ox, oy, dx, dy);
+      // Blocks view if neighbor roof rises above eye level
+      if (hit != null && hit <= 240 && nb.topY >= eyeY - 1.0) {
+        if (!blockingNb || hit < blockingNb.dist) blockingNb = { nb, dist: hit };
       }
     }
   }
@@ -292,24 +332,11 @@ export function analyzeUnitView(
       }
       if (!blocked) {
         // Check against all Neot Navon & coastal corridor buildings (including WZN Neot Yam & Dado beach towers!)
-        for (const nb of NEIGHBOR_CONTEXT_BLOCKS) {
-          const hit = rayIntersectAABB(
-            seaOx,
-            seaOy,
-            dx,
-            dy,
-            nb.cx - nb.w / 2,
-            nb.cx + nb.w / 2,
-            nb.cy - nb.d / 2,
-            nb.cy + nb.d / 2,
-          );
-          if (hit != null && hit < tSea) {
-            const nbTopY = nb.floors * FLOOR_H;
-            const rayYAtHit = eyeY * (1 - hit / tSea);
-            if (nbTopY >= rayYAtHit) {
-              blocked = true;
-              break;
-            }
+        for (const nb of NEIGHBOR_OBSTACLES) {
+          const hit = nb.hit(seaOx, seaOy, dx, dy);
+          if (hit != null && hit < tSea && nb.topY >= eyeY * (1 - hit / tSea)) {
+            blocked = true;
+            break;
           }
         }
       }
@@ -325,14 +352,13 @@ export function analyzeUnitView(
   const clearsFacingRoof = !nearest || u.floor > nearest.b.maxFloor;
   const sampleX = ox + dx0 * 32;
   const sampleY = oy + dy0 * 32;
-  const hitsSwPark = sampleX >= -122 && sampleX <= -6 && sampleY >= -135 && sampleY <= -22;
-  const hitsGreenSpine = sampleX >= -16 && sampleX <= 16 && sampleY >= -125 && sampleY <= 95;
+  const hitsSwPark = sampleX >= -122 && sampleX <= -6 && sampleY >= -86 && sampleY <= -22;
+  const hitsGreenSpine = sampleX >= -16 && sampleX <= 16 && sampleY >= -86 && sampleY <= 95;
   const parkView = (hitsSwPark || hitsGreenSpine) && (!nearest || nearest.dist >= 32 || clearsFacingRoof);
 
   // Open view requires clearing internal buildings AND not being tightly boxed in (< 55 m) by a taller neighbor
   const tightlyBlockedByNeighbor = blockingNb != null && blockingNb.dist < 55;
-  const openView =
-    (clearsFacingRoof || (nearest != null && nearest.dist >= 55)) && !tightlyBlockedByNeighbor;
+  const openView = (clearsFacingRoof || (nearest != null && nearest.dist >= 55)) && !tightlyBlockedByNeighbor;
 
   return {
     balconyBearing: bear,
@@ -363,11 +389,7 @@ export function analyzeUnitView(
 }
 
 /** Auto-generates scannable buyer badges for quick decision-making. */
-export function computeUnitBadges(
-  u: InventoryUnit,
-  view: ViewAnalysis,
-  p25TargetPpm: number,
-): SmartBadge[] {
+export function computeUnitBadges(u: InventoryUnit, view: ViewAnalysis, p25TargetPpm: number): SmartBadge[] {
   const badges: SmartBadge[] = [];
   if (view.seaView === 'direct') badges.push({ key: 'badgeSeaView', tone: 'sky' });
   else if (view.seaView === 'partial') badges.push({ key: 'badgePartialSea', tone: 'sky' });

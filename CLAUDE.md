@@ -52,6 +52,7 @@ project/
 │   ├── fetch_plans.py              # Optional downloader for developer PDFs (blueprints/site/)
 │   ├── build_site_data.py          # Regenerates src/data/siteData.ts from local PDFs + apartment variants
 │   ├── build_project_units.py      # Regenerates src/data/projectUnits.ts from sources/neot-navon/
+│   ├── extract_eshel_g4.py         # Eshel ג'4 PDF → sources/neot-navon/eshel-2183/units.csv
 │   └── fetch_developer_docs.py     # Downloads every project's public docs (from projects.ts) to blueprints/<project>/
 └── blueprints/                     # Optional local sales-plan PDFs (git-ignored)
 ```
@@ -106,3 +107,11 @@ only). Units of non-Almogim projects carry `project` and ids `${project}:${b}-${
 python tools/build_project_units.py      # asserts the published unit counts and room mix
 python tools/fetch_developer_docs.py     # optional: download every project's PDFs to blueprints/<project>/
 ```
+
+### Placed buildings of the other developers
+
+`tools/build_neot_navon_plan.py` georeferences zoning plan 304-0086512 and the neighbourhood map (from
+`blueprints/`, git-ignored) and writes `src/data/neotNavonPlan.ts` (31 plots + 153 traced footprints). Never edit it
+by hand. `src/data/neotNavonPlots.ts` lists every plot's developer, tender and storeys. `src/domain/neotNavon.ts` turns them into `NEOT_NAVON_MASSING` (storeys from `projectBuildings.ts`) used by
+the 3D scene, sun hours and view analysis, and `CONTEXT_BLOCKS` (schematic blocks minus those replaced).
+Open validation items and their status: `docs/TODO.md`.

@@ -142,11 +142,16 @@ test('Desktop: Map Layers switcher (Satellite, Hybrid, Street Map, Plot Plan) an
 
   // Toggle 3D overlays cleanly
   const checkboxes = layersPanel.locator('input[type="checkbox"]');
-  await expect(checkboxes).toHaveCount(3);
+  await expect(checkboxes).toHaveCount(4);
   await checkboxes.nth(1).click(); // Parking Lots & Garages off
   await checkboxes.nth(2).click(); // Road & Street Names off
   await checkboxes.nth(1).click(); // back on
   await checkboxes.nth(2).click(); // back on
+  // Plot Numbers (zoning plan) layer toggles on and off
+  await checkboxes.nth(3).click();
+  await expect(checkboxes.nth(3)).toBeChecked();
+  await checkboxes.nth(3).click();
+  await expect(checkboxes.nth(3)).not.toBeChecked();
   await layersBtn.click(); // close layers panel
 
   // Test "Stand on Balcony" 3D first-person viewpoint, floor stepping, neighbor toggle & exit
