@@ -10,6 +10,7 @@ import { CompassHud } from './components/CompassHud';
 import { MapLayersControl } from './components/MapLayersControl';
 import { MobileJoystick } from './components/MobileJoystick';
 import { ModeHint } from './components/ModeHint';
+import { createHintStore, sameSnapshotExceptHint } from './components/hintStore';
 import { NeighborhoodModal } from './components/NeighborhoodModal';
 import { SiteExplorer } from './components/SiteExplorer';
 import { UnitDetailsPanel } from './components/UnitDetailsPanel';
@@ -176,6 +177,12 @@ export default function App() {
   const labelsHostRef = useRef<HTMLDivElement | null>(null);
   const compassDialRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<WalkthroughEngine | null>(null);
+  // The compass HUD unmounts while the full apartments list is open; a callback ref hands every
+  // new dial element to the engine (a plain ref left it rotating a detached node).
+  const setCompassDial = useCallback((el: HTMLDivElement | null) => {
+    compassDialRef.current = el;
+    engineRef.current?.setCompassElement(el);
+  }, []);
 
   const [lang, setLang] = useState<Lang>(() => {
     try {
@@ -190,6 +197,15 @@ export default function App() {
     }
   });
   const [snapshot, setSnapshot] = useState<EngineSnapshot>(INITIAL_SNAPSHOT);
+  const [hintStore] = useState(() => createHintStore(INITIAL_SNAPSHOT.hint));
+  // Hover over buildings only changes the hint: update the hint store and skip the app-wide re-render.
+  const onEngineSnapshot = useCallback(
+    (next: EngineSnapshot) => {
+      hintStore.set(next.hint);
+      setSnapshot((prev) => (sameSnapshotExceptHint(prev, next) ? prev : next));
+    },
+    [hintStore],
+  );
   const [filters, setFilters] = useState<ExplorerFilters>(() =>
     loadJson(FILTERS_STORAGE_KEY, { ...FILTER_DEFAULT }),
   );
@@ -487,7 +503,7 @@ export default function App() {
   useEffect(() => {
     if (!canvasHostRef.current || !labelsHostRef.current) return;
     const engine = new WalkthroughEngine(canvasHostRef.current, labelsHostRef.current, {
-      onSnapshot: setSnapshot,
+      onSnapshot: onEngineSnapshot,
       onSitePickUnit: (unitId) => {
         const u = UNIT_BY_ID[unitId];
         if (u) selectUnit(u);
@@ -550,7 +566,7 @@ export default function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, [selectUnit, selectBuilding, openUnitIn3D]);
+  }, [selectUnit, selectBuilding, openUnitIn3D, onEngineSnapshot]);
 
   // Compute extra-filtered allowed unit IDs so 3D buildings showcase ONLY available / matching units!
   const allowedUnitIds = useMemo<Set<string> | null>(() => {
@@ -983,7 +999,7 @@ export default function App() {
       {!listPageOpen && (
         <>
           <CompassHud
-            dialRef={compassDialRef}
+            dialRef={setCompassDial}
             siteMode={isSiteMode}
             fpsMobile={!isSiteMode && snapshot.camMode === 'fps'}
             hideOnMobile={
@@ -991,7 +1007,7 @@ export default function App() {
             }
           />
           <ModeHint
-            text={snapshot.hint}
+            store={hintStore}
             siteMode={isSiteMode}
             rightPanelOpen={!snapshot.balconyView && Boolean(selectedUnit || selectedBuilding)}
             hideOnMobile={sidebarOpen || (!isSiteMode && snapshot.camMode === 'fps')}

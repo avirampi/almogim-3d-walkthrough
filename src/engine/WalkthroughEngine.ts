@@ -83,6 +83,11 @@ for (const u of UNITS) {
 }
 export const SITE_CENTER = computeSiteCenter(SORTED_BUILDINGS);
 
+/** Redraw interval while nothing changes (~5 fps keeps traffic and the train moving). */
+const IDLE_FRAME_MS = 200;
+/** Upper bound on shadow-map staleness while the camera moves without other scene changes. */
+const SHADOW_REFRESH_MS = 250;
+
 const SITE_HINT_EN = 'Click a building or an apartment · drag to orbit · right-drag to pan · scroll to zoom';
 const SITE_HINT_HE = 'לחצו על בניין או דירה · גרירה לסיבוב · כפתור ימני להזזה · גלגלת לזום';
 const ALIGN_STEPS = [
@@ -211,6 +216,19 @@ export class WalkthroughEngine {
   private lang: 'en' | 'he' = 'en';
   private readonly lowPower: boolean;
   private lastRenderMs = -Infinity;
+  /**
+   * On-demand rendering: a frame is drawn when the camera moved or something called
+   * invalidate(); otherwise the scene only ticks at IDLE_FRAME_MS so traffic, the train and
+   * late-loading textures still update without redrawing everything 60 times a second.
+   */
+  private needsRender = true;
+  /** Shadow maps are cached and redrawn only after invalidate() or every SHADOW_REFRESH_MS. */
+  private needsShadow = true;
+  private lastShadowMs = -Infinity;
+  private lastRenderedCam: THREE.Camera | null = null;
+  private readonly lastCamPos = new THREE.Vector3();
+  private readonly lastCamQuat = new THREE.Quaternion();
+  private readonly lastCamProj = new THREE.Matrix4();
 
   private readonly keys: Record<string, boolean> = {};
   private readonly joyMove = { forward: 0, right: 0 };
@@ -241,6 +259,8 @@ export class WalkthroughEngine {
   private suspended = false;
 
   private compassDialEl: HTMLElement | null = null;
+  /** Unwrapped dial angle, so the CSS transition never spins the long way across ±180°. */
+  private compassRad: number | null = null;
   private rightPanelOpen = false;
 
   constructor(
@@ -266,6 +286,7 @@ export class WalkthroughEngine {
     this.renderer.setPixelRatio(this.lowPower ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = !this.lowPower;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.96;
     container.appendChild(this.renderer.domElement);
@@ -367,12 +388,16 @@ export class WalkthroughEngine {
     this.animate();
   }
 
+  /** Called by the compass HUD's ref on every mount, so a remounted dial keeps turning. */
   setCompassElement(el: HTMLElement | null): void {
     this.compassDialEl = el;
+    this.compassRad = null;
+    this.invalidate(false);
   }
 
   setRightPanelOpen(open: boolean): void {
     this.rightPanelOpen = open;
+    this.invalidate(false);
   }
 
   /** Set analog movement vector for mobile virtual joystick in Walk mode (range [-1, 1]). */
@@ -679,6 +704,7 @@ export class WalkthroughEngine {
     selectedFloor: number | null,
     allowedUnitIds: Set<string> | null = null,
   ): void {
+    this.invalidate();
     this.currentFilters = filters;
     this.allowedUnitIds = allowedUnitIds;
     this.selectedBuilding = selectedBuilding;
@@ -1050,6 +1076,7 @@ export class WalkthroughEngine {
   }
 
   toggleMeasure(): void {
+    this.invalidate();
     if (this.clickTool === 'measure') {
       this.setClickTool(null);
       return;
@@ -1124,6 +1151,7 @@ export class WalkthroughEngine {
   }
 
   async resetUnderlay(): Promise<void> {
+    this.invalidate();
     await idbDel(this.currentAptKey);
     this.cancelClickTools();
     await this.loadUnderlayForApt(this.currentAptKey);
@@ -1699,6 +1727,7 @@ export class WalkthroughEngine {
   };
 
   private readonly onWheel = (e: WheelEvent) => {
+    this.invalidate(false);
     if (this.appMode === 'site' && this.balconyView) {
       e.preventDefault();
       this.adjustBalconyZoom(Math.sign(e.deltaY) * 3);
@@ -1725,6 +1754,7 @@ export class WalkthroughEngine {
   };
 
   private readonly onPointerDown = (e: PointerEvent) => {
+    this.invalidate(false);
     this.downPos = { x: e.clientX, y: e.clientY };
     if (this.clickTool) return;
     const isLookMode =
@@ -1857,6 +1887,7 @@ export class WalkthroughEngine {
   };
 
   private readonly onResize = () => {
+    this.invalidate();
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.camera.aspect = w / h;
@@ -1894,6 +1925,7 @@ export class WalkthroughEngine {
   setSuspended(suspended: boolean): void {
     this.suspended = suspended;
     if (!suspended) this.lastFrameMs = typeof performance !== 'undefined' ? performance.now() : this.lastFrameMs;
+    if (!suspended) this.invalidate();
   }
 
   private readonly animate = () => {
@@ -1934,6 +1966,9 @@ export class WalkthroughEngine {
       this.controls.update();
     }
 
+    if (this.cameraChanged()) this.needsRender = true;
+    if (!this.needsRender && nowMs - this.lastRenderMs < IDLE_FRAME_MS) return;
+
     if (this.compassDialEl) {
       const northRad = THREE.MathUtils.degToRad(this.appMode === 'site' ? 0 : this.xf.northDeg);
       let heading = northRad;
@@ -1941,7 +1976,14 @@ export class WalkthroughEngine {
         this.activeCam.getWorldDirection(this.tmpDir);
         heading = Math.atan2(this.tmpDir.x, -this.tmpDir.z);
       }
-      this.compassDialEl.style.transform = `rotate(${northRad - heading}rad)`;
+      const target = northRad - heading;
+      if (this.compassRad === null) {
+        this.compassRad = target;
+      } else {
+        const delta = THREE.MathUtils.euclideanModulo(target - this.compassRad + Math.PI, Math.PI * 2) - Math.PI;
+        this.compassRad += delta;
+      }
+      this.compassDialEl.style.transform = `rotate(${this.compassRad}rad)`;
     }
 
     if (this.appMode === 'site') {
@@ -2074,10 +2116,46 @@ export class WalkthroughEngine {
     // Low-power mode: cap at ~8 fps so the main thread stays responsive to input
     if (this.lowPower && nowMs - this.lastRenderMs < 120) return;
     this.lastRenderMs = nowMs;
+    this.needsRender = false;
+    if (this.renderer.shadowMap.enabled && (this.needsShadow || nowMs - this.lastShadowMs >= SHADOW_REFRESH_MS)) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.needsShadow = false;
+      this.lastShadowMs = nowMs;
+    }
     this.renderer.render(this.scene, this.activeCam);
+    this.rememberCamera();
   };
 
+  /**
+   * Requests a redraw on the next animation frame. Call it after any change to the scene that
+   * the camera check in animate() cannot see; `shadows = false` skips the shadow-map refresh
+   * (camera-only changes never move shadows).
+   */
+  invalidate(shadows = true): void {
+    this.needsRender = true;
+    if (shadows) this.needsShadow = true;
+  }
+
+  private cameraChanged(): boolean {
+    const cam = this.activeCam;
+    return (
+      cam !== this.lastRenderedCam ||
+      cam.position.distanceToSquared(this.lastCamPos) > 1e-10 ||
+      Math.abs(cam.quaternion.dot(this.lastCamQuat)) < 1 - 1e-10 ||
+      !cam.projectionMatrix.equals(this.lastCamProj)
+    );
+  }
+
+  private rememberCamera(): void {
+    const cam = this.activeCam;
+    this.lastRenderedCam = cam;
+    this.lastCamPos.copy(cam.position);
+    this.lastCamQuat.copy(cam.quaternion);
+    this.lastCamProj.copy(cam.projectionMatrix);
+  }
+
   private emit(): void {
+    this.invalidate();
     this.callbacks.onSnapshot({
       appMode: this.appMode,
       camMode: this.camMode,

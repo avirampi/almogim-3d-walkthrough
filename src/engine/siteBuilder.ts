@@ -347,7 +347,9 @@ export class SiteMassingController {
           map: baseMap,
           roughness: 0.78,
           metalness: 0.05,
-          transparent: true,
+          // Opaque until a filter fades the slab (see updateColors): opaque slabs skip the
+          // back-to-front transparent pass and get early depth rejection behind the facades.
+          transparent: false,
         });
         this.ownedMaterials.push(mat);
 
@@ -424,13 +426,15 @@ export class SiteMassingController {
       if (selectedBuilding === b && selectedFloor === f && !(selectedUnit && selectedUnit.floor === f)) {
         mat.emissive.setHex(0x92400e);
       }
+      const faded = mat.opacity < 1;
       // Detach high-contrast facade window texture on translucent ghosted slabs so available floors pop cleanly!
-      const nextMap = mat.opacity < 1 ? null : (baseMap ?? null);
-      if (mat.map !== nextMap) {
+      const nextMap = faded ? null : (baseMap ?? null);
+      if (mat.map !== nextMap || mat.transparent !== faded) {
         mat.map = nextMap;
+        mat.transparent = faded; // opaque slabs skip the sorted transparent pass
         mat.needsUpdate = true;
       }
-      mat.depthWrite = mat.opacity === 1;
+      mat.depthWrite = !faded;
       if (mesh.children[0]) mesh.children[0].visible = mat.opacity === 1;
     }
   }

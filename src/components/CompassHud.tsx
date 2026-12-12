@@ -1,7 +1,7 @@
-import type { RefObject } from 'react';
+import type { Ref } from 'react';
 
 interface CompassHudProps {
-  dialRef: RefObject<HTMLDivElement | null>;
+  dialRef: Ref<HTMLDivElement>;
   siteMode: boolean;
   fpsMobile?: boolean;
   hideOnMobile?: boolean;

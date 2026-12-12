@@ -1,11 +1,15 @@
+import { useSyncExternalStore } from 'react';
+import type { HintStore } from './hintStore';
+
 interface ModeHintProps {
-  text: string | null;
+  store: HintStore;
   siteMode: boolean;
   rightPanelOpen?: boolean;
   hideOnMobile?: boolean;
 }
 
-export function ModeHint({ text, siteMode, rightPanelOpen = false, hideOnMobile = false }: ModeHintProps) {
+export function ModeHint({ store, siteMode, rightPanelOpen = false, hideOnMobile = false }: ModeHintProps) {
+  const text = useSyncExternalStore(store.subscribe, store.get);
   if (!text) return null;
   return (
     <div
