@@ -35,6 +35,18 @@ export const FILTER_DEFAULT: ExplorerFilters = {
 export const MAX_COMPARE_UNITS = 4;
 
 export const roomColor = (r: number): string => ROOM_COLORS[r] ?? '#94a3b8';
+
+/** Darker shade of each room colour, for text on the light theme (WCAG AA on #faf7f2 / white). */
+export const ROOM_INK: Record<number, string> = {
+  3: '#0369a1',
+  4: '#047857',
+  4.5: '#4d7c0f',
+  5: '#a16207',
+  5.5: '#c2410c',
+  6: '#be185d',
+  6.5: '#7e22ce',
+};
+export const roomInk = (r: number): string => ROOM_INK[r] ?? '#5b5247';
 export const bOrder = (id: string): number => id.charCodeAt(0) * 100 + (parseInt(id.slice(1), 10) || 0);
 export const baseFloor = (b: BuildingDef): number => Math.min(b.minFloor, 0);
 export const bldHeight = (b: BuildingDef): number => (b.maxFloor - baseFloor(b) + 1) * FLOOR_H;

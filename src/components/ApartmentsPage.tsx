@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { bOrder, fmtILS, fmtM, roomColor, SORTS } from '../domain/explorer';
+import { bOrder, fmtILS, fmtM, roomInk, SORTS } from '../domain/explorer';
 import { evaluateUnitFinance, type FinanceProfile } from '../domain/finance';
 import { localizeFloor, localizeOutdoor, sqmUnit, t, type I18nKey, type Lang } from '../domain/i18n';
 import type { ProjectDef } from '../domain/projects';
@@ -15,6 +15,7 @@ import {
   type UnitStatus,
 } from '../domain/unitStatus';
 import type { InventoryUnit, SortKey } from '../types/site';
+import type { SmartBadge } from '../domain/viewAnalysis';
 
 const AIR_DIRS = ['N', 'E', 'S', 'W'] as const;
 const ROOM_OPTIONS = [3, 4, 4.5, 5, 5.5, 6, 6.5];
@@ -77,6 +78,8 @@ export interface ApartmentsPageProps {
   wishlistIds: Set<string>;
   compareIds: string[];
   scoresById: Record<string, number>;
+  /** Short reasons per unit (sea view, big balcony, best ₪/m²…), shown under each apartment. */
+  badgesById: Record<string, SmartBadge[]>;
   finance: FinanceProfile;
   lotteryPosition: number;
   onLotteryPositionChange: (pos: number) => void;
@@ -104,6 +107,7 @@ export function ApartmentsPage({
   wishlistIds,
   compareIds,
   scoresById,
+  badgesById,
   finance,
   lotteryPosition,
   onLotteryPositionChange,
@@ -201,6 +205,14 @@ export function ApartmentsPage({
   const shortlistTaken = [...wishlistIds].filter((id) => takenSet.has(id) && marks.mineId !== id).length;
 
   const unitLabel = (u: InventoryUnit) => `${u.b} · ${t(lang, 'apt')} ${u.apt}`;
+  const whyLine = (u: InventoryUnit) =>
+    (badgesById[u.id] ?? [])
+      .slice(0, 3)
+      .map((b) => t(lang, b.key))
+      .join(' · ');
+  const fill = (s: string, vals: Record<string, string | number>) =>
+    s.replace(/\{(\w+)\}/g, (_, k: string) => String(vals[k] ?? ''));
+  const shortlistLeft = [...wishlistIds].filter((id) => !takenSet.has(id) || marks.mineId === id).length;
 
   const renderActions = (u: InventoryUnit, st: UnitStatus, compact: boolean) => {
     const isWish = wishlistIds.has(u.id);
@@ -272,6 +284,29 @@ export function ApartmentsPage({
     >
       {/* Status summary + controls */}
       <div className="shrink-0 border-b border-white/10 bg-slate-900/80 px-3 md:px-5 py-2.5 space-y-2.5">
+        {before != null && (
+          <section
+            aria-labelledby="choosing-day-h"
+            data-testid="choosing-day"
+            className="rounded-[14px] border border-slate-800 bg-slate-900 px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-1"
+          >
+            <h2 id="choosing-day-h" className="text-[19px] font-bold m-0">
+              {t(lang, 'choosingDay')}
+            </h2>
+            <p className="m-0 text-[14px] text-slate-300 tabular-nums">
+              {fill(t(lang, 'choosingDayLine'), {
+                pos: lotteryPosition,
+                total: project.lotteryWinners ?? '',
+                before,
+              })}
+            </p>
+            <p className="m-0 text-[14px] text-slate-400">
+              {wishlistIds.size > 0
+                ? fill(t(lang, 'shortlistLeft'), { left: shortlistLeft, total: wishlistIds.size })
+                : t(lang, 'shortlistEmpty')}
+            </p>
+          </section>
+        )}
         <div className="flex flex-wrap items-center gap-2 text-[12px]" data-testid="status-counters">
           <span className={`px-2 py-1 rounded-lg border font-semibold ${STATUS_PILL.available}`}>
             {t(lang, 'statusAvailable')} <b className="tabular-nums">{counts.available}</b>
@@ -531,13 +566,21 @@ export function ApartmentsPage({
                         <div className="text-[11px] font-normal text-slate-500" dir="ltr">
                           {u.type}
                         </div>
+                        {whyLine(u) && (
+                          <div
+                            className="text-[12px] font-normal text-amber-200 mt-0.5"
+                            data-testid="why-line"
+                          >
+                            {whyLine(u)}
+                          </div>
+                        )}
                       </td>
                       <td className="px-2 py-1.5 border-b border-white/5 whitespace-nowrap">
                         {localizeFloor(lang, u.floor)}
                       </td>
                       <td
                         className="px-2 py-1.5 border-b border-white/5 font-bold"
-                        style={{ color: st === 'taken' ? undefined : roomColor(u.rooms) }}
+                        style={{ color: st === 'taken' ? undefined : roomInk(u.rooms) }}
                       >
                         {u.rooms}
                       </td>
@@ -625,7 +668,7 @@ export function ApartmentsPage({
                       {wishlistIds.has(u.id) && <span className="text-amber-300">★</span>}
                     </div>
                     <div className="text-[12px] text-slate-300 mt-1 flex flex-wrap gap-x-2">
-                      <b style={{ color: roomColor(u.rooms) }}>
+                      <b style={{ color: roomInk(u.rooms) }}>
                         {u.rooms} {t(lang, 'rooms')}
                       </b>
                       <span className="tabular-nums">
@@ -634,6 +677,7 @@ export function ApartmentsPage({
                       <span className="tabular-nums">{u.price ? fmtM(u.price) : '—'}</span>
                       <span className="text-emerald-300 tabular-nums">{scoresById[u.id] ?? 0}%</span>
                     </div>
+                    {whyLine(u) && <div className="text-[12px] text-amber-200 mt-1">{whyLine(u)}</div>}
                     <div className="mt-2">{renderActions(u, st, true)}</div>
                   </li>
                 );
