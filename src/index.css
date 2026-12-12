@@ -464,3 +464,21 @@ input[type='range']:focus-visible {
   outline: 3px solid #0f5f59;
   outline-offset: 2px;
 }
+
+/* #view/<name> links: only the 3D scene and its labels, full window */
+body.present-mode #root > div > :not(#canvas-container):not(#labels-layer) {
+  display: none !important;
+}
+.site-road-label.kind-plot.plan-num {
+  font-size: 10px;
+  padding: 0 5px;
+  border-width: 1.5px;
+}
+.site-road-label.kind-plot {
+  background: rgba(15, 23, 42, 0.9);
+  border-width: 2px;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+}

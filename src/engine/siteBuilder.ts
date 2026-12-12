@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { SITE_ROAD_LABELS, type SiteRoadLabelDef } from '../data/neighborhoodData';
+import { PLAN_NUMBERS } from '../data/neotNavonPlan';
+import { DEVELOPER_SHORT, PLAN_FACILITY_BUILDINGS, PLOT_MARKS } from '../domain/neotNavon';
 import { baseFloor, FLOOR_H, isFiltered, matchesFilters, roomColor } from '../domain/explorer';
 import { computeBalconyBearing, facadeDistance } from '../domain/orientation';
 import type { ApartmentDef } from '../types/apartment';
@@ -10,6 +12,7 @@ import {
 } from './buildingExteriorBuilder';
 import { createGeoTileTexture, type SiteMapLayer } from './mapTileLayers';
 import {
+  buildPlotMarks,
   buildSiteSurroundings,
   createDetailedSiteGroundTexture,
   createRegionalGroundTexture,
@@ -60,6 +63,8 @@ export class SiteMassingController {
   private oceanGroup: THREE.Group | null = null;
   private parkingGroup: THREE.Group | null = null;
   private neighborsGroup: THREE.Group | null = null;
+  private plotMarksGroup: THREE.Group | null = null;
+  private showPlotMarks = false;
   private sharedGeos: THREE.BufferGeometry[] = [];
   private ownedMaterials: THREE.Material[] = [];
   private ownedTextures: THREE.Texture[] = [];
@@ -93,6 +98,16 @@ export class SiteMassingController {
   setShowNeighbors(visible: boolean): void {
     this.showNeighbors = visible;
     if (this.neighborsGroup) this.neighborsGroup.visible = visible;
+  }
+
+  /** Show every Neot Navon plot's outline (coloured by developer) and its number label. */
+  setShowPlotMarks(visible: boolean): void {
+    this.showPlotMarks = visible;
+    if (this.plotMarksGroup) this.plotMarksGroup.visible = visible;
+  }
+
+  getShowPlotMarks(): boolean {
+    return this.showPlotMarks;
   }
 
   getShowNeighbors(): boolean {
@@ -226,6 +241,51 @@ export class SiteMassingController {
         pos: new THREE.Vector3(def.wx, def.elev, -def.wy),
       });
     }
+    for (const m of PLOT_MARKS) {
+      const [x0, y0, x1, y1] = m.rect;
+      const def: SiteRoadLabelDef = {
+        id: `plot-${m.plot}`,
+        wx: (x0 + x1) / 2,
+        wy: (y0 + y1) / 2,
+        elev: m.topM + 10,
+        kind: 'plot',
+        en: `${m.plot} · ${DEVELOPER_SHORT[m.developerId] ?? m.developerEn}`,
+        he: `${m.plot} · ${m.developerHe}`,
+        color: m.color,
+      };
+      this.roadLabels.push({ def, pos: new THREE.Vector3(def.wx, def.elev, -def.wy) });
+    }
+    // Public-building, commercial and employment plots of the zoning plan
+    const facilityColors = { public: '#b08968', commercial: '#64748b', employment: '#8b5cf6' } as const;
+    for (const f of PLAN_FACILITY_BUILDINGS) {
+      const def: SiteRoadLabelDef = {
+        id: f.key,
+        wx: f.at[0],
+        wy: f.at[1],
+        elev: f.heightM + 8,
+        kind: 'plot',
+        en: f.labelEn,
+        he: f.labelHe,
+        color: facilityColors[f.use],
+      };
+      this.roadLabels.push({ def, pos: new THREE.Vector3(def.wx, def.elev, -def.wy) });
+    }
+
+    // Every other plot number printed on the plan: open space, roads, residential 2009
+    const numberColors = { 'open-space': '#65a30d', road: '#e11d48', residential: '#f97316' } as const;
+    for (const n of PLAN_NUMBERS) {
+      const def: SiteRoadLabelDef = {
+        id: `plan-num:${n.plot}`,
+        wx: n.at[0],
+        wy: n.at[1],
+        elev: 3,
+        kind: 'plot',
+        en: n.plot,
+        he: n.plot,
+        color: numberColors[n.use],
+      };
+      this.roadLabels.push({ def, pos: new THREE.Vector3(def.wx, def.elev, -def.wy) });
+    }
 
     // Build 3D surroundings (zero-Z-fighting Sea, smooth Carmel ridge, parking garages, trees, traffic, coastal buildings)
     const { landscapeGroup, oceanGroup, parkingGroup, neighborsGroup, update } = buildSiteSurroundings(
@@ -241,7 +301,9 @@ export class SiteMassingController {
     this.neighborsGroup = neighborsGroup;
     this.neighborsGroup.visible = this.showNeighbors;
     this.parkingGroup.visible = this.showParking;
-    this.group.add(landscapeGroup, oceanGroup, parkingGroup, neighborsGroup);
+    this.plotMarksGroup = buildPlotMarks(this.sharedGeos, this.ownedMaterials);
+    this.plotMarksGroup.visible = this.showPlotMarks;
+    this.group.add(landscapeGroup, oceanGroup, parkingGroup, neighborsGroup, this.plotMarksGroup);
 
     // Apply initial mapLayer visibility rules
     this.setMapLayer(this.mapLayer);

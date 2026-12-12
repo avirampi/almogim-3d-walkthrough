@@ -78,3 +78,64 @@ export type ProjectUnitTuple = [
   target: boolean,
   note: string | null,
 ];
+
+/** A residential plot of zoning plan 304-0086512 (bounding boxes [x0, y0, x1, y1]). */
+export interface PlanPlot {
+  plot: number;
+  /** Israeli grid (ITM) metres: [E0, N0, E1, N1]. */
+  itm: [number, number, number, number];
+  /** Site frame metres (x East, y North): [x0, y0, x1, y1]. */
+  site: [number, number, number, number];
+}
+
+/** A building footprint of another developer, in site-frame metres. */
+export interface PlanFootprint {
+  project: string;
+  plot: number;
+  /** Building id as used in the project's unit table; null when the developer has not published which is which. */
+  id: string | null;
+  /** Tower when the traced footprint is at least 600 m² (every published tower here is 700–920 m²). */
+  kind: 'tower' | 'midrise';
+  areaM2: number;
+  poly: [number, number][];
+}
+
+/** A non-residential plot of zoning plan 304-0086512 (public buildings, commerce, employment), site-frame metres. */
+export interface PlanLandUse {
+  /** Plot numbers as printed on the plan; touching plots of one use are traced as one area. */
+  plots: string[];
+  use: 'public' | 'commercial' | 'employment';
+  areaM2: number;
+  poly: [number, number][];
+}
+
+/** A plot number printed on the zoning plan that has no other layer (open space, road, small residential). */
+export interface PlanNumber {
+  plot: string;
+  use: 'open-space' | 'road' | 'residential';
+  /** Where the number is printed, site frame. */
+  at: [number, number];
+}
+
+/** How sure a plot's facts are: high = official record, medium = consistent with several sources, low = inferred. */
+export type Confidence = 'high' | 'medium' | 'low';
+
+/** One residential plot of plan 304-0086512 and what stands on it. */
+export interface PlotInfo {
+  plot: number;
+  project: string;
+  /** Units the plan's rights table allows on the plot. */
+  planUnits: number | null;
+  /** Floors the plan allows: 20 (72.5 m) or 7 (24.5 m). */
+  planFloors: number;
+  /** Floors above ground used for towers and for the other buildings on this plot. */
+  towerStoreys: number;
+  midStoreys: number;
+  /** Whether the storey counts were published for this project, or assumed from the plan and the area. */
+  storeysFrom: 'published' | 'assumed';
+  /** At most this many towers on the plot (the largest ≥ 600 m² footprints); the rest are midrise. */
+  maxTowers?: number;
+  tender: string | null;
+  confidence: Confidence;
+  note?: string;
+}
